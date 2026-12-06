@@ -170,9 +170,14 @@ public final class BookStatsGameTest implements FabricClientGameTest {
             var bounds = BookLayout.fit(screen.width, screen.height);
             for (var child : screen.children()) {
                 if (!(child instanceof net.minecraft.client.gui.components.AbstractWidget widget) || !widget.visible) continue;
-                if (widget.getY() < bounds.cover().y() || widget.getX() < bounds.left().x()
-                        || widget.getX() >= bounds.cover().right() - 1) continue; // Tabs, ribbons and the camera mount.
                 var item = new BookLayout.Rect(widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight());
+                if (widget instanceof CameraShortcut) {
+                    if (!new BookLayout.Rect(0, 0, screen.width, screen.height).contains(item) || bounds.cover().overlaps(item))
+                        throw new AssertionError("Camera shortcut must stay on-screen outside the cover: " + item);
+                    continue;
+                }
+                if (widget.getY() < bounds.cover().y() || widget.getX() < bounds.left().x()
+                        || widget.getX() >= bounds.cover().right() - 1) continue; // Tabs and ribbons.
                 if (!bounds.left().contains(item) && !bounds.right().contains(item))
                     throw new AssertionError("Widget outside its page: " + widget.getMessage().getString() + " " + item + " in " + bounds);
                 if (bounds.spine().overlaps(item)) throw new AssertionError("Spine overlaps widget: " + item);

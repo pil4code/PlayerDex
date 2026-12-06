@@ -45,6 +45,10 @@ if (providers.gradleProperty('playerdexClientTest').isPresent()) {
         runDir 'build/run/clientGameTest'
         property 'fabric.client.gametest'
         property 'fabric.client.gametest.modid', 'playerdex-client-test'
+        if (providers.gradleProperty('playerdexTourTest').isPresent()) {
+            property 'playerdex.test.tour', 'true'
+            programArgs '--width', '1440', '--height', '900'
+        }
     }
 }
 
