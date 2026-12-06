@@ -17,12 +17,21 @@ refer to the initial manifests. Final filenames can have different sequence numb
 | 255_gallery_empty_gui4.jpg and 088_gallery_empty_gui3.jpg | Low | The first-photo instruction was ellipsized. | Shortened the empty prompt. |
 | 272_settings_top_gui4.jpg and 288_camera_menu_camera_gui4.jpg | Low | The free-cursor key and Full body button lost readable letters. | Gave bindings more width and hide a style icon when its label needs the space. |
 | 329_camera_shutter_mid_gui4.jpg and 162_camera_shutter_mid_gui3.jpg | Low | The initial preview showed an open aperture. The next fixture captured the fully closed blades instead of the motion. | Pinned an intermediate shutter frame and added a muted developing-print preview using a copied local photo. |
+| 080_camera_develop_mid_gui1.jpg from the first final run | Medium | The developing preview stretched a landscape print into a fixed portrait slot. | Fit the preview to the saved image dimensions and test landscape and portrait bounds. |
+| 060_data_privacy_gui1.jpg from the first final run | Low | Long byte counts shortened the storage overview. | Display total MiB in the heading and show exact per-file counts and bytes on hover. |
 | Camera playback Escape | Medium | Escape closed the whole playback overlay when a delete prompt was armed. | Escape dismisses the pending deletion first, then playback. |
 | File deletion with the viewer open | Medium | The cached photograph could remain visible after its file disappeared. | Added a background existence probe for the selected file and discard the stale texture. |
 | Steady camera frames | Medium | Identical control geometry and hit targets were rebuilt every frame. | Reuse geometry and hit targets while the frame and options are stable. |
 | Upgrade and defaults | Low | The retired first-world tip choices and several unused assets still shipped. | Removed those choices, strings and assets. Migration ignores old tip keys and retains active choices. No user-facing defaults changed. |
 
-## Scope of verification
+## Verification after fixes
+
+The final real and stress tours show the storage totals in one line. The saved
+landscape print keeps its proportions during the develop preview, and earned
+achievement tooltips show their requirement and date on separate lines. The
+small-window client verified the default Cancel focus, Gallery wheel paging,
+and the unavailable-photo placeholder after external deletion. The empty tour
+lists data-dependent states as skipped in its manifest.
 
 Framing and layout calculations were checked at GUI scales 1–6 and at small,
 portrait, and ultrawide sizes. The visual tours ran at 1440 × 900, and a separate

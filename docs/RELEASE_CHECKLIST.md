@@ -9,7 +9,7 @@
 ## Renderers, controls, and machines
 
 - Test the full client stack with Xaero’s Minimap and try an additional zoom mod such as Ok Zoomer. Try a dark shader scene, a bright scene, and swapping packs in the same launch.
-- Repeat the keybind and pointer checks in fullscreen, during Alt-Tab, and on an actual 854 × 480 window, ultrawide monitor, or GUI 5–6 profile. Confirm the Pocket, Mini and Off shortcut choices while resizing.
+- Test keybinds and pointer capture in fullscreen and during Alt-Tab. Expand the 854 × 480 Book checks to the camera, and check the whole interface on an ultrawide monitor and at GUI scales 5–6. Confirm the Pocket, Mini and Off shortcut choices while resizing.
 - Try a second machine or launcher profile, ideally on a different GPU. Verify clipboard and Save PNG on the operating systems you intend to support.
 
 ## Fresh install and upgrade

@@ -14,6 +14,8 @@ final class CameraLayoutTests {
         if (iconPixels < 18 || iconPixels % 9 != 0) throw new AssertionError("Compact icons use whole physical-pixel steps");
         reflow();
         cachedControls();
+        expect(CameraFeedback.previewWidth(76, 80, 4f / 3f) == 76, "A wide developing print uses the available width");
+        expect(CameraFeedback.previewWidth(76, 80, 3f / 4f) == 60, "A portrait developing print respects the height constraint");
         expect(CompactCameraLayout.fit(0, 0, 0, 1.5, 1, CompactSize.MEDIUM) == null,
                 "Ignore the aperture while the framebuffer is minimized");
         for (int[] pixels : List.of(new int[]{3440, 1440}, new int[]{1921, 1081}, new int[]{854, 480},

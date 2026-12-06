@@ -19,6 +19,7 @@ public final class DataScreen extends Screen {
     private final DexStore dex;
     private final PhotoStore photos;
     private Component status = tr("scanning");
+    private Component usageDetails;
     private BookLayout layout;
     private List<FormattedCharSequence> privacy = List.of();
     private int privacyOffset, controlOffset;
@@ -95,9 +96,17 @@ public final class DataScreen extends Screen {
                 return new long[]{photoUsage[0], photoUsage[1], skinUsage[0], skinUsage[1]};
             } catch (java.io.IOException | RuntimeException failure) { return null; }
         }).thenAccept(usage -> minecraft.execute(() -> {
-            status = usage == null ? tr("error") : tr("usage", com.playerdex.UiText.number(dex.entries().size()),
-                    com.playerdex.UiText.number(usage[0]), com.playerdex.UiText.number(usage[1]),
+            if (usage == null) {
+                status = tr("error");
+                usageDetails = null;
+                return;
+            }
+            var entries = com.playerdex.UiText.number(dex.entries().size());
+            var count = com.playerdex.UiText.number(usage[0]);
+            usageDetails = tr("usage", entries, count, com.playerdex.UiText.number(usage[1]),
                     com.playerdex.UiText.number(usage[2]), com.playerdex.UiText.number(usage[3]));
+            var totalMiB = com.playerdex.UiText.number(Math.round((usage[1] + (double) usage[3]) / 1048576));
+            status = tr("usage_short", entries, count, totalMiB);
         }));
     }
 
@@ -147,7 +156,9 @@ public final class DataScreen extends Screen {
         var details = layout.body(true);
         TextFit.draw(g, font, title, left.line(left.y(), 12), false, BookTheme.INK, x, y);
         TextFit.draw(g, font, tr("privacy_heading"), right.line(right.y(), 12), false, BookTheme.INK, x, y);
-        TextFit.draw(g, font, status, details.line(details.y(), 12), false, BookTheme.MUTED, x, y);
+        var usageLine = details.line(details.y(), 12);
+        TextFit.draw(g, font, status, usageLine, false, BookTheme.MUTED, x, y);
+        if (usageDetails != null && usageLine.contains(x, y)) g.setTooltipForNextFrame(usageDetails, x, y);
         for (int i = 0; i < Math.min(privacySlots(details), privacy.size() - privacyOffset); i++) {
             g.text(font, privacy.get(privacyOffset + i), details.x(), details.y() + 15 + i * 10, BookTheme.INK, false);
         }

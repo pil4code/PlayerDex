@@ -37,6 +37,7 @@ final class CameraFeedback {
     private boolean sound;
     private boolean flashPlayed;
     private boolean ejectPlayed;
+    private float printAspect;
     private float u0;
     private float u1;
     private float v0;
@@ -67,6 +68,7 @@ final class CameraFeedback {
         flash = effects && options.flash();
         sound = effects && options.shutterSound();
         BufferedImage image = photo.image();
+        printAspect = image.getWidth() / (float) image.getHeight();
         Rectangle scene = photo.scene();
         u0 = scene.x / (float) image.getWidth();
         u1 = (scene.x + scene.width) / (float) image.getWidth();
@@ -172,8 +174,9 @@ final class CameraFeedback {
             int margin = graphics.guiWidth() - right;
             int previewWidth = Math.min(76, margin - 12);
             if (hasTexture && develop && elapsed >= FREEZE && elapsed < LIFETIME && previewWidth >= 20) {
-                int height = Math.min(previewWidth * PhotoStore.HEIGHT / PhotoStore.WIDTH, graphics.guiHeight() / 2);
-                int width = height * PhotoStore.WIDTH / PhotoStore.HEIGHT;
+                int heightLimit = Math.max(1, graphics.guiHeight() / 2);
+                int width = previewWidth(previewWidth, heightLimit, printAspect);
+                int height = Math.clamp(Math.round(width / printAspect), 1, heightLimit);
                 double slide = Math.clamp((elapsed - FREEZE) / 220_000_000.0, 0.0, 1.0);
                 var camera = frame != null && handheld ? new HandheldCameraLayout(frame) : null;
                 int endX = graphics.guiWidth() - width - 10;
@@ -205,6 +208,10 @@ final class CameraFeedback {
                 graphics.centeredText(client.font, label, graphics.guiWidth() / 2, y, 0xFFF4EEE5);
             }
         }
+    }
+
+    static int previewWidth(int availableWidth, int availableHeight, float aspect) {
+        return Math.max(1, Math.min(availableWidth, (int) (availableHeight * aspect)));
     }
 
     void drawFreeze(GuiGraphicsExtractor graphics, ViewfinderFrame frame, long now) {

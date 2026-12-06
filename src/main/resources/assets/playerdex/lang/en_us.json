@@ -61,6 +61,7 @@
   "playerdex.data.title": "Data and privacy",
   "playerdex.data.scanning": "Measuring local photos…",
   "playerdex.data.usage": "%s entries · %s photos (%s bytes) · %s skins (%s bytes)",
+  "playerdex.data.usage_short": "%s entries · %s photos · %s MiB",
   "playerdex.data.error": "Could not finish the local file operation. Check the data folder.",
   "playerdex.data.folder": "Open data folder",
   "playerdex.data.photos": "Delete all photos",
