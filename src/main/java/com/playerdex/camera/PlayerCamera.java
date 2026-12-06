@@ -92,6 +92,7 @@ public final class PlayerCamera {
     public boolean tourFrameReady() { return lastFrame != null; }
     private long entered;
     private long lowered;
+    private long pickupAt;
     private long shutterAt;
     private long nextRequest = System.nanoTime();
     private Request request;
@@ -120,13 +121,17 @@ public final class PlayerCamera {
         }
     }
 
-    public boolean openFromBook(Minecraft client) {
+    public boolean openFromBook(Minecraft client, boolean raised) {
         if (client.player == null || client.level == null || client.player.isSpectator()
                 || client.getCameraEntity() != client.player) {
             return false;
         }
         client.gui.setScreen(null);
         toggleViewfinder(client);
+        if (raised && active(client)) {
+            if (settings().hasCameraBody()) entered -= ViewfinderOverlay.TRANSITION;
+            else pickupAt = entered;
+        }
         return active(client);
     }
 
@@ -157,6 +162,7 @@ public final class PlayerCamera {
         selfie = false;
         request = null;
         preview = null;
+        pickupAt = 0;
         return wasOpen;
     }
 
@@ -658,6 +664,7 @@ public final class PlayerCamera {
             graphics.nextStratum();
             int slide = ViewfinderOverlay.slide(frame.compact, graphics.guiHeight(), transition);
             boolean interactive = client.gui.screen() == null;
+            drawPickupFade(graphics, frame.settings, now);
             controlOverlay.draw(client, graphics, layout, controls, frame.settings,
                     interactive && freeCursor && slide == 0, selfie, playback, confirmDelete, playbackMessage, playbackTextures, slide, effects && now - shutterAt >= 0 && now - shutterAt < ViewfinderOverlay.IRIS, tourHover);
         } else if (effects && lastFrame != null && lastFrameLevel == client.level
@@ -684,6 +691,39 @@ public final class PlayerCamera {
             graphics.extractDeferredElements((int) client.mouseHandler.getScaledXPos(client.getWindow()),
                     (int) client.mouseHandler.getScaledYPos(client.getWindow()), 0);
         }
+    }
+
+    private void drawPickupFade(GuiGraphicsExtractor g, CameraSettings settings, long now) {
+        if (pickupAt == 0) return;
+        double remain = 1 - (now - pickupAt) / 170_000_000.0;
+        if (remain <= 0) { pickupAt = 0; return; }
+        var frame = ViewfinderFrame.fit(g.guiWidth(), g.guiHeight(), 1, settings.apertureAspect(), true, settings.preferences().uiScale());
+        if (frame == null) return;
+        var shell = new HandheldCameraLayout(frame);
+        g.pose().pushMatrix().translate(shell.x(0), shell.y(0)).scale((shell.x(880) - shell.x(0)) / 880f,
+                (shell.y(555) - shell.y(0)) / 555f);
+        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, com.playerdex.screen.PlayerDexArt.CAMERA_BACK,
+                0, 0, 0f, 0f, 880, 555, 880, 555, ((int) (255 * remain) << 24) | 0xFFFFFF);
+        g.pose().popMatrix();
+    }
+
+    public static void drawPickup(GuiGraphicsExtractor g, CameraSettings settings, int x, int y, int w, double phase) {
+        var frame = ViewfinderFrame.fit(g.guiWidth(), g.guiHeight(), 1, settings.apertureAspect(), true, settings.preferences().uiScale());
+        if (frame == null) return;
+        var shell = new HandheldCameraLayout(frame);
+        double smooth = phase * phase * (3 - 2 * phase);
+        int left = mix(x, shell.x(0), smooth);
+        int top = mix(y, shell.y(0), smooth);
+        int right = mix(x + w, shell.x(880), smooth);
+        int bottom = mix(y + w * 555 / 880, shell.y(555), smooth);
+        int shown = Math.max(1, (int) ((bottom - top) * Math.min(1, .30 + 2 * phase)));
+        g.enableScissor(0, 0, g.guiWidth(), Math.clamp(top + shown, 0, g.guiHeight()));
+        g.blit(com.playerdex.screen.PlayerDexArt.CAMERA_BACK, left, top, right, bottom, 0, 1, 0, 1);
+        g.disableScissor();
+    }
+
+    private static int mix(int from, int to, double phase) {
+        return (int) Math.round(from + (to - from) * phase);
     }
 
     private CameraControlLayout controlLayout(GuiGraphicsExtractor graphics, Preview frame, boolean free) {

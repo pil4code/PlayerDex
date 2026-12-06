@@ -240,9 +240,10 @@ public final class ScreenshotTour {
     private boolean showEarned(Minecraft client) { return false; }
 
     private boolean shortcut(Minecraft client, String mode, boolean hover) {
-        if (!mode.equals("mini")) return false;
-        dex(client, null, "");
-        return true;
+        var book = bookFactory.apply(null);
+        book.prepareTourShortcut(mode, hover);
+        show(client, book);
+        return book.tourShortcutMatches(mode);
     }
 
     private Shot cameraShot(int scale, String name, String style, String aspect, boolean hover, CameraMenuScreen.Page tab) {

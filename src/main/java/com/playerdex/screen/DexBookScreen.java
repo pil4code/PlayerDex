@@ -75,6 +75,10 @@ public final class DexBookScreen extends Screen {
     private java.util.List<String> chips = java.util.List.of();
     private String rarityTitle;
     private boolean turnOnReturn;
+    private CameraShortcut shortcut;
+    private CameraShortcutLayout shortcutLayout;
+    private String tourShortcut;
+    private boolean tourShortcutHover;
 
     public DexBookScreen(DexStore store, EncounterTracker tracker, PhotoStore photos, AchievementLog achievements) {
         this(store, tracker, photos, achievements, null);
@@ -164,9 +168,14 @@ public final class DexBookScreen extends Screen {
         }, detailsX + detailsWidth / 2, footerY, detailsWidth / 2, 14));
         setRarity = store.editorMode() ? addRenderableWidget(BookTheme.button(Component.translatable("playerdex.rarity.set"),
                 button -> cycleRarity(button), detailsX + detailsWidth / 2, footerY - 36, detailsWidth / 2, 14)) : null;
-        var camera = addRenderableWidget(new CameraBookmark(Math.min(width - 34, cover.right() - 1), Math.max(top + 18, Math.min(height - 36, footerY - 64))));
-        camera.setTooltip(Tooltip.create(Component.translatable("screen.playerdex.take_photos")));
-        camera.active = minecraft.player != null && !minecraft.player.isSpectator();
+        var prefs = store.cameraSettings().preferences();
+        String choice = tourShortcut == null ? prefs.get(com.playerdex.data.CameraPreferences.Option.SHORTCUT) : tourShortcut;
+        shortcutLayout = CameraShortcutLayout.fit(layout, width, height, choice, prefs.uiScale());
+        shortcut = null;
+        if (shortcutLayout.placement() != CameraShortcutLayout.Placement.OFF) {
+            shortcut = addRenderableWidget(new CameraShortcut(shortcutLayout, store, tourShortcutHover));
+            shortcut.active = minecraft.player != null && !minecraft.player.isSpectator();
+        }
 
         ribbons = new BookRibbons(filter, this::addRenderableWidget, () -> {
             page = 0;
@@ -328,6 +337,15 @@ public final class DexBookScreen extends Screen {
         minecraft.setScreenAndShow(new DexOverviewScreen(this, store, achievements, showAchievements));
     }
 
+    void prepareTourShortcut(String choice, boolean hover) {
+        tourShortcut = choice;
+        tourShortcutHover = hover;
+    }
+
+    boolean tourShortcutMatches(String choice) {
+        return choice.equals("pocket") ? shortcutLayout.pocket() : shortcutLayout.placement() == CameraShortcutLayout.Placement.MINI;
+    }
+
     void prepareTour(UUID entry, String search) {
         selected = entry;
         revealEntry = entry;
@@ -358,6 +376,7 @@ public final class DexBookScreen extends Screen {
 
     @Override
     public void tick() {
+        if (shortcut != null) shortcut.tick();
         if (store.collectionRevision() != seenRevision) { seenRevision = store.collectionRevision(); applySearch(); }
         if (++skinRefresh >= 20) {
             skinRefresh = 0;
@@ -496,6 +515,10 @@ public final class DexBookScreen extends Screen {
     }
 
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        if (shortcut != null && shortcut.pickingUp() && event.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+            shortcut.skip();
+            return true;
+        }
         return ribbons.keyPressed(event) || super.keyPressed(event);
     }
 
@@ -544,37 +567,6 @@ public final class DexBookScreen extends Screen {
         textures.close();
         skinTextures.close();
         super.removed();
-    }
-
-    private final class CameraBookmark extends AbstractButton {
-        CameraBookmark(int x, int y) {
-            super(x, y, 32, 29, Component.translatable("screen.playerdex.take_photos"));
-        }
-
-        @Override
-        public void onPress(InputWithModifiers input) {
-            var camera = PlayerDexClient.camera();
-            if (camera != null && camera.openFromBook(minecraft)) {
-                BookEffects.play(minecraft, store, SoundEvents.BOOK_PAGE_TURN, 0.77f);
-            }
-        }
-
-        @Override
-        protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-            int x = getX();
-            int y = getY();
-            BookTheme.sprite(graphics, BookTheme.STRAP, x + 10, y - 10, 12, 21);
-            float wiggle = isHoveredOrFocused() && store.collectionSettings().uiEffects()
-                    ? (float) (0.10 * Math.sin(System.nanoTime() / 85_000_000.0)) : 0;
-            graphics.pose().pushMatrix().rotateAbout(wiggle, x + 16, y + 4);
-            BookTheme.sprite(graphics, PlayerDexArt.CAMERA, x, y - 3, 32, 32);
-            graphics.pose().popMatrix();
-        }
-
-        @Override
-        protected void updateWidgetNarration(NarrationElementOutput output) {
-            defaultButtonNarrationText(output);
-        }
     }
 
     private final class EntryRow extends AbstractButton {

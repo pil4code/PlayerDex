@@ -79,12 +79,17 @@ class GenerateArt {
             filterRibbons();
             return;
         }
+        if (args.length > 0 && args[0].equals("--pocket")) {
+            pocketArt();
+            return;
+        }
         if (args.length > 0 && args[0].equals("--camera")) {
             save("camera_back", 880, 555, GenerateArt::cameraBack);
             return;
         }
         releaseArt();
         filterRibbons();
+        pocketArt();
         if (args.length > 0 && args[0].equals("--release")) return;
         save("camera_back", 880, 555, GenerateArt::cameraBack);
         panel("camera_body", 0x171A20, 0x454C56, 0x303640, 0x101318);
@@ -233,6 +238,36 @@ class GenerateArt {
                 g.setColor(new Color(0x0CFFFFFF, true));
                 g.fillRect(4, y, 16, 1);
             }
+        });
+    }
+
+    private static void pocketArt() throws IOException {
+        save("camera_pocket_lip", 96, 26, g -> {
+            round(g, 0, 0, 96, 26, 6, 0x35201A, 0x693F32);
+            rect(g, 3, 2, 90, 2, 0xBE8055);
+            rect(g, 2, 7, 92, 3, 0x512E25);
+            rect(g, 3, 11, 90, 12, 0x784936);
+            var grain = new java.util.Random(122);
+            for (int i = 0; i < 165; i++) rect(g, 3 + grain.nextInt(90), 12 + grain.nextInt(11), 1, 1,
+                    i % 2 == 0 ? 0x81523E : 0x694032);
+            for (int x = 5; x < 92; x += 6) {
+                rect(g, x, 5, 3, 1, 0xD0A77E);
+                rect(g, x, 20, 3, 1, 0xB98B63);
+            }
+        });
+        save("camera_pocket_strap", 12, 20, g -> {
+            rect(g, 1, 0, 10, 20, 0x292321);
+            rect(g, 2, 0, 8, 20, 0x6D5C50);
+            for (int y = 0; y < 20; y += 3) {
+                rect(g, 3, y, 2, 1, 0xB6A38A);
+                rect(g, 8, y, 1, 1, 0x8D7E69);
+            }
+        });
+        save("camera_pocket_eyelet", 7, 9, g -> {
+            oval(g, 0, 0, 7, 8, 0x422922);
+            oval(g, 0, 1, 6, 6, 0xB28657);
+            oval(g, 1, 2, 4, 4, 0x312725);
+            rect(g, 1, 3, 2, 1, 0xD3A56F);
         });
     }
 

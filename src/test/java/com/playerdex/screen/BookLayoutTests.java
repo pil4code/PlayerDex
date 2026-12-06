@@ -35,6 +35,19 @@ public final class BookLayoutTests {
                         check(!tiles.get(i).overlaps(tiles.get(k)), "Gallery grid does not overlap");
                 }
                 var rail = BookRibbons.rail(layout, 7);
+                for (String mode : List.of("auto", "pocket", "mini", "off")) {
+                    var shortcut = CameraShortcutLayout.fit(layout, screen.width(), screen.height(), mode, 0);
+                    if (shortcut.placement() == CameraShortcutLayout.Placement.OFF) continue;
+                    check(screen.contains(shortcut.bounds()) && !layout.cover().overlaps(shortcut.bounds()),
+                            "Shortcut is inside screen and outside cover at scale " + scale);
+                    var tabRow = new BookLayout.Rect(layout.cover().x(), layout.cover().y() - 16, layout.cover().width(), 16);
+                    check(!tabRow.overlaps(shortcut.bounds()), "Shortcut never interferes with tabs");
+                    check(!new BookLayout.Rect(rail.x(), rail.y(), rail.width(), rail.height() * 7).overlaps(shortcut.bounds()),
+                            "Shortcut never interferes with the ribbon rail");
+                    var hit = shortcut.bounds();
+                    check(!shortcut.hit(hit.right(), hit.y()) && !shortcut.hit(hit.x() - 1, hit.y()), "Outside shortcut passes through");
+                    check(shortcut.hit(hit.midX(), hit.y() + hit.height() / 2), "Visible camera accepts clicks");
+                }
                 var modal = BookRibbons.panelBounds(layout.left(), rail.y() + rail.height() * 5, 114, 99);
                 check(layout.left().contains(modal) && modal.x() >= rail.right(), "Ribbon panel stays on page away from the anchors");
                 check(BookRibbons.route(modal, modal.midX(), modal.y()) == BookRibbons.Click.CAPTURE,
@@ -44,6 +57,16 @@ public final class BookLayoutTests {
                 check(BookRibbons.route(null, 0, 0) == BookRibbons.Click.PASS, "Closed modal allows base input");
             }
         }
+
+        var found = java.util.EnumSet.noneOf(CameraShortcutLayout.Placement.class);
+        for (int h = 200; h < 700; h++) {
+            var shortcut = CameraShortcutLayout.fit(BookLayout.fit(854, h), 854, h, "auto", 1);
+            found.add(shortcut.placement());
+        }
+        check(found.containsAll(List.of(CameraShortcutLayout.Placement.BOTTOM,
+                CameraShortcutLayout.Placement.TOP, CameraShortcutLayout.Placement.MINI)), "Auto uses all three placements");
+        check(CameraShortcutLayout.fit(BookLayout.fit(854, 600), 854, 600, "auto", 1)
+                .placement() == CameraShortcutLayout.Placement.BOTTOM, "Bottom wins when both edges fit");
 
         var measured = (java.util.function.ToIntFunction<String>) text -> text.codePointCount(0, text.length()) * 6;
         for (int width = 0; width < 150; width++) {
@@ -81,6 +104,8 @@ public final class BookLayoutTests {
                     "QUALITY":"ultra","DIMMING":"35","MARKERS":"dot","COMPACT_SIZE":"large","DISPLAY_QUALITY":"performance"}}}}
                     """);
             var prefs = DexStore.load(path).cameraSettings().preferences();
+            check(prefs.get(com.playerdex.data.CameraPreferences.Option.SHORTCUT).equals("auto"),
+                    "Older configs get the Auto camera shortcut");
             for (var value : java.util.Map.of("ASPECT","portrait","QUALITY","ultra","DIMMING","35","MARKERS","dot",
                     "COMPACT_SIZE","large","DISPLAY_QUALITY","performance").entrySet()) {
                 check(prefs.get(com.playerdex.data.CameraPreferences.Option.valueOf(value.getKey())).equals(value.getValue()),

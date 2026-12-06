@@ -196,6 +196,10 @@ public final class PlayerDexClient implements ClientModInitializer {
         return instance == null ? null : instance.tour;
     }
 
+    public static Component cameraKeyName() {
+        return instance.controls.viewfinder().getTranslatedKeyMessage();
+    }
+
     public static PlayerCamera camera() {
         if (instance == null) return null;
         var tour = instance.tour;

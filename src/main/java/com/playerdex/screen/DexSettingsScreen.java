@@ -92,6 +92,7 @@ public final class DexSettingsScreen extends Screen {
         items.add(setting(Component.translatable(dex.collectionSettings().uiEffects()
                 ? "screen.playerdex.effects.on" : "screen.playerdex.effects.off"), dex::toggleUiEffects, null));
         items.add(option(Option.DISPLAY_QUALITY));
+        items.add(option(Option.SHORTCUT));
         items.add(option(Option.HIGH_CONTRAST));
         items.add(section("privacy"));
         items.add(setting(Component.translatable("playerdex.data.title"), () -> minecraft.setScreenAndShow(new DataScreen(this, dex)), null));

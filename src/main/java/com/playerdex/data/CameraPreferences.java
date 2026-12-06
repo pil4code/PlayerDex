@@ -95,6 +95,7 @@ public record CameraPreferences(Map<Option, String> choices, Integer minimumSubj
                 case "0", "auto" -> com.playerdex.UiText.get("playerdex.ui.off_suffix");
                 default -> get(option) + "%";
             };
+            case SHORTCUT -> com.playerdex.UiText.get("playerdex.shortcut." + get(option));
             case MARKERS, COMPACT_SIZE -> com.playerdex.UiText.get("playerdex.value." + get(option));
             case NAMETAGS -> switch (get(option)) {
                 case "players" -> com.playerdex.UiText.get("playerdex.ui.players_only");
@@ -116,6 +117,7 @@ public record CameraPreferences(Map<Option, String> choices, Integer minimumSubj
         ASPECT("playerdex.ui.format", "wide", "classic", "standard", "square", "portrait"),
         FLASH("playerdex.ui.flash", "on", "off"),
         DISPLAY_QUALITY("playerdex.photo.display", "original", "balanced", "performance"),
+        SHORTCUT("playerdex.settings.camera_shortcut", "auto", "pocket", "mini", "off"),
         QUALITY("playerdex.ui.quality_suffix", "low", "medium", "high", "ultra", "native"),
         SCALE("playerdex.ui.camera_scale", "auto", "1", "2", "3", "4", "5"),
         COMPACT_SIZE("playerdex.ui.compact_window_size", "medium", "large", "small"),
