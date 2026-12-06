@@ -112,7 +112,11 @@ public final class MojangSkinService implements SkinFetchQueue.Service {
                 default -> {
                     var retry = result.headers().firstValue("Retry-After");
                     if (retry.isPresent()) throw new SkinFetchQueue.RateLimited(retryAfter(retry.get(), java.time.Instant.now()));
-                    throw new IOException("Mojang returned HTTP " + result.statusCode());
+                    int status = result.statusCode();
+                    if (status >= 400 && status < 500 && status != 408 && status != 425) {
+                        throw new SkinFetchQueue.PermanentFailure(status);
+                    }
+                    throw new IOException("Mojang returned HTTP " + status);
                 }
             };
         } catch (InterruptedException interrupted) {

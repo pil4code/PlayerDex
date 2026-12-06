@@ -12,53 +12,80 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.LongSupplier;
 
 public final class SkinFetchQueue {
-    static final int INITIAL_CONCURRENCY = 4;
-    static final int MAX_CONCURRENCY = 6;
-    private static final int FAILURE_LIMIT = 4;
+    static final int INITIAL_CONCURRENCY = 2;
+    private static final long MAX_BACKOFF = Duration.ofMinutes(5).toNanos();
+    private static final long UNAVAILABLE_RETRY = Duration.ofDays(7).toMillis();
     private final DexStore dex;
     private final SkinDisk disk;
     private final Service service;
-    private final long baseDelay;
+    private final long baseDelay, sendInterval, scanInterval;
+    private final LongSupplier clock;
     private final java.util.concurrent.ScheduledExecutorService control = Executors.newSingleThreadScheduledExecutor(
             Thread.ofPlatform().daemon().name("PlayerDex skin queue").factory());
-    private final java.util.concurrent.ExecutorService workers = Executors.newFixedThreadPool(MAX_CONCURRENCY,
+    private final java.util.concurrent.ExecutorService workers = Executors.newFixedThreadPool(INITIAL_CONCURRENCY,
             Thread.ofPlatform().daemon().name("PlayerDex skin lookup ", 0).factory());
     private volatile Session active;
-    private volatile Progress progress = new Progress(0, 0, 0, 0, State.IDLE);
-    private long retryAfter = System.nanoTime();
-    private boolean stopped;
+    private volatile Progress progress = new Progress(0, 0, 0, State.IDLE, 0);
+    private long resumeAt = System.nanoTime();
+    private long nextScan = resumeAt;
+    private boolean stopped, automaticPaused;
 
     public SkinFetchQueue(DexStore dex, SkinDisk disk) {
-        this(dex, disk, new MojangSkinService(), Duration.ofSeconds(1));
+        this(dex, disk, new MojangSkinService(), Duration.ofSeconds(5), Duration.ofMillis(800),
+                Duration.ofSeconds(20), System::currentTimeMillis);
     }
 
-    SkinFetchQueue(DexStore dex, SkinDisk disk, Service service, Duration baseDelay) {
+    SkinFetchQueue(DexStore dex, SkinDisk disk, Service service, Duration baseDelay,
+                   Duration sendInterval, Duration scanInterval, LongSupplier clock) {
         this.dex = dex;
         this.disk = disk;
         this.service = service;
         this.baseDelay = baseDelay.toNanos();
+        this.sendInterval = sendInterval.toNanos();
+        this.scanInterval = scanInterval.toNanos();
+        this.clock = clock;
     }
 
     public Progress progress() { return progress; }
 
-    // Called only by the fetch button. Reopening it observes the same session.
     public synchronized void start() {
-        if (active != null || stopped || System.nanoTime() - retryAfter < 0) return;
-        var session = new Session();
-        active = session;
-        publish(session, State.SCANNING);
-        session.wake = control.schedule(() -> scan(session), 0, TimeUnit.NANOSECONDS);
+        if (stopped || active != null && !active.automatic) return;
+        if (active != null) stop(State.CANCELLED);
+        start(false);
     }
 
-    public synchronized void cancel() { stop(State.CANCELLED); }
+    /** Called by the client only after a world has settled. No tasks are queued while disabled. */
+    public synchronized void pollAutomatic() {
+        if (!stopped && active == null && !automaticPaused && dex.skinFetchPreferences().automatic()
+                && System.nanoTime() - nextScan >= 0) start(true);
+    }
+
+    public synchronized void automaticChanged(boolean enabled) {
+        automaticPaused = false;
+        nextScan = System.nanoTime();
+        if (!enabled && active != null && active.automatic) stop(State.CANCELLED);
+    }
+
+    public synchronized void cancel() {
+        automaticPaused = true;
+        stop(State.CANCELLED);
+    }
+
+    private void start(boolean automatic) {
+        var session = new Session(automatic);
+        active = session;
+        if (!automatic) publish(session, State.SCANNING);
+        session.wake = control.schedule(() -> scan(session), 0, TimeUnit.NANOSECONDS);
+    }
 
     private void stop(State state) {
         var session = active;
         if (session == null) return;
         active = null;
-        if (session.wake != null) session.wake.cancel(true);
+        if (session.wake != null) session.wake.cancel(false);
         session.inFlight.values().forEach(task -> task.cancel(true));
         publish(session, state);
     }
@@ -74,8 +101,11 @@ public final class SkinFetchQueue {
     private void scan(Session session) {
         var missing = new ArrayDeque<Work>();
         long epoch = dex.skinDeletionRevision();
+        long now = clock.getAsLong();
         for (var entry : dex.entries()) {
             if (active != session) return;
+            var unavailable = dex.skinUnavailableAt(entry.uuid());
+            if (session.automatic && unavailable != null && now - unavailable < UNAVAILABLE_RETRY) continue;
             if (!disk.available(entry.uuid())) missing.add(new Work(entry.uuid(), epoch, 0));
         }
         synchronized (this) {
@@ -90,21 +120,33 @@ public final class SkinFetchQueue {
         if (active != session) return;
         if (session.pending.isEmpty() && session.inFlight.isEmpty()) {
             active = null;
-            publish(session, State.DONE);
+            nextScan = System.nanoTime() + scanInterval;
+            if (!session.automatic || session.total > 0) publish(session, State.DONE);
             return;
         }
-        long delay = session.resumeAt - System.nanoTime();
-        if (delay > 0) {
+        long now = System.nanoTime();
+        long backoff = resumeAt - now;
+        if (backoff > 0) {
             publish(session, State.BACKOFF);
-            if (session.wake != null) session.wake.cancel(false);
-            session.wake = control.schedule(() -> dispatch(session), delay, TimeUnit.NANOSECONDS);
+            schedule(session, backoff);
             return;
-        }
-        while (!session.pending.isEmpty() && session.inFlight.size() < session.parallelism) {
-            var work = session.pending.removeFirst();
-            session.inFlight.put(work.id(), workers.submit(() -> lookup(session, work)));
         }
         publish(session, State.RUNNING);
+        if (session.pending.isEmpty() || session.inFlight.size() >= session.parallelism) return;
+        long pacing = session.nextSend - now;
+        if (pacing > 0) {
+            schedule(session, pacing);
+            return;
+        }
+        var work = session.pending.removeFirst();
+        session.inFlight.put(work.id(), workers.submit(() -> lookup(session, work)));
+        session.nextSend = now + sendInterval;
+        if (!session.pending.isEmpty() && session.inFlight.size() < session.parallelism) schedule(session, sendInterval);
+    }
+
+    private void schedule(Session session, long delay) {
+        if (session.wake != null) session.wake.cancel(false);
+        session.wake = control.schedule(() -> dispatch(session), Math.max(0, delay), TimeUnit.NANOSECONDS);
     }
 
     private void lookup(Session session, Work work) {
@@ -118,14 +160,18 @@ public final class SkinFetchQueue {
                 unavailable = fetched == null;
                 if (active != session) return;
                 if (fetched != null) LocalFiles.submit(() -> {
-                    if (disk.save(id, work.epoch(), fetched.hash(), System.currentTimeMillis(), fetched.pixels(),
-                            true, () -> active == session)) dex.save();
+                    if (disk.save(id, work.epoch(), fetched.hash(), clock.getAsLong(), fetched.pixels(),
+                            true, () -> active == session)) {
+                        dex.updateSkinAvailability(id, work.epoch(), null);
+                        dex.save();
+                    }
                     return null;
                 }).get();
             }
         } catch (InterruptedException cancelled) {
             Thread.currentThread().interrupt();
-            return;
+            if (active != session) return;
+            problem = cancelled;
         } catch (Exception failure) {
             problem = failure;
         }
@@ -137,26 +183,30 @@ public final class SkinFetchQueue {
         session.inFlight.remove(work.id());
         if (failure == null) {
             session.done++;
-            if (unavailable) session.unavailable++;
-        } else {
-            int retries = work.attempts() + 1;
-            session.parallelism = Math.max(1, session.parallelism / 2);
-            long wait = baseDelay * (1L << Math.min(retries - 1, 5));
-            if (failure instanceof RateLimited limited) wait = Math.max(wait, limited.retryAfter.toNanos());
-            session.resumeAt = Math.max(session.resumeAt, System.nanoTime() + wait);
-            if (retries >= FAILURE_LIMIT) {
-                retryAfter = session.resumeAt;
-                stop(State.PAUSED);
-                return;
+            if (unavailable) {
+                session.unavailable++;
+                dex.updateSkinAvailability(work.id(), work.epoch(), clock.getAsLong());
             }
-            session.pending.addFirst(new Work(work.id(), work.epoch(), retries));
+        } else if (failure instanceof PermanentFailure && !session.automatic) {
+            stop(State.FAILED);
+            return;
+        } else {
+            int retries = Math.min(64, work.attempts() + 1);
+            session.parallelism = Math.max(1, session.parallelism / 2);
+            long wait = Math.min(MAX_BACKOFF, baseDelay * (1L << Math.min(retries - 1, 8)));
+            if (failure instanceof PermanentFailure) wait = MAX_BACKOFF;
+            if (failure instanceof RateLimited limited && !limited.retryAfter.isZero()) wait = limited.retryAfter.toNanos();
+            resumeAt = Math.max(resumeAt, System.nanoTime() + wait);
+            // Keep the failed UUID in the queue without blocking other queued profiles indefinitely.
+            session.pending.addLast(new Work(work.id(), work.epoch(), retries));
         }
         dispatch(session);
     }
 
     private void publish(Session session, State state) {
         double seconds = Math.max(1, (System.nanoTime() - session.started) / 1e9);
-        progress = new Progress(session.done, session.total, session.done / seconds, session.unavailable, state);
+        progress = new Progress(session.done, session.total, session.unavailable, state,
+                state == State.BACKOFF ? resumeAt : 0L);
     }
 
     private record Work(UUID id, long epoch, int attempts) {}
@@ -164,22 +214,29 @@ public final class SkinFetchQueue {
         final ArrayDeque<Work> pending = new ArrayDeque<>();
         final HashMap<UUID, Future<?>> inFlight = new HashMap<>();
         final long started = System.nanoTime();
+        final boolean automatic;
         ScheduledFuture<?> wake;
-        long resumeAt = started;
+        long nextSend = started;
         int parallelism = INITIAL_CONCURRENCY;
-        int total;
-        int done;
-        int unavailable;
+        int total, done, unavailable;
+
+        Session(boolean automatic) { this.automatic = automatic; }
     }
 
-    public enum State { IDLE, SCANNING, RUNNING, BACKOFF, DONE, CANCELLED, PAUSED }
-    public record Progress(int done, int total, double speed, int unavailable, State state) {
+    public enum State { IDLE, SCANNING, RUNNING, BACKOFF, DONE, CANCELLED, FAILED }
+    public record Progress(int done, int total, int unavailable, State state, long retryAt) {
         public boolean running() { return state == State.RUNNING || state == State.SCANNING || state == State.BACKOFF; }
+        public long retrySeconds() { return Math.ceilDiv(Math.max(0, retryAt - System.nanoTime()), 1_000_000_000L); }
     }
     public record Fetched(String hash, SkinDisk.Pixels pixels) {}
     @FunctionalInterface public interface Service { Fetched lookup(UUID id) throws Exception; }
+
     public static final class RateLimited extends IOException {
         final Duration retryAfter;
         public RateLimited(Duration retryAfter) { this.retryAfter = retryAfter; }
+    }
+
+    static final class PermanentFailure extends IOException {
+        PermanentFailure(int status) { super("Mojang refused the skin lookup (HTTP " + status + ")"); }
     }
 }

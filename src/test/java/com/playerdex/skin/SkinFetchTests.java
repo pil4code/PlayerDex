@@ -37,19 +37,19 @@ public final class SkinFetchTests {
         for (int i = 0; i < 8; i++) dex.put(new DexEntry(UUID.randomUUID(), "Player" + i, 1, 1, 1, "unknown", List.of()));
         var disk = new SkinDisk(dex);
         var calls = new AtomicInteger();
-        var firstBatch = new CountDownLatch(4);
+        var firstBatch = new CountDownLatch(SkinFetchQueue.INITIAL_CONCURRENCY);
         var proceed = new CountDownLatch(1);
         var queue = new SkinFetchQueue(dex, disk, uuid -> {
             calls.incrementAndGet();
             firstBatch.countDown();
             proceed.await();
             return null;
-        }, Duration.ofMillis(2));
+        }, Duration.ofMillis(2), Duration.ofMillis(2), Duration.ZERO, System::currentTimeMillis);
         try {
             check(queue.progress().state() == SkinFetchQueue.State.IDLE && calls.get() == 0, "Constructor starts no requests");
             queue.start();
             queue.start();
-            check(firstBatch.await(3, TimeUnit.SECONDS) && calls.get() == 4, "Exactly four initial in-flight jobs");
+            check(firstBatch.await(3, TimeUnit.SECONDS) && calls.get() == SkinFetchQueue.INITIAL_CONCURRENCY, "Paced workers respect the initial concurrency limit");
             proceed.countDown();
             waitFor(() -> queue.progress().state() == SkinFetchQueue.State.DONE);
             check(calls.get() == 8, "One attempt per unavailable UUID in a button run");
@@ -69,13 +69,16 @@ public final class SkinFetchTests {
             int count = attempts.incrementAndGet();
             if (count == 1) first.set(System.nanoTime());
             if (count == 2) second.set(System.nanoTime());
-            throw new SkinFetchQueue.RateLimited(Duration.ofMillis(40));
-        }, Duration.ofMillis(5));
+            if (count <= 5) throw new SkinFetchQueue.RateLimited(Duration.ofMillis(40));
+            return null;
+        }, Duration.ofMillis(5), Duration.ZERO, Duration.ZERO, System::currentTimeMillis);
         try {
             limited.start();
-            waitFor(() -> limited.progress().state() == SkinFetchQueue.State.PAUSED);
-            check(attempts.get() == 4 && second.get() - first.get() >= TimeUnit.MILLISECONDS.toNanos(38),
-                    "Retry-After is honored and persistent 429 stops the job");
+            waitFor(() -> limited.progress().state() == SkinFetchQueue.State.BACKOFF);
+            check(limited.progress().retrySeconds() > 0, "Backoff reports a countdown");
+            waitFor(() -> limited.progress().state() == SkinFetchQueue.State.DONE);
+            check(attempts.get() == 6 && second.get() - first.get() >= TimeUnit.MILLISECONDS.toNanos(38),
+                    "Retry-After is honored and repeated 429s do not end the job");
         } finally { limited.shutdown(); }
 
         var entered = new CountDownLatch(1);
@@ -85,7 +88,7 @@ public final class SkinFetchTests {
             try { Thread.sleep(5000); }
             catch (InterruptedException ex) { interrupted.countDown(); throw ex; }
             return null;
-        }, Duration.ofMillis(2));
+        }, Duration.ofMillis(2), Duration.ofMillis(2), Duration.ZERO, System::currentTimeMillis);
         try {
             cancel.start();
             check(entered.await(3, TimeUnit.SECONDS), "Fake request started");
@@ -94,11 +97,85 @@ public final class SkinFetchTests {
         } catch (InterruptedException ex) { throw new AssertionError(ex); }
         finally { cancel.shutdown(); }
 
+        automaticTests(root, only, dex.get(only));
+
         var epoch = dex.skinDeletionRevision();
         check(disk.save(only, epoch, hash, 10, new SkinDisk.Pixels(new int[4096], false), false), "Write local skin");
         var photos = new com.playerdex.data.PhotoStore(root.resolve("photos"), dex);
         check(photos.clear(only, true) && !disk.available(only), "Deleting an entry clears the skin");
         check(!disk.save(only, epoch, hash, 11, new SkinDisk.Pixels(new int[4096], false), true), "Late reply cannot recreate a deleted skin");
+    }
+
+    private static void automaticTests(Path root, UUID id, DexEntry entry) {
+        var path = root.resolve("automatic.json");
+        var dex = DexStore.load(path);
+        var defaults = dex.skinFetchPreferences();
+        check(!defaults.automatic() && defaults.needsConsent(), "Old and new profiles start disabled without consent");
+        check(!defaults.withAutomatic(true, false).automatic(), "Automatic network use requires consent");
+        dex.put(entry);
+        var disk = new SkinDisk(dex);
+        var now = new AtomicLong(Duration.ofDays(10).toMillis());
+        var calls = new AtomicInteger();
+        var queue = new SkinFetchQueue(dex, disk, player -> {
+            calls.incrementAndGet();
+            return null;
+        }, Duration.ofMillis(5), Duration.ZERO, Duration.ZERO, now::get);
+        try {
+            for (int i = 0; i < 20; i++) queue.pollAutomatic();
+            check(calls.get() == 0 && queue.progress().state() == SkinFetchQueue.State.IDLE,
+                    "World polling makes no requests while disabled");
+            dex.setSkinFetchPreferences(defaults.withAutomatic(true, true));
+            queue.automaticChanged(true);
+            queue.pollAutomatic();
+            waitFor(() -> queue.progress().state() == SkinFetchQueue.State.DONE);
+            check(calls.get() == 1 && Long.valueOf(now.get()).equals(dex.skinUnavailableAt(id)), "404 records the attempt date");
+            for (int i = 0; i < 15; i++) queue.pollAutomatic();
+            queue.start();
+            waitFor(() -> calls.get() == 2 && queue.progress().state() == SkinFetchQueue.State.DONE);
+            check(calls.get() == 2, "Manual action bypasses the unavailable window");
+            now.addAndGet(Duration.ofDays(7).toMillis());
+            queue.pollAutomatic();
+            waitFor(() -> calls.get() == 3 && queue.progress().state() == SkinFetchQueue.State.DONE);
+            UUID later = UUID.randomUUID();
+            dex.put(new DexEntry(later, "Later", 1, 1, 1, "unknown", List.of()));
+            queue.pollAutomatic();
+            waitFor(() -> calls.get() == 4 && queue.progress().state() == SkinFetchQueue.State.DONE);
+            check(dex.save() && DexStore.load(path).skinFetchPreferences().automatic(), "Consent and preference round-trip");
+            check(dex.skinUnavailableAt(later).equals(DexStore.load(path).skinUnavailableAt(later)), "Unavailable date persists");
+        } finally { queue.shutdown(); }
+
+        now.addAndGet(Duration.ofDays(8).toMillis());
+        var entered = new CountDownLatch(1);
+        var interrupted = new CountDownLatch(1);
+        var automatic = new SkinFetchQueue(dex, disk, player -> {
+            entered.countDown();
+            try { Thread.sleep(5000); }
+            catch (InterruptedException cancel) { interrupted.countDown(); throw cancel; }
+            return null;
+        }, Duration.ofMillis(5), Duration.ofSeconds(1), Duration.ZERO, now::get);
+        try {
+            automatic.pollAutomatic();
+            check(entered.await(3, TimeUnit.SECONDS), "Automatic work started");
+            dex.setSkinFetchPreferences(dex.skinFetchPreferences().withAutomatic(false, false));
+            automatic.automaticChanged(false);
+            check(interrupted.await(3, TimeUnit.SECONDS) && automatic.progress().state() == SkinFetchQueue.State.CANCELLED,
+                    "Toggle-off stops queued and in-flight automatic work");
+            check(!dex.skinFetchPreferences().needsConsent(), "Turning off retains the disclosure acknowledgment");
+        } catch (InterruptedException exception) { throw new AssertionError(exception); }
+        finally { automatic.shutdown(); }
+
+        var attempts = new AtomicInteger();
+        var permanent = new SkinFetchQueue(dex, disk, player -> {
+            attempts.incrementAndGet();
+            throw new SkinFetchQueue.PermanentFailure(403);
+        }, Duration.ofMillis(5), Duration.ofSeconds(1), Duration.ZERO, now::get);
+        try {
+            permanent.start();
+            waitFor(() -> permanent.progress().state() == SkinFetchQueue.State.FAILED);
+            var status = permanent.progress();
+            permanent.pollAutomatic();
+            check(attempts.get() == 1 && permanent.progress().equals(status), "One stable status for a terminal manual failure");
+        } finally { permanent.shutdown(); }
     }
 
     private static void waitFor(BooleanSupplier condition) {

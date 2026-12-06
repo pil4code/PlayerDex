@@ -26,6 +26,8 @@ public final class DexStore {
     private final Map<String, PhotoMetadata> photoMetadata = new HashMap<>();
     private CameraSettings cameraSettings = CameraSettings.DEFAULT;
     private CollectionSettings collectionSettings = CollectionSettings.DEFAULT;
+    private SkinFetchPreferences skinFetch = SkinFetchPreferences.DEFAULT;
+    private final Map<UUID, Long> skinUnavailable = new HashMap<>();
     private boolean notifications = true;
     private boolean dirty;
     private boolean backupNeeded;
@@ -120,6 +122,10 @@ public final class DexStore {
             } else {
                 store.lifetimePhotos = Math.max(0, saved.lifetimePhotos);
             }
+            if (saved.skinFetch != null) store.skinFetch = saved.skinFetch;
+            if (saved.skinUnavailable != null) saved.skinUnavailable.forEach((id, time) -> {
+                if (!ME.equals(id) && time != null && time > 0 && store.entries.containsKey(id)) store.skinUnavailable.put(id, time);
+            });
             store.notifications = !Boolean.FALSE.equals(saved.notifications);
             store.cameraSettings = saved.camera == null ? CameraSettings.DEFAULT : saved.camera;
             store.collectionSettings = saved.collection == null ? CollectionSettings.DEFAULT : saved.collection;
@@ -147,6 +153,7 @@ public final class DexStore {
         if (readOnly) return false;
         var oldEntries = new HashMap<>(entries);
         var oldMetadata = new HashMap<>(photoMetadata);
+        var oldUnavailable = new HashMap<>(skinUnavailable);
         boolean previousDirty = dirty;
         if (owner == null) {
             if (forget) entries.clear();
@@ -168,10 +175,12 @@ public final class DexStore {
                         info.zoom(), info.timestamp(), info.maxZoom(), info.visibleSubjects(), info.aspect(), info.region(), info.quality());
             });
         }
+        if (forget) skinUnavailable.keySet().retainAll(entries.keySet());
         dirty = true;
         if (!save()) {
             entries.clear(); entries.putAll(oldEntries);
             photoMetadata.clear(); photoMetadata.putAll(oldMetadata);
+            skinUnavailable.clear(); skinUnavailable.putAll(oldUnavailable);
             dirty = previousDirty;
             return false;
         }
@@ -321,6 +330,22 @@ public final class DexStore {
                 .toList();
     }
 
+    public synchronized SkinFetchPreferences skinFetchPreferences() { return skinFetch; }
+
+    public synchronized void setSkinFetchPreferences(SkinFetchPreferences next) {
+        if (next.equals(skinFetch)) return;
+        skinFetch = next;
+        dirty = true;
+    }
+
+    public synchronized Long skinUnavailableAt(UUID id) { return skinUnavailable.get(id); }
+
+    public synchronized void updateSkinAvailability(UUID id, long epoch, Long unavailableAt) {
+        if (!entries.containsKey(id) || skinDeletionRevision != epoch) return;
+        Long previous = unavailableAt == null ? skinUnavailable.remove(id) : skinUnavailable.put(id, unavailableAt);
+        dirty |= !java.util.Objects.equals(previous, unavailableAt);
+    }
+
     public synchronized boolean notificationsEnabled() {
         return notifications;
     }
@@ -349,7 +374,7 @@ public final class DexStore {
             var playerEntries = new HashMap<>(entries);
             var me = playerEntries.remove(ME);
             LocalJson.write(path, new SavedDex(FORMAT_VERSION, notifications, cameraSettings, collectionSettings, playerEntries,
-                    photoMetadata, lifetimePhotos, me, editorMode()));
+                    photoMetadata, lifetimePhotos, me, editorMode(), skinFetch, skinUnavailable));
             dirty = false;
         } catch (IOException | RuntimeException exception) {
             LOGGER.warn("Could not save PlayerDex to {}", path, exception);
@@ -359,6 +384,7 @@ public final class DexStore {
 
     private record SavedDex(int formatVersion, Boolean notifications, CameraSettings camera,
                             CollectionSettings collection, Map<UUID, DexEntry> entries, Map<String, PhotoMetadata> photoMetadata,
-                            Long lifetimePhotos, DexEntry me, Boolean editorMode) {
+                            Long lifetimePhotos, DexEntry me, Boolean editorMode,
+                            SkinFetchPreferences skinFetch, Map<UUID, Long> skinUnavailable) {
     }
 }

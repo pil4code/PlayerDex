@@ -45,7 +45,7 @@ public final class DataScreen extends Screen {
             try { Util.getPlatform().openPath(dex.folder()); }
             catch (RuntimeException failure) { status = tr("error"); }
         });
-        add(Component.translatable("playerdex.skin.now"), () -> SkinSettingsScreen.startFrom(minecraft, this, dex));
+        add(Component.translatable("playerdex.skin.now"), () -> SkinSettingsScreen.startFrom(minecraft, this));
         add(tr("photos"), () -> confirm(minecraft, this, dex, photos, null, false));
         add(tr("reset"), () -> confirm(minecraft, this, dex, photos, null, true));
         add(Component.translatable("gui.done"), this::onClose);

@@ -6,9 +6,11 @@ PlayerDex does not read ranks or capes. Old identity fields remain opaque in mig
 
 ## Button-triggered skin lookup
 
-PlayerDex does not request skins when starting, joining, recording a sighting, or opening the Book. Pressing **Fetch missing skins now** starts a job for existing entries missing a saved skin. HTTPS GET is limited to `sessionserver.mojang.com` for UUID lookup and `textures.minecraft.net` for the returned texture hash. The code validates scheme, host and path, disables redirects, sends no account credentials, and rejects other destinations. Skin lookup is the only PlayerDex HTTP client.
+With automatic skin fetching off (the default), the only trigger is **Fetch missing skins now**. The first enable of automatic fetching requires a disclosure and consent. It waits for a settled world and checks saved entries with missing skins, including entries added later. Opening or closing a screen does not start or cancel a lookup. Players can turn automatic mode off in Settings or use **Cancel** to stop current work.
 
-The job starts with four parallel lookups under a six-worker cap. Errors reduce parallelism and delay retries, honoring a valid Retry-After header for throttling and availability responses. Repeated failures return a try-again-later state. A missing skin is counted as unavailable once per run. The next attempt requires another button press. Cancellation interrupts pending work and blocks late results from modifying the Dex.
+HTTPS GET is limited to `sessionserver.mojang.com` for UUID lookup and `textures.minecraft.net` for the returned texture hash. The code validates scheme, host and path, disables redirects, sends no account credentials, and rejects other destinations. The returned texture is used only for the skin. This is the sole HTTP client in PlayerDex.
+
+The queue starts up to two lookups with pacing. Retryable failures reduce concurrency and respect a valid Retry-After value, or back off exponentially up to five minutes. The Settings line shows the countdown. A missing profile is timestamped and eligible again in seven days in automatic mode, or immediately after another manual request. Cancellation interrupts pending work and blocks late results from writing skins. Game exit terminates the worker pools without waiting for network replies.
 
 Tests use a fake transport. The allowlist test rejects unrelated hosts, spoofed suffixes, non-HTTPS URLs, and unexpected ports. Offline client tests verified the queue stays idle before a button press. The game and optional mods have separate networking code outside PlayerDex.
 

@@ -34,7 +34,11 @@ Deleting from a player's gallery removes that link. Deleting a capture from the 
 
 PlayerDex uses a live skin, then a saved local skin, then a labeled default. Already-loaded skins can be saved during an encounter without network access. Saved PNGs live under `config/playerdex/skins/` and are removed with the associated entry.
 
-**Fetch missing skins now** in Book Settings is the only way to start a Mojang lookup. It sends UUIDs of existing entries without saved skins to `sessionserver.mojang.com` and requests the returned skin by hash from `textures.minecraft.net`. It displays progress, speed, and unavailable results. Cancel, disconnect, or quit stops the run. Rate limits reduce parallelism and back off before retrying. A later button press can retry a missing profile.
+**Fetch missing skins now** in Book Settings starts a one-off background job. Closing the Book or changing tabs leaves it running. Settings shows progress, and the Book footer shows a small activity indicator. **Cancel** stops the job and pauses automatic work for this session. Quit also stops it.
+
+**Auto-fetch missing skins in the background** is off by default. The first enable asks for consent. When enabled, it waits briefly for a world to settle and looks for missing skins, including entries added later. Turn it off in Settings to stop automatic work. A one-off fetch is available in either setting.
+
+Both modes send only UUIDs for entries without saved skins to `sessionserver.mojang.com` and request the returned skin by hash from `textures.minecraft.net`. With auto-fetch off and no manual fetch started, PlayerDex makes no requests. Rate limits and temporary failures reduce parallelism and retry with backoff. An unavailable entry waits seven days before another automatic attempt. A manual fetch can retry it immediately.
 
 ## Camera
 
@@ -185,6 +189,6 @@ PlayerDex stores UUIDs, usernames, encounter timestamps, gallery links, photos, 
 
 ## Hypixel compliance
 
-PlayerDex is a passive, cosmetic journal and camera. The player moves, aims, and triggers each shot manually. The optional zoom scales the rendered view and manual turn sensitivity while the viewfinder is active. Selfie uses only vanilla front-facing third person, including its normal positioning and collision. The cursor key toggles the local mouse grab. Nametag modes suppress label drawing for the camera view only. Credits require loaded, rendered player entities inside the aperture, range, terrain line of sight, and minimum visible size. Photos come from the same world framebuffer used for the player's view. The camera pauses passive encounter recording while framing and commits camera credits after a shot. PlayerDex sends no custom packets, calls no Hypixel API, reads no ranks, and generates no input. The only PlayerDex network use is the button-triggered skin lookup described above. Rarity and tags are Book displays with no live alerts. Camera markers use the accent color.
+PlayerDex is a passive, cosmetic journal and camera. The player moves, aims, and triggers each shot manually. The optional zoom scales the rendered view and manual turn sensitivity while the viewfinder is active. Selfie uses only vanilla front-facing third person, including its normal positioning and collision. The cursor key toggles the local mouse grab. Nametag modes suppress label drawing for the camera view only. Credits require loaded, rendered player entities inside the aperture, range, terrain line of sight, and minimum visible size. Photos come from the same world framebuffer used for the player's view. The camera pauses passive encounter recording while framing and commits camera credits after a shot. PlayerDex sends no custom packets, calls no Hypixel API, reads no ranks, and generates no input. The only PlayerDex network use is the Mojang skin lookup described above, started manually or with the optional automatic setting. Rarity and tags are Book displays with no live alerts. Camera markers use the accent color.
 
 Hypixel has **not approved or endorsed** PlayerDex. Use it at your own risk.

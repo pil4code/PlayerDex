@@ -18,7 +18,7 @@ TODO — Write setup instructions for Minecraft 26.2, Java 25, Fabric Loader 0.2
 
 ## Privacy and server scope
 
-TODO — Say what goes in config/playerdex, where exported PNGs go, what Reset dex does, and how to pause tracking. Hypixel only is the default scope. The global photo limit skips new saves that would exceed it. Cover the absence of live rarity or tag alerts. Disclose that skin fetching runs only after the button is pressed, sending missing-skin UUIDs to Mojang and requesting the returned texture by hash.
+TODO — Say what goes in config/playerdex, where exported PNGs go, what Reset dex does, and how to pause tracking. Hypixel only is the default scope. The global photo limit skips new saves that would exceed it. Cover the absence of live rarity or tag alerts. Disclose that skin fetching sends missing-skin UUIDs to Mojang and requests the returned texture by hash. It runs after a manual fetch or when automatic fetching is enabled after consent. Automatic fetching defaults to off and can be turned off in Settings. Check Modrinth’s content disclosure settings for network use before submitting.
 
 ## Hypixel
 

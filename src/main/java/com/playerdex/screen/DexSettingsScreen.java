@@ -9,6 +9,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.controls.ControlsScreen;
 import net.minecraft.client.input.KeyEvent;
@@ -32,6 +33,7 @@ public final class DexSettingsScreen extends Screen {
     private KeyMapping listening;
     private int scroll;
     private int maxScroll;
+    private Button cancelSkin;
 
     public DexSettingsScreen(Screen parent, DexStore dex, DexControls controls, Function<Screen, Screen> openBook) {
         super(Component.translatable("screen.playerdex.settings.title"));
@@ -96,8 +98,11 @@ public final class DexSettingsScreen extends Screen {
         items.add(option(Option.HIGH_CONTRAST));
         items.add(section("privacy"));
         items.add(setting(Component.translatable("playerdex.data.title"), () -> minecraft.setScreenAndShow(new DataScreen(this, dex)), null));
-        items.add(setting(Component.translatable("playerdex.skin.now"), () -> SkinSettingsScreen.startFrom(minecraft, this, dex),
+        items.add(setting(Component.translatable("playerdex.skin.now"), () -> com.playerdex.PlayerDexClient.skinFetch().start(),
                 Component.translatable("playerdex.settings.skin_tip")));
+        items.add(setting(Component.translatable("playerdex.settings.value", Component.translatable("playerdex.skin.auto"),
+                Component.translatable(dex.skinFetchPreferences().automatic() ? "options.on" : "options.off")),
+                this::toggleAutomaticSkins, Component.translatable("playerdex.skin.auto_tip")));
         items.add(section("tracking"));
         items.add(option(Option.SCOPE));
         items.add(option(Option.TIPS));
@@ -110,7 +115,7 @@ public final class DexSettingsScreen extends Screen {
                     () -> minecraft.setScreenAndShow(new RaritySettingsScreen(this, dex)), null));
         }
 
-        int visible = Math.max(1, (area.height() - 18) / ROW_HEIGHT);
+        int visible = Math.max(0, (area.height() - 34) / ROW_HEIGHT);
         int limit = Math.max(0, items.size() - visible);
         maxScroll = Math.max(maxScroll, limit);
         int first = Math.min(scroll, limit);
@@ -123,6 +128,11 @@ public final class DexSettingsScreen extends Screen {
                 if (minecraft.gui.screen() == this) rebuildWidgets();
             }, setting.tip());
         }
+        var status = skinStatusArea(area);
+        int cancelWidth = Math.min(47, status.width() / 2);
+        cancelSkin = button(Component.translatable("gui.cancel"), new BookLayout.Rect(status.right() - cancelWidth, status.y(),
+                cancelWidth, status.height()), () -> com.playerdex.PlayerDexClient.skinFetch().cancel(), null);
+        syncSkinControls();
         if (maxScroll > 0) {
             int w = Math.min(22, area.width() / 3);
             var footer = area.bottom() - 14;
@@ -132,6 +142,35 @@ public final class DexSettingsScreen extends Screen {
                     Component.translatable("playerdex.ui.more_settings")).active = scroll < maxScroll;
         }
     }
+
+    private void toggleAutomaticSkins() {
+        var option = dex.skinFetchPreferences();
+        if (!option.automatic() && option.needsConsent()) {
+            minecraft.setScreenAndShow(new ConfirmScreen(ok -> {
+                if (ok) setAutomaticSkins(true, true);
+                minecraft.setScreenAndShow(this);
+            }, Component.translatable("playerdex.skin.consent.title"), Component.translatable("playerdex.skin.consent.body"),
+                    Component.translatable("playerdex.skin.enable"), Component.translatable("gui.cancel")));
+            return;
+        }
+        setAutomaticSkins(!option.automatic(), false);
+    }
+
+    private void setAutomaticSkins(boolean enabled, boolean accepted) {
+        dex.setSkinFetchPreferences(dex.skinFetchPreferences().withAutomatic(enabled, accepted));
+        com.playerdex.PlayerDexClient.skinFetch().automaticChanged(enabled);
+        com.playerdex.data.LocalFiles.submit(dex::save);
+    }
+
+    private void syncSkinControls() {
+        cancelSkin.visible = cancelSkin.active = com.playerdex.PlayerDexClient.skinFetch().progress().running();
+    }
+
+    static BookLayout.Rect skinStatusArea(BookLayout.Rect body) {
+        return body.line(Math.max(body.y(), body.bottom() - 31), 14);
+    }
+
+    @Override public void tick() { if (cancelSkin != null) syncSkinControls(); }
 
     private Setting option(Option option) {
         String title = option == Option.DISPLAY_QUALITY ? com.playerdex.UiText.get("playerdex.settings.photo_display") : option.title();
@@ -215,6 +254,10 @@ public final class DexSettingsScreen extends Screen {
         TextFit.draw(g, font, Component.translatable("playerdex.ui.controls"), left.line(left.y(), 12), false, BookTheme.INK, x, y);
         TextFit.draw(g, font, dex.editorMode() ? Component.translatable("playerdex.rarity.editor") : title,
                 right.line(right.y(), 12), false, BookTheme.INK, x, y);
+        var status = skinStatusArea(layout.body(true));
+        int available = cancelSkin.visible ? Math.max(0, cancelSkin.getX() - status.x() - 3) : status.width();
+        TextFit.draw(g, font, SkinStatus.label(com.playerdex.PlayerDexClient.skinFetch().progress()),
+                new BookLayout.Rect(status.x(), status.y(), available, status.height()), false, BookTheme.MUTED, x, y);
         for (var label : labels) TextFit.draw(g, font, label.text(), label.bounds(), false,
                 label.heading() ? BookTheme.INK : BookTheme.MUTED, x, y);
         super.extractRenderState(g, x, y, delta);

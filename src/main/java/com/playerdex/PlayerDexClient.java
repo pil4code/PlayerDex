@@ -47,6 +47,7 @@ public final class PlayerDexClient implements ClientModInitializer {
     private com.playerdex.screen.ScreenshotTour tour;
     private Boolean requestedTour;
     private long lastSave = System.nanoTime();
+    private long idleSince;
 
     @Override
     public void onInitializeClient() {
@@ -82,7 +83,7 @@ public final class PlayerDexClient implements ClientModInitializer {
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             if (tour != null) tour.abort(client);
             camera.close(client);
-            skinFetch.cancel();
+            idleSince = 0;
         });
         var openBook = controls.book();
         ScreenEvents.BEFORE_INIT.register((client, screen, width, height) -> {
@@ -158,6 +159,13 @@ public final class PlayerDexClient implements ClientModInitializer {
             }
             achievements.evaluateChanges(client);
             long now = System.nanoTime();
+            if (client.level == null || client.player == null || client.gui.screen() != null) {
+                idleSince = 0;
+            } else if (idleSince == 0) {
+                idleSince = now;
+            } else if (now - idleSince >= Duration.ofSeconds(5).toNanos()) {
+                skinFetch.pollAutomatic();
+            }
             if (now - lastSave >= SAVE_INTERVAL) {
                 com.playerdex.data.LocalFiles.submit(() -> { store.save(); achievementLog.save(); return null; });
                 lastSave = now;

@@ -1,30 +1,25 @@
 package com.playerdex.screen;
 
 import com.playerdex.PlayerDexClient;
-import com.playerdex.data.CameraPreferences.Option;
-import com.playerdex.data.DexStore;
 import com.playerdex.skin.SkinFetchQueue;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 final class SkinSettingsScreen extends Screen {
     private final Screen parent;
-    private final DexStore dex;
     private SkinFetchQueue.Progress displayed;
     private Button fetch;
 
-    SkinSettingsScreen(Screen parent, DexStore dex) {
+    SkinSettingsScreen(Screen parent) {
         super(Component.translatable("playerdex.skin.title"));
         this.parent = parent;
-        this.dex = dex;
     }
 
-    static void startFrom(net.minecraft.client.Minecraft client, Screen parent, DexStore dex) {
+    static void startFrom(net.minecraft.client.Minecraft client, Screen parent) {
         PlayerDexClient.skinFetch().start();
-        client.setScreenAndShow(new SkinSettingsScreen(parent, dex));
+        client.setScreenAndShow(new SkinSettingsScreen(parent));
     }
 
     @Override protected void init() {
@@ -53,9 +48,8 @@ final class SkinSettingsScreen extends Screen {
     @Override public void extractRenderState(GuiGraphicsExtractor g, int x, int y, float delta) {
         super.extractRenderState(g, x, y, delta);
         g.centeredText(font, title, width / 2, height / 2 - 46, 0xFFFFFFFF);
-        g.centeredText(font, Component.translatable("playerdex.skin.status." + displayed.state().name(),
-                com.playerdex.UiText.number(displayed.done()), com.playerdex.UiText.number(displayed.total()), String.format(com.playerdex.UiText.locale(), "%.1f", displayed.speed()), displayed.unavailable()),
-                width / 2, height / 2 + 20, 0xFFFFFFFF);
+        TextFit.draw(g, font, SkinStatus.label(displayed), new BookLayout.Rect(8, height / 2 + 15, width - 16, 15),
+                true, 0xFFFFFFFF, x, y);
     }
     @Override public void onClose() { minecraft.setScreenAndShow(parent); }
 }

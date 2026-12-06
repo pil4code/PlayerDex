@@ -412,7 +412,16 @@ public final class DexBookScreen extends Screen {
         if (matches.isEmpty()) TextFit.draw(graphics, font, Component.translatable("playerdex.ribbon.no_matches"),
                 list.line(layout.body(false).y() + 40, 12), false, MUTED_INK, mouseX, mouseY);
         int footer = list.bottom() - 14;
-        var pager = new BookLayout.Rect(list.x() + 22, footer, list.width() - 44, 14);
+        var skinProgress = PlayerDexClient.skinFetch().progress();
+        boolean skinIndicator = skinProgress.running() && list.width() >= 78;
+        var pager = new BookLayout.Rect(list.x() + 22, footer, list.width() - 44 - (skinIndicator ? 13 : 0), 14);
+        if (skinIndicator) {
+            var indicator = new BookLayout.Rect(pager.right(), footer, 13, 14);
+            TextFit.draw(graphics, font, Component.translatable("playerdex.skin.activity"), indicator, true,
+                    MUTED_INK, mouseX, mouseY);
+            if (!ribbons.modal() && indicator.contains(mouseX, mouseY))
+                graphics.setTooltipForNextFrame(SkinStatus.label(skinProgress), mouseX, mouseY);
+        }
         TextFit.draw(graphics, font, Component.translatable("playerdex.ui.page_count",
                 com.playerdex.UiText.number(page + 1), com.playerdex.UiText.number(pageCount())),
                 pager, true, MUTED_INK, mouseX, mouseY);
