@@ -27,6 +27,7 @@ public final class DexStore {
     private CameraSettings cameraSettings = CameraSettings.DEFAULT;
     private CollectionSettings collectionSettings = CollectionSettings.DEFAULT;
     private SkinFetchPreferences skinFetch = SkinFetchPreferences.DEFAULT;
+    private ProfileCard profile = ProfileCard.DEFAULT;
     private final Map<UUID, Long> skinUnavailable = new HashMap<>();
     private boolean notifications = true;
     private boolean dirty;
@@ -123,6 +124,7 @@ public final class DexStore {
                 store.lifetimePhotos = Math.max(0, saved.lifetimePhotos);
             }
             if (saved.skinFetch != null) store.skinFetch = saved.skinFetch;
+            if (saved.profile != null) store.profile = saved.profile;
             if (saved.skinUnavailable != null) saved.skinUnavailable.forEach((id, time) -> {
                 if (!ME.equals(id) && time != null && time > 0 && store.entries.containsKey(id)) store.skinUnavailable.put(id, time);
             });
@@ -330,6 +332,16 @@ public final class DexStore {
                 .toList();
     }
 
+    public synchronized ProfileCard profile() { return profile; }
+
+    public synchronized void updateProfile(java.util.function.UnaryOperator<ProfileCard> change) {
+        var next = change.apply(profile);
+        if (!next.equals(profile)) {
+            profile = next;
+            dirty = true;
+        }
+    }
+
     public synchronized SkinFetchPreferences skinFetchPreferences() { return skinFetch; }
 
     public synchronized void setSkinFetchPreferences(SkinFetchPreferences next) {
@@ -374,7 +386,7 @@ public final class DexStore {
             var playerEntries = new HashMap<>(entries);
             var me = playerEntries.remove(ME);
             LocalJson.write(path, new SavedDex(FORMAT_VERSION, notifications, cameraSettings, collectionSettings, playerEntries,
-                    photoMetadata, lifetimePhotos, me, editorMode(), skinFetch, skinUnavailable));
+                    photoMetadata, lifetimePhotos, me, editorMode(), skinFetch, skinUnavailable, profile));
             dirty = false;
         } catch (IOException | RuntimeException exception) {
             LOGGER.warn("Could not save PlayerDex to {}", path, exception);
@@ -385,6 +397,6 @@ public final class DexStore {
     private record SavedDex(int formatVersion, Boolean notifications, CameraSettings camera,
                             CollectionSettings collection, Map<UUID, DexEntry> entries, Map<String, PhotoMetadata> photoMetadata,
                             Long lifetimePhotos, DexEntry me, Boolean editorMode,
-                            SkinFetchPreferences skinFetch, Map<UUID, Long> skinUnavailable) {
+                            SkinFetchPreferences skinFetch, Map<UUID, Long> skinUnavailable, ProfileCard profile) {
     }
 }

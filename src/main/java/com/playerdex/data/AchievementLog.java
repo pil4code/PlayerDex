@@ -14,6 +14,7 @@ public final class AchievementLog {
     private final Path path;
     private final Map<String, Long> unlocks = new HashMap<>();
     private final java.util.Set<String> fresh = new java.util.HashSet<>();
+    private long revision;
     private boolean dirty;
     private boolean backupNeeded;
 
@@ -52,9 +53,12 @@ public final class AchievementLog {
             return false;
         }
         fresh.add(id);
+        revision++;
         dirty = true;
         return true;
     }
+
+    public synchronized long revision() { return revision; }
 
     public synchronized boolean isFresh(String id) { return fresh.contains(id); }
 

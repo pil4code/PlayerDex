@@ -23,6 +23,12 @@ Minecraft keeps existing bindings when you upgrade. The reset icon restores a co
 - **Achievements** displays earned patches in two pages, with empty slots for locked achievements. Hover for requirements or the date earned. The Earned, Locked, Category, and Recently earned bookmarks can be combined, and the sort button switches between default order and newest earned first.
 - Notes and favorites follow the player's UUID. The **Gallery** tab shows all captures, including selfies, and the **Photos** button on an entry opens that player's gallery.
 
+## Your profile
+
+Select your head on the Book’s top edge to open **Profile**. Your card uses the local skin and the same name-length rarity rules and built-in list as the collection. Choose a frame and backdrop, write a 40-character motto, and pick a featured photo from pictures you appear in, with selfies first. A removed photo returns to the empty polaroid.
+
+The other page shows collection totals, rarity distribution, the five most seen and five newest players, progress toward achievements, and recent photo statistics. Click a player to open their entry. Scroll the right page to see more.
+
 ## Global Gallery
 
 Search by any credited subject and sort by date, number of players, or zoom. Bookmarks filter to selfies, groups, aspect ratios, zoom over 1.5×, or a recent date range. Gallery thumbnails show the picture area when its bounds are known. Open a thumbnail for the framed print on the left page and details and actions on the right. Click a credited player to jump to their entry.
@@ -154,7 +160,7 @@ For camera options, change format and style in the Camera Menu and compare group
 
 For group credit, photograph three visible players and open all three galleries. Remove the shot from one gallery and check the other two still show it. Remove the final link to delete the PNG. Check **Group Photo** under Achievements, then capture a valid shot at maximum zoom to unlock **Zoom Lens**.
 
-To test the collection, star an entry and write a note, then switch to the **Favorites** filter. Check **Stats** for the new favorite and **Achievements** for Note Taker. Restart the client to check that the note, favorite, and unlock date persist. Try the shared Gallery and the left-edge filter ribbons.
+To test the collection, star an entry and write a note, then switch to the **Favorites** filter. Open **Profile** to review your collection and **Achievements** for Note Taker. Restart the client to check that the note, favorite, and unlock date persist. Try the shared Gallery and the left-edge filter ribbons.
 
 ### Automated client smoke test
 

@@ -29,7 +29,7 @@ import java.util.List;
 import java.util.UUID;
 
 public final class BookStatsGameTest implements FabricClientGameTest {
-    private static final String STATS_KEY = "screen.playerdex.stats";
+    private static final String STATS_KEY = "playerdex.profile.bookmark";
 
     @Override
     public void runTest(ClientGameTestContext context) {
@@ -146,8 +146,8 @@ public final class BookStatsGameTest implements FabricClientGameTest {
         context.clickScreenButton("gui.back");
         context.waitForScreen(GlobalGalleryScreen.class);
         context.clickScreenButton(STATS_KEY);
-        context.waitForScreen(DexOverviewScreen.class);
-        saveScreenshot(context, "phase71-stats" + suffix);
+        context.waitForScreen(ProfileScreen.class);
+        saveScreenshot(context, "profile" + suffix);
         assertInsidePages(context);
         context.clickScreenButton("playerdex.ui.awards");
         context.waitForScreen(AchievementScreen.class);

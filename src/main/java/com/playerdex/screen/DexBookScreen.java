@@ -349,7 +349,7 @@ public final class DexBookScreen extends Screen {
     void openTab(BookTheme.Tab tab) {
         turnOnReturn = tab != BookTheme.Tab.DEX;
         switch (tab) {
-            case STATS -> minecraft.setScreenAndShow(new DexOverviewScreen(this, store));
+            case PROFILE -> minecraft.setScreenAndShow(new ProfileScreen(this, store, tracker, photos, achievements));
             case AWARDS -> minecraft.setScreenAndShow(new AchievementScreen(this, store, achievements));
             case GALLERY -> minecraft.setScreenAndShow(new GlobalGalleryScreen(this, store, photos));
             case SETTINGS -> minecraft.setScreenAndShow(PlayerDexClient.settings(this, store));

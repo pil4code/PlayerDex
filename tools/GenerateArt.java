@@ -81,6 +81,10 @@ class GenerateArt {
             filterRibbons();
             return;
         }
+        if (args.length > 0 && args[0].equals("--profile")) {
+            profileArt();
+            return;
+        }
         if (args.length > 0 && args[0].equals("--patches")) {
             patches();
             return;
@@ -97,6 +101,7 @@ class GenerateArt {
         filterRibbons();
         pocketArt();
         patches();
+        profileArt();
         if (args.length > 0 && args[0].equals("--release")) return;
         save("camera_back", 880, 555, GenerateArt::cameraBack);
         panel("camera_body", 0x171A20, 0x454C56, 0x303640, 0x101318);
@@ -246,6 +251,22 @@ class GenerateArt {
                 g.fillRect(4, y, 16, 1);
             }
         });
+    }
+
+    private static void profileArt() throws IOException {
+        for (boolean raised : new boolean[]{false, true}) {
+            save(raised ? "profile_pennant_active" : "profile_pennant", 26, 22, g -> {
+                g.setColor(new Color(0x30201C));
+                g.fillPolygon(new int[]{1, 25, 25, 13, 1}, new int[]{0, 0, 22, 17, 22}, 5);
+                g.setColor(new Color(raised ? 0xBC9060 : 0x86543D));
+                g.fillPolygon(new int[]{2, 24, 24, 13, 2}, new int[]{1, 1, 20, 15, 20}, 5);
+                rect(g, 3, 2, 1, 15, 0xDBAA69);
+                rect(g, 22, 2, 1, 15, 0xDBAA69);
+                rect(g, 7, 4, 12, 11, 0x452E25);
+                oval(g, 11, 0, 4, 4, 0xEDC78D);
+                rect(g, 11, 1, 2, 1, 0xFFF1BF);
+            });
+        }
     }
 
     private static void patches() throws IOException {

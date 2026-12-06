@@ -85,11 +85,16 @@ final class BookTheme {
     static void tabs(Consumer<Button> register, int left, int top, int width, Tab selected, boolean editor, Consumer<Tab> change) {
         var font = Minecraft.getInstance().font;
         var tabs = java.util.Arrays.stream(Tab.values()).filter(tab -> editor || tab != Tab.EDITOR).toList();
-        var widths = tabs.stream().map(tab -> font.width(tab.label) + 12).toList();
+        var widths = tabs.stream().map(tab -> tab == Tab.PROFILE ? 29 : font.width(tab.label) + 12).toList();
         var slots = tabSlots(left, top, width, widths);
         for (int i = 0; i < tabs.size(); i++) {
             var tab = tabs.get(i);
             var slot = slots.get(i);
+            if (tab == Tab.PROFILE) {
+                var profile = new ProfileBookmark(slot, ignored -> change.accept(tab), selected == tab);
+                register.accept(profile);
+                continue;
+            }
             var button = new PaperButton(tab.label, ignored -> change.accept(tab), slot.x(), slot.y(),
                     slot.width(), slot.height(), null, true);
             if (font.width(tab.label) + 5 > slot.width()) {
@@ -130,10 +135,10 @@ final class BookTheme {
     enum Tab {
         DEX(Component.translatable("playerdex.ui.dex"), "▤"),
         GALLERY(Component.translatable("playerdex.ui.gallery"), "▣"),
-        STATS(Component.translatable("screen.playerdex.stats"), "▥"),
         AWARDS(Component.translatable("playerdex.ui.awards"), "★"),
         EDITOR(Component.translatable("playerdex.editor.title"), "✎"),
-        SETTINGS(Component.translatable("screen.playerdex.settings"), "⚙");
+        SETTINGS(Component.translatable("screen.playerdex.settings"), "⚙"),
+        PROFILE(Component.translatable("playerdex.profile.bookmark"), "♟");
 
         private final Component label;
         private final String mark;

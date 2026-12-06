@@ -224,8 +224,8 @@ public final class ScreenshotTour {
             show(client, new PhotoGalleryScreen(bookFactory.apply(null), dex, photos, subject));
             return true;
         }));
-        result.add(shot(scale, "stats", "Number alignment and spine spacing",
-                client -> dex(client, null, "").openTab(BookTheme.Tab.STATS)));
+        result.add(shot(scale, "profile_default", "Personal card, distribution bars and spine spacing",
+                client -> dex(client, null, "").openTab(BookTheme.Tab.PROFILE)));
         result.add(shot(scale, "achievements_default", "Achievement layout and counter",
                 client -> dex(client, null, "").openTab(BookTheme.Tab.AWARDS)));
         result.add(new Shot(scale, "achievements_filtered", "Earned ribbon and filtered patches", "no Earned ribbon",

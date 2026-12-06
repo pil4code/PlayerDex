@@ -36,6 +36,12 @@ public final class BookLayoutTests {
                         check(page.contains(element) && !layout.spine().overlaps(element), "Page content has no spine overlap");
                     }
                     // Gallery cells, viewer/detail content, and setting columns use these same page bounds.
+                    for (var profile : ProfileScreen.statsRows(body)) {
+                        check(body.contains(profile) && !layout.spine().overlaps(profile), "Profile rows stay on their page");
+                        check(!profile.column(0, 2, 3).overlaps(profile.column(1, 2, 3)), "Profile columns remain separate");
+                    }
+                    var editorRow = EditorScreen.row(body, body.y() + 17);
+                    check(editorRow.height() == 0 || body.contains(editorRow), "Editor rows fit inside the page");
                     var patches = AchievementScreen.grid(AchievementScreen.gridArea(body));
                     for (int i = 0; i < patches.size(); i++) {
                         var patch = patches.get(i);
@@ -91,6 +97,13 @@ public final class BookLayoutTests {
         var progress = (net.minecraft.network.chat.contents.TranslatableContents) tip.getSiblings().getLast().getContents();
         check(java.util.Arrays.equals(progress.getArgs(), new Object[]{UiText.number(62), UiText.number(100)}),
                 "Locked tooltip shows localized progress and goal");
+
+        var unknown = new com.playerdex.data.RarityList.Player(UUID.randomUUID(), null, null, "", List.of());
+        var scratch = Files.createTempDirectory("playerdex-identity-display-");
+        try {
+            var dex = DexStore.load(scratch.resolve("dex.json"));
+            check(!EditorScreen.displayName(unknown, dex).contains(unknown.uuid().toString()), "Editor does not label a player with raw UUID");
+        } finally { Files.deleteIfExists(scratch.resolve("dex.json")); Files.deleteIfExists(scratch); }
 
         var measured = (java.util.function.ToIntFunction<String>) text -> text.codePointCount(0, text.length()) * 6;
         check(TextFit.captionLines("LongPlayerName", 42, true, measured).equals(List.of("LongPla", "yerName")),

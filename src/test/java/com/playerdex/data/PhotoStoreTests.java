@@ -29,6 +29,7 @@ public final class PhotoStoreTests {
             releaseSafety(root.resolve("release-check"));
             RarityListTests.run(root.resolve("identity"));
             com.playerdex.editor.EditorLookupTests.run(root.resolve("editor"));
+            profile(root.resolve("profile"));
             com.playerdex.skin.SkinFetchTests.run(root.resolve("skin"));
         } finally {
             try (var paths = Files.walk(root)) {
@@ -124,6 +125,37 @@ public final class PhotoStoreTests {
                 expect(outputs.count() == 2, "A failed export leaves no new file");
             }
         }
+    }
+
+    private static void profile(Path root) throws IOException {
+        Files.createDirectories(root);
+        var file = root.resolve("dex.json");
+        Files.writeString(file, "{\"formatVersion\":6,\"entries\":{}}");
+        DexStore dex = DexStore.load(file);
+        expect(dex.profile().equals(ProfileCard.DEFAULT), "Legacy Dex loads the default card");
+        String shot = "shared-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.png";
+        dex.updateProfile(card -> card.withMotto("Local motto").withPhoto(shot).nextFrame().nextBackground());
+        dex.save();
+        expect(DexStore.load(file).profile().equals(dex.profile()), "Customized card persists");
+        expect(new ProfileCard("x".repeat(50), "../invalid.png", "invalid", "invalid").motto().length() == 40,
+                "Invalid profile fields normalize safely");
+
+        var id = UUID.randomUUID();
+        var other = UUID.randomUUID();
+        var one = new DexEntry(id, "Ivy", 100, 200, 40, "unknown", List.of());
+        var two = new DexEntry(other, "Paper", 120, 200, 2, "unknown", List.of());
+        dex.put(one);
+        dex.put(two);
+        long now = System.currentTimeMillis();
+        var photo = new PhotoStore.SavedPhoto(DexStore.ME, shot, new PhotoMetadata(List.of(DexStore.ME, id), id, 1,
+                now - 20, false, 2));
+        var log = AchievementLog.load(root.resolve("achievements.json"));
+        log.unlock("first_entry", now);
+        var stats = com.playerdex.collection.ProfileStats.compute(dex, List.of(photo), log, now);
+        expect(stats.mostSeen().getFirst().uuid().equals(id) && stats.newest().getFirst().uuid().equals(other),
+                "Profile ranks sightings and new entries independently");
+        expect(stats.photosThisWeek() == 1 && stats.mostPhotographed().uuid().equals(id), "Profile uses distinct photos and their subjects");
+        expect(stats.closest().stream().noneMatch(item -> item.achievement().id().equals("first_entry")), "Profile excludes earned achievements");
     }
 
     private static void collectionMigration(Path folder) throws IOException {
