@@ -1,4 +1,4 @@
-# PlayerDex beta manual checklist
+# PlayerDex manual checklist
 
 Use a separate Minecraft 26.2 Fabric profile. Record versions, resolution, GUI scale, and the settings that reproduce any issue. Keep a copy of your Dex before testing deletions or upgrades.
 
@@ -20,7 +20,7 @@ Use a separate Minecraft 26.2 Fabric profile. Record versions, resolution, GUI s
 
 Run the unit suite with the Gradle `build` task. Add `-PplayerdexClientTest` to `runClient` to exercise the Book UI, camera stress test, and photo texture cache using Fabric Client GameTest. Add `-PwithoutModMenu` to test optional dependency handling.
 
-## Local beta results
+## Local test results
 
 The offline build, unit suite and client tests passed with and without Mod Menu 20.0.3. The isolated world used 200 local test avatars. Both runs fired the camera and waited for a saved exposure.
 
@@ -43,7 +43,7 @@ The tracking sample includes 400 tick calls. The overlay timing excludes vanilla
 | Frame and overlay | Capture all aspect ratios, with and without world text or particles nearby. Compare the raw PNG with the aperture, especially its lower edge. Check that the new paper follows the image and the camera/HUD is absent. If the reported dark band, cyan blocks, or black speckles recur, keep the original PNG and a frame screenshot from the same shot. |
 | Global Gallery | Verify group captures appear once, selfies are included, subject search and the ribbon filters combine, and a subject button opens its entry. Remove one link in a per-player viewer, then delete the entire capture in the global viewer. Try a missing or corrupted file. |
 | Ribbons and windows | Try narrow windows and several GUI scales. Use Tab and Enter, pull a ribbon repeatedly, pick multiple values, clear filters, and toggle UI effects. |
-| Upgrade from beta.2 | Back up the profile. Confirm old photos, notes, favorites, skins and achievements survive. Old saved rank/cape values are retained without being used. Check new photos and selfies after the upgrade. |
+| Upgrade from 0.0.6 | Back up the profile. Confirm old photos, notes, favorites, skins and achievements survive. Old saved rank/cape values are retained without being used. Check new photos and selfies after the upgrade. |
 
 The isolated client captured the same subject setup before and after adding a cyan world text display with a translucent background near the lower aperture. The label and its background appeared only in the second raw PNG. Neither PNG contained the PlayerDex overlay. The specific dark band, cyan blocks, and black speckles reported on the live server were not reproduced.
 

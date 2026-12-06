@@ -25,7 +25,7 @@ public final class PhotoPaper {
             return scene.fits(width, height) ? scene : null;
         }
 
-        // Beta.3 sized the paper to the picture but did not save its coordinates.
+        // The 0.0.7 layout sized the paper to the picture but did not save its coordinates.
         // An exact match to that paper formula is required before cropping.
         for (int margin = 5; margin <= Math.max(5, Math.min(width, height) / 18); margin++) {
             int sceneW = width - margin * 2;

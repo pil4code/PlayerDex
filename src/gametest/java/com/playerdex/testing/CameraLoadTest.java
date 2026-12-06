@@ -56,7 +56,7 @@ public final class CameraLoadTest implements FabricClientGameTest {
                 });
                 test.waitFor(client -> frames >= 100, 1200);
                 long previousPhotos = dex.lifetimePhotos();
-                test.takeScreenshot(TestScreenshotOptions.of("playerdex-beta-viewfinder"));
+                test.takeScreenshot(TestScreenshotOptions.of("playerdex-viewfinder"));
                 test.runOnClient(client -> PlayerDexClient.camera().request(client));
                 test.waitFor(client -> dex.lifetimePhotos() > previousPhotos, 240);
                 // The integrated test world puts a known in-world translucent label near the lower aperture.

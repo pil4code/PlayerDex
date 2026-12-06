@@ -61,6 +61,7 @@ processResources {
 }
 
 jar {
+    archiveVersion = "${project.mod_version}+${project.minecraft_version}"
     from('LICENSE')
 }
 

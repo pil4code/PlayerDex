@@ -26,7 +26,7 @@ public final class PhotoStoreTests {
             collectionMigration(root.resolve("collection"));
             photoOutput(root.resolve("output"));
             displayQuality();
-            releaseSafety(root.resolve("beta"));
+            releaseSafety(root.resolve("release-check"));
             RarityListTests.run(root.resolve("identity"));
             com.playerdex.skin.SkinFetchTests.run(root.resolve("skin"));
         } finally {

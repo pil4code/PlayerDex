@@ -43,3 +43,7 @@ hs_err_pid*.log
 /.fleet/
 .DS_Store
 Thumbs.db
+
+# Optional local compatibility fixtures
+/test-mods/
+/test-shaders/
