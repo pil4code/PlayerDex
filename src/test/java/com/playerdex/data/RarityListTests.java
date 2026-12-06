@@ -54,6 +54,23 @@ public final class RarityListTests {
         var export = LocalJson.read(list.export(), com.google.gson.JsonObject.class);
         check(export.has("_help") && export.getAsJsonObject("tiers").keySet().equals(java.util.Set.of("nameLength"))
                 && export.getAsJsonArray("players").size() == 2, "Export has built-in schema, example and active pin");
+        var migrated = list.rules().players().get(new RarityList.Ref(id, "Ab").key());
+        check(migrated.tags().size() == 1 && list.rules().tags().get(migrated.tags().getFirst()).label().equals("Creator"),
+                "Free-text assignments migrate to neutral tag definitions");
+        var added = list.createTag("Fixture label", "teal", "star");
+        list.update(migrated.ref(), p -> new RarityList.Player(p.uuid(), p.name(), p.tier(), p.note(), java.util.List.of(added.id())));
+        list.setTag(new RarityList.TagDefinition(added.id(), "Renamed label", "plum", "book"));
+        check(list.rules().tags().get(added.id()).label().equals("Renamed label"), "Renaming preserves the ID");
+        list.deleteTag(added.id());
+        check(list.rules().players().get(migrated.ref().key()).tags().isEmpty(), "Deleting removes assignments");
+        check(list.undo() && list.rules().players().get(migrated.ref().key()).tags().contains(added.id()), "Undo restores last backup");
+        try (var backups = Files.list(root)) {
+            check(backups.filter(p -> p.getFileName().toString().startsWith("rarity_list.backup.")).count() == 5,
+                    "Exactly five backups after rotation");
+        }
+        export = LocalJson.read(list.export(), com.google.gson.JsonObject.class);
+        check(export.has("tagDefinitions") && !export.has("resolvedProfiles") && !export.has("removedTags"), "Export matches the bundled format");
+
         list.set(id, "Ab", null);
         check(dex.rarity(dex.get(id)) == Rarity.EPIC, "Auto ignores dormant rank");
         var previous = list.rules();

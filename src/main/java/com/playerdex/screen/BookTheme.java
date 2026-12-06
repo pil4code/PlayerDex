@@ -79,8 +79,12 @@ final class BookTheme {
     }
 
     static void tabs(Consumer<Button> register, int left, int top, int width, Tab selected, Consumer<Tab> change) {
+        tabs(register, left, top, width, selected, false, change);
+    }
+
+    static void tabs(Consumer<Button> register, int left, int top, int width, Tab selected, boolean editor, Consumer<Tab> change) {
         var font = Minecraft.getInstance().font;
-        var tabs = java.util.List.of(Tab.values());
+        var tabs = java.util.Arrays.stream(Tab.values()).filter(tab -> editor || tab != Tab.EDITOR).toList();
         var widths = tabs.stream().map(tab -> font.width(tab.label) + 12).toList();
         var slots = tabSlots(left, top, width, widths);
         for (int i = 0; i < tabs.size(); i++) {
@@ -128,6 +132,7 @@ final class BookTheme {
         GALLERY(Component.translatable("playerdex.ui.gallery"), "▣"),
         STATS(Component.translatable("screen.playerdex.stats"), "▥"),
         AWARDS(Component.translatable("playerdex.ui.awards"), "★"),
+        EDITOR(Component.translatable("playerdex.editor.title"), "✎"),
         SETTINGS(Component.translatable("screen.playerdex.settings"), "⚙");
 
         private final Component label;

@@ -27,3 +27,5 @@ TODO — Describe passive, cosmetic behavior, actual visible subjects, manual ca
 ## Credits, disclosure, and metadata
 
 TODO — Fill in the author, source repository, issue tracker, and contact. Replace the placeholder icon if desired. Check Modrinth's current disclosure options for network use and telemetry, and review its AI-generated content disclosure requirements before uploading and disclose AI-assisted code as applicable.
+
+Consider the gated, button-triggered Mojang name lookup when filling in Modrinth’s content disclosures. The audit explains its limits.

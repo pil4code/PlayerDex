@@ -48,7 +48,7 @@ final class GlobalGalleryScreen extends Screen {
         var cover = layout.cover();
         var left = layout.left();
         var right = layout.right();
-        BookTheme.tabs(this::addRenderableWidget, cover.x(), cover.y(), cover.width(), BookTheme.Tab.GALLERY, book::openTab);
+        BookTheme.tabs(this::addRenderableWidget, cover.x(), cover.y(), cover.width(), BookTheme.Tab.GALLERY, dex.editorMode(), book::openTab);
         var search = addRenderableWidget(new BookTheme.Field(font, left.x(), layout.body(false).y(),
                 left.width(), 15, Component.translatable("playerdex.gallery.search"), false));
         search.setMaxLength(32);

@@ -53,6 +53,12 @@ final class SkinTextures implements AutoCloseable {
         return null;
     }
 
+    PlayerSkin preview(Minecraft client, UUID id, SkinDisk.Pixels pixels) {
+        var key = new Key(id, -1);
+        if (!loaded.containsKey(key)) register(client, key, pixels);
+        return loaded.get(key);
+    }
+
     private void register(Minecraft client, Key key, SkinDisk.Pixels pixels) {
         var image = new NativeImage(64, 64, false);
         try {

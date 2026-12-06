@@ -28,6 +28,7 @@ public final class PhotoStoreTests {
             displayQuality();
             releaseSafety(root.resolve("release-check"));
             RarityListTests.run(root.resolve("identity"));
+            com.playerdex.editor.EditorLookupTests.run(root.resolve("editor"));
             com.playerdex.skin.SkinFetchTests.run(root.resolve("skin"));
         } finally {
             try (var paths = Files.walk(root)) {

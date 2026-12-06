@@ -1,14 +1,18 @@
 # PlayerDex maintainer guide
 
-Rarity edits are enabled by the top-level boolean `"editorMode": true` in `config/playerdex/dex.json`. The default is false. Close Minecraft before changing that field, then relaunch. The ordinary build reads rarity rules only from its bundled resource and never touches `config/playerdex/rarity_list.json`.
+With Minecraft closed, set the top-level `"editorMode": true` in `config/playerdex/dex.json`. Relaunch and open the Book's **Editor** tab. **Set rarity** on a Dex entry also opens that player's card. The flag is off by default.
 
-With editing enabled, open **Book → Settings → Rarity list**. **Open rarity list file** opens the local file. Save your changes and use **Reload list**. A failed reload preserves the previous working rules and copies the invalid document aside. **Set rarity** on a player page cycles Auto, Common, Uncommon, Rare, Epic, Legendary, and back to Auto. **Remove from list** removes the selected local pin.
+## Players and tags
 
-Each `players` item supports `uuid`, `name`, `tier`, `note`, `tags`, and `disabled`. Supply a UUID or username. Use your own values in place of the disabled example. The UUID form survives renames. A user-file name-only pin locks to the first observed matching name, ignoring case, and writes the UUID. If the UUID already has a pin, that pin takes precedence and the pending entry is disabled. A reused name can bind to the wrong player. The exported list should use UUIDs for permanent pins. A built-in name-only pin is a static name match and cannot lock itself.
+Search the Players list by name or tag, or use tier and tag bookmarks. The editor lists bundled and local entries. A UUID-only entry uses the Dex's last known name when available. The rest are shown as **Unknown player** with a short ID in the tooltip. **Copy UUID** places the full value on the clipboard.
 
-Edit `tiers.nameLength` to tune the `1-2`, `3`, `4`, and `5+` defaults. A matching pin always wins, including a lower tier. The optional note explains the pin. Only the `tags` list becomes chips. Keep the values brief.
+The player card cycles Auto through Legendary, shows the computed tier and reason, and supports four tags and a 200-character note. A looked-up profile enters the rarity list only after its card changes. The **Tags** page creates, renames, recolors, reorders, and removes definitions. Deleting a definition removes all its assignments after confirmation. Existing text tags migrate into named neutral definitions.
 
-**Export for release** writes the merged rules to `config/playerdex/rarity_list_export.json` and shows the path. Review the file, then copy it to `src/main/resources/assets/playerdex/rarity_defaults.json` and rebuild. This includes the local tier and pin choices in everyone's JAR. The bundled file ships with a disabled example and zero real players. The export action never modifies the resource in the installed JAR.
+Changes write atomically to `config/playerdex/rarity_list.json`. The previous five files are kept as `rarity_list.backup.1.json` through `rarity_list.backup.5.json`. **Undo last change** restores the first backup. **Reload list** validates changed JSON and retains the live rules after a failed reload. **Export for release** writes `rarity_list_export.json` with the bundled format, including `tagDefinitions` and entries referencing their IDs. Review it before replacing the bundled list. Profile lookup cache values are omitted from the export.
+
+## Profile lookup
+
+**Look up** sends the entered username to Mojang's `api.minecraftservices.com` profile-by-name endpoint after a click. The current UUID and exact name are cached locally for seven days. When needed, the associated skin uses the existing Mojang UUID and texture lookup. **Resolve names** uses the local Dex first, then queries Mojang's UUID profile service for the remaining names, one at a time. It can be cancelled. Neither action creates an encounter.
 
 ## Local screenshot tour
 

@@ -65,7 +65,7 @@ public final class DexStore {
     }
 
     public synchronized void lockRarityName(UUID id, String name) {
-        if (!editorMode() || !rarityList.rules().pending(name) || !pendingLocks.add(id)) return;
+        if (!editorMode() || !rarityList.needsName(id, name) || !pendingLocks.add(id)) return;
         LocalFiles.submit(() -> {
             try { rarityList.lockName(id, name); }
             catch (IOException | RuntimeException failure) { LOGGER.warn("Could not lock the PlayerDex rarity pin", failure); }

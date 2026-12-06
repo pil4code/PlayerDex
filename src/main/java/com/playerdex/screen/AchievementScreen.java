@@ -52,7 +52,7 @@ final class AchievementScreen extends Screen {
     @Override protected void init() {
         layout = BookLayout.fit(width, height);
         var cover = layout.cover();
-        BookTheme.tabs(this::addRenderableWidget, cover.x(), cover.y(), cover.width(), BookTheme.Tab.AWARDS, book::openTab);
+        BookTheme.tabs(this::addRenderableWidget, cover.x(), cover.y(), cover.width(), BookTheme.Tab.AWARDS, dex.editorMode(), book::openTab);
         var body = layout.body(true);
         var leftBody = layout.body(false);
         left = grid(gridArea(leftBody));

@@ -49,7 +49,7 @@ public final class DexSettingsScreen extends Screen {
         labels.clear();
         var cover = layout.cover();
         if (parent instanceof DexBookScreen book) {
-            BookTheme.tabs(this::addRenderableWidget, cover.x(), cover.y(), cover.width(), BookTheme.Tab.SETTINGS, book::openTab);
+            BookTheme.tabs(this::addRenderableWidget, cover.x(), cover.y(), cover.width(), BookTheme.Tab.SETTINGS, dex.editorMode(), book::openTab);
         }
         controlsPage();
         optionsPage();
@@ -110,10 +110,6 @@ public final class DexSettingsScreen extends Screen {
                 dex::toggleNotifications, Component.translatable("playerdex.settings.notifications_tip")));
         items.add(setting(Component.translatable("playerdex.settings.open_camera"),
                 () -> minecraft.setScreenAndShow(new com.playerdex.camera.CameraMenuScreen(null, dex, controls, this)), null));
-        if (dex.editorMode()) {
-            items.add(setting(Component.translatable("playerdex.rarity.list"),
-                    () -> minecraft.setScreenAndShow(new RaritySettingsScreen(this, dex)), null));
-        }
 
         int visible = Math.max(0, (area.height() - 34) / ROW_HEIGHT);
         int limit = Math.max(0, items.size() - visible);

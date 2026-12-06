@@ -234,6 +234,7 @@ public final class SkinFetchQueue {
     public static final class RateLimited extends IOException {
         final Duration retryAfter;
         public RateLimited(Duration retryAfter) { this.retryAfter = retryAfter; }
+        public Duration retryAfter() { return retryAfter; }
     }
 
     static final class PermanentFailure extends IOException {

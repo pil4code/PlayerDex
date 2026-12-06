@@ -36,7 +36,7 @@ public final class MojangSkinService implements SkinFetchQueue.Service {
         return http;
     }
 
-    synchronized void shutdown() {
+    public synchronized void shutdown() {
         closed = true;
         if (http != null) http.shutdownNow();
     }
@@ -49,11 +49,23 @@ public final class MojangSkinService implements SkinFetchQueue.Service {
         return SESSION.equals(host) ? path.matches(PROFILE + "[0-9a-f]{32}") : path.matches(TEXTURE + "[0-9a-f]{32,64}");
     }
 
-    @Override public SkinFetchQueue.Fetched lookup(UUID id) throws Exception {
-        byte[] data = get(URI.create("https://" + SESSION + PROFILE + id.toString().replace("-", "")));
+    private JsonObject profile(UUID id) throws IOException, InterruptedException {
+        String compact = id.toString().replace("-", "");
+        byte[] data = get(URI.create("https://" + SESSION + PROFILE + compact));
         if (data == null) return null;
         var profile = json(data);
-        if (!id.toString().replace("-", "").equalsIgnoreCase(profile.get("id").getAsString())) throw new IOException("Profile UUID mismatch");
+        if (!compact.equalsIgnoreCase(profile.get("id").getAsString())) throw new IOException("Profile UUID mismatch");
+        return profile;
+    }
+
+    public String lookupName(UUID id) throws IOException, InterruptedException {
+        var profile = profile(id);
+        return profile == null || !profile.has("name") ? null : profile.get("name").getAsString();
+    }
+
+    @Override public SkinFetchQueue.Fetched lookup(UUID id) throws Exception {
+        var profile = profile(id);
+        if (profile == null) return null;
         var properties = profile.getAsJsonArray("properties");
         if (properties == null) return null;
         for (var value : properties) {
@@ -87,7 +99,7 @@ public final class MojangSkinService implements SkinFetchQueue.Service {
         return JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8)).getAsJsonObject();
     }
 
-    static Duration retryAfter(String value, java.time.Instant now) {
+    public static Duration retryAfter(String value, java.time.Instant now) {
         try { return Duration.ofSeconds(Math.clamp(Long.parseLong(value.strip()), 0, 86400)); }
         catch (NumberFormatException ignored) {
             try {

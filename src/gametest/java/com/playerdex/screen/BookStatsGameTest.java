@@ -46,14 +46,11 @@ public final class BookStatsGameTest implements FabricClientGameTest {
             context.setScreen(this::editorBook);
             context.waitForScreen(DexBookScreen.class);
             context.clickScreenButton("playerdex.rarity.set");
-            context.waitFor(client -> fixtureContains("rarity_list.json", "\"tier\": \"COMMON\""));
-            context.clickScreenButton("screen.playerdex.settings");
-            context.waitForScreen(DexSettingsScreen.class);
-            context.runOnClient(client -> client.gui.screen().keyPressed(new KeyEvent(GLFW.GLFW_KEY_PAGE_DOWN, 0, 0)));
-            context.clickScreenButton("playerdex.rarity.list");
-            context.waitForScreen(RaritySettingsScreen.class);
+            context.waitForScreen(EditorScreen.class);
             context.clickScreenButton("playerdex.rarity.export");
-            context.waitFor(client -> fixtureContains("rarity_list_export.json", "\"nameLength\""));
+            context.waitFor(client -> fixtureContains("rarity_list_export.json", "tagDefinitions"));
+            context.clickScreenButton("playerdex.editor.tags");
+            saveScreenshot(context, "editor-tags");
             if (!FabricLoader.getInstance().isModLoaded("modmenu")) return;
             ModMenuCheck.run(context, title);
         } finally {

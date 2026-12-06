@@ -27,7 +27,7 @@ final class DexOverviewScreen extends Screen {
     @Override protected void init() {
         layout = BookLayout.fit(width, height);
         var cover = layout.cover();
-        BookTheme.tabs(this::addRenderableWidget, cover.x(), cover.y(), cover.width(), BookTheme.Tab.STATS, book::openTab);
+        BookTheme.tabs(this::addRenderableWidget, cover.x(), cover.y(), cover.width(), BookTheme.Tab.STATS, store.editorMode(), book::openTab);
         stats = DexStats.from(store);
     }
 

@@ -72,7 +72,7 @@ public final class DexBookScreen extends Screen {
     private PlayerSkin selectedSkin;
     private String[] statLines;
     private String entryName;
-    private java.util.List<String> chips = java.util.List.of();
+    private java.util.List<com.playerdex.collection.IdentityRarity.Tag> chips = java.util.List.of();
     private String rarityTitle;
     private boolean turnOnReturn;
     private CameraShortcut shortcut;
@@ -123,7 +123,7 @@ public final class DexBookScreen extends Screen {
         int rowsY = sortY + 18;
         int rowHeight = Math.clamp(footerY - rowsY, 12, ROW_HEIGHT);
 
-        BookTheme.tabs(this::addRenderableWidget, left, top, bookWidth, BookTheme.Tab.DEX, this::openTab);
+        BookTheme.tabs(this::addRenderableWidget, left, top, bookWidth, BookTheme.Tab.DEX, store.editorMode(), this::openTab);
 
         EditBox search = addRenderableWidget(new BookTheme.Field(font, x, searchY, pageWidth, 16,
                 Component.translatable("playerdex.ui.search_usernames"), false));
@@ -167,7 +167,7 @@ public final class DexBookScreen extends Screen {
             if (selected != null) DataScreen.confirm(minecraft, this, store, photos, selected, true);
         }, detailsX + detailsWidth / 2, footerY, detailsWidth / 2, 14));
         setRarity = store.editorMode() ? addRenderableWidget(BookTheme.button(Component.translatable("playerdex.rarity.set"),
-                button -> cycleRarity(button), detailsX + detailsWidth / 2, footerY - 36, detailsWidth / 2, 14)) : null;
+                button -> openEditor(selected), detailsX + detailsWidth / 2, footerY - 36, detailsWidth / 2, 14)) : null;
         var prefs = store.cameraSettings().preferences();
         String choice = tourShortcut == null ? prefs.get(com.playerdex.data.CameraPreferences.Option.SHORTCUT) : tourShortcut;
         shortcutLayout = CameraShortcutLayout.fit(layout, width, height, choice, prefs.uiScale());
@@ -219,18 +219,8 @@ public final class DexBookScreen extends Screen {
                 Component.translatable("playerdex.ribbon.tag_count", labels.get(item.getKey()), com.playerdex.UiText.number(item.getValue())))).toList();
     }
 
-    private void cycleRarity(Button button) {
-        var entry = selected == null ? null : store.get(selected);
-        if (!store.editorMode() || entry == null) return;
-        com.playerdex.data.LocalFiles.submit(() -> {
-            var current = store.rarityList().rules().pin(entry.uuid());
-            int next = current == null ? 0 : current.tier().ordinal() + 1;
-            store.rarityList().set(entry.uuid(), entry.username(), next == Rarity.values().length ? null : Rarity.values()[next]);
-            return null;
-        }).whenComplete((ok, failure) -> {
-            if (failure != null) minecraft.execute(() -> button.setTooltip(Tooltip.create(
-                    Component.translatable("playerdex.rarity.error", failure.getCause().getMessage()))));
-        });
+    private void openEditor(UUID id) {
+        if (store.editorMode()) minecraft.setScreenAndShow(new EditorScreen(this, store, tracker, id));
     }
 
     void focusEntry(UUID id) {
@@ -285,7 +275,7 @@ public final class DexBookScreen extends Screen {
         if (setRarity != null) {
             setRarity.visible = setRarity.active = entry != null;
             var pin = entry == null ? null : store.rarityList().rules().pin(entry.uuid());
-            setRarity.setTooltip(Tooltip.create(pin == null ? Component.translatable("playerdex.rarity.auto")
+            setRarity.setTooltip(Tooltip.create(pin == null || pin.tier() == null ? Component.translatable("playerdex.rarity.auto")
                     : Component.literal(pin.tier().nameText())));
         }
         favorite.visible = entry != null;
@@ -294,7 +284,7 @@ public final class DexBookScreen extends Screen {
         if (entry != null) {
             var result = store.rarityDetails(entry);
             rarityTitle = result.tier().nameText();
-            chips = result.tags().stream().map(com.playerdex.collection.IdentityRarity.Tag::label).toList();
+            chips = result.tags();
             refreshSelectedSkin(entry);
             entryName = entry.username();
             statLines = new String[]{com.playerdex.UiText.get("playerdex.ui.first") + formatDate(entry.firstSeen()), com.playerdex.UiText.get("playerdex.ui.last") + formatDate(entry.lastSeen()),
@@ -363,6 +353,7 @@ public final class DexBookScreen extends Screen {
             case AWARDS -> minecraft.setScreenAndShow(new AchievementScreen(this, store, achievements));
             case GALLERY -> minecraft.setScreenAndShow(new GlobalGalleryScreen(this, store, photos));
             case SETTINGS -> minecraft.setScreenAndShow(PlayerDexClient.settings(this, store));
+            case EDITOR -> openEditor(null);
             case DEX -> minecraft.setScreenAndShow(this);
         }
     }
@@ -489,8 +480,9 @@ public final class DexBookScreen extends Screen {
         int chipsY = stampY + 13;
         int chipX = x;
         int chipRows = chips.isEmpty() ? 0 : 1;
-        for (String chip : chips) {
-            int w = Math.min(pageWidth, font.width(chip) + 8);
+        for (var chip : chips) {
+            String label = TagChip.icon(chip.icon()) + chip.label();
+            int w = Math.min(pageWidth, font.width(label) + 8);
             if (chipX + w > x + pageWidth) {
                 if (chipRows == 2) break;
                 chipRows++;
@@ -498,7 +490,7 @@ public final class DexBookScreen extends Screen {
                 chipsY += 12;
             }
             if (chipsY + 11 >= (setRarity == null ? note.getY() : setRarity.getY()) - 3) break;
-            drawChip(graphics, chip, chipX, chipsY, w, mouseX, mouseY);
+            drawChip(graphics, label, chip.color(), chipX, chipsY, w, mouseX, mouseY);
             chipX += w + 3;
         }
         for (int stat = 0; stat < statLines.length; stat++) {
@@ -512,9 +504,9 @@ public final class DexBookScreen extends Screen {
         }
     }
 
-    private void drawChip(GuiGraphicsExtractor graphics, String label, int x, int y, int width, int mouseX, int mouseY) {
+    private void drawChip(GuiGraphicsExtractor graphics, String label, String color, int x, int y, int width, int mouseX, int mouseY) {
         boolean contrast = store.cameraSettings().preferences().enabled(com.playerdex.data.CameraPreferences.Option.HIGH_CONTRAST);
-        graphics.fill(x, y, x + width, y + 11, contrast ? 0xFF282323 : 0xFFDED4BE);
+        graphics.fill(x, y, x + width, y + 11, contrast ? 0xFF282323 : TagChip.color(color));
         TextFit.draw(graphics, font, label, new BookLayout.Rect(x + 3, y, width - 6, 11), false,
                 contrast ? 0xFFFFFFFF : INK, mouseX, mouseY);
     }
