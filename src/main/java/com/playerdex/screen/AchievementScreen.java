@@ -151,8 +151,15 @@ final class AchievementScreen extends Screen {
                 if (log.isFresh(achievement.id())) {
                     int spark = Math.min(10, area.width() / 3);
                     BookTheme.sprite(g, PlayerDexArt.texture("sparkle"), area.right() - spark, area.y(), spark, spark);
-                    if (area.width() >= 38) TextFit.draw(g, font, Component.translatable("playerdex.achievements.new"),
-                            new Rect(area.x(), area.y(), area.width() - spark, 9), false, 0xFF76430D, -1, -1);
+                    if (area.width() >= 38) {
+                        var label = Component.translatable("playerdex.achievements.new");
+                        int labelWidth = Math.min(font.width(label) + 4, area.width() - spark);
+                        var badge = new Rect(area.x(), area.y(), labelWidth, 10);
+                        // Use the Book's paper color so the patch stitches cannot cross the label.
+                        g.fill(badge.x(), badge.y(), badge.right(), badge.bottom(), 0xFFF7DFB1);
+                        TextFit.draw(g, font, label, new Rect(badge.x() + 2, badge.y(), labelWidth - 4, badge.height()),
+                                false, BookTheme.INK, -1, -1);
+                    }
                 }
             }
             if (!ribbons.modal() && area.contains(mouseX, mouseY)) {
