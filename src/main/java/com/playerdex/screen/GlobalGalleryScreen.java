@@ -154,6 +154,15 @@ final class GlobalGalleryScreen extends Screen {
         return ribbons.mouseClicked(event, doubleClick) || super.mouseClicked(event, doubleClick);
     }
 
+    @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
+        if (vertical == 0 || !layout.cover().contains(x, y)) return super.mouseScrolled(x, y, horizontal, vertical);
+        if (!ribbons.modal()) {
+            if (vertical < 0 && next.active) { page++; updateCells(); }
+            else if (vertical > 0 && previous.active) { page--; updateCells(); }
+        }
+        return true;
+    }
+
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
         return ribbons.keyPressed(event) || super.keyPressed(event);
     }

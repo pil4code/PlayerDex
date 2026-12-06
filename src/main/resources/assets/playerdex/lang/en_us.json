@@ -317,6 +317,7 @@
   "playerdex.skin.title": "Mojang skin lookup",
   "playerdex.skin.now": "Fetch missing skins now",
   "playerdex.skin.default": "Default skin",
+  "playerdex.skin.default_short": "Default",
   "playerdex.skin.status.IDLE": "Ready",
   "playerdex.skin.status.SCANNING": "Checking local cache…",
   "playerdex.skin.status.RUNNING": "Fetching skins · %s / %s",

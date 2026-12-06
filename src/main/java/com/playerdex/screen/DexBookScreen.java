@@ -74,6 +74,7 @@ public final class DexBookScreen extends Screen {
     private CameraShortcut shortcut;
     private CameraShortcutLayout shortcutLayout;
     private String tourShortcut;
+    private boolean tourHighContrast;
     private boolean tourShortcutHover;
 
     public DexBookScreen(DexStore store, EncounterTracker tracker, PhotoStore photos, AchievementLog achievements) {
@@ -94,7 +95,7 @@ public final class DexBookScreen extends Screen {
 
     @Override
     protected void init() {
-        defaultSkinLabel = com.playerdex.UiText.get("playerdex.skin.default");
+        defaultSkinLabel = com.playerdex.UiText.get("playerdex.skin.default_short");
         java.util.concurrent.CompletableFuture.supplyAsync(() -> {
             try { return photos.storageFull(photos.usage()[1]); }
             catch (java.io.IOException failure) { return false; }
@@ -346,6 +347,7 @@ public final class DexBookScreen extends Screen {
     }
 
     void showTourRibbon(String key) { ribbons.showForTour(key); }
+    void prepareTourContrast() { tourHighContrast = true; }
 
     void showTourRibbons() {
         filter.toggle("favorite", com.playerdex.collection.FilterSet.TOGGLE);
@@ -483,8 +485,10 @@ public final class DexBookScreen extends Screen {
         }
         if (usingDefaultSkin && visualH > 30) {
             graphics.fill(x + 1, visualY + visualH - 11, x + modelWidth - 1, visualY + visualH - 1, 0xD9FAF2DD);
-            TextFit.draw(graphics, font, defaultSkinLabel, new BookLayout.Rect(x + 2, visualY + visualH - 11, modelWidth - 4, 10),
-                    true, INK, mouseX, mouseY);
+            var caption = new BookLayout.Rect(x + 2, visualY + visualH - 11, modelWidth - 4, 10);
+            TextFit.draw(graphics, font, defaultSkinLabel, caption, true, INK, mouseX, mouseY);
+            if (caption.contains(mouseX, mouseY))
+                graphics.setTooltipForNextFrame(Component.translatable("playerdex.skin.default"), mouseX, mouseY);
         }
         int stampY = visualY + visualH + 3;
         drawRarityBadge(graphics, rarity, x, stampY);
@@ -519,14 +523,14 @@ public final class DexBookScreen extends Screen {
     }
 
     private void drawChip(GuiGraphicsExtractor graphics, String label, String color, int x, int y, int width, int mouseX, int mouseY) {
-        boolean contrast = store.cameraSettings().preferences().enabled(com.playerdex.data.CameraPreferences.Option.HIGH_CONTRAST);
+        boolean contrast = highContrast();
         graphics.fill(x, y, x + width, y + 11, contrast ? 0xFF282323 : TagChip.color(color));
         TextFit.draw(graphics, font, label, new BookLayout.Rect(x + 3, y, width - 6, 11), false,
                 contrast ? 0xFFFFFFFF : INK, mouseX, mouseY);
     }
 
     private boolean highContrast() {
-        return store.cameraSettings().preferences().enabled(com.playerdex.data.CameraPreferences.Option.HIGH_CONTRAST);
+        return tourHighContrast || store.cameraSettings().preferences().enabled(com.playerdex.data.CameraPreferences.Option.HIGH_CONTRAST);
     }
 
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
@@ -551,7 +555,7 @@ public final class DexBookScreen extends Screen {
     }
 
     private void drawRarityBadge(GuiGraphicsExtractor graphics, Rarity rarity, int x, int y) {
-        if (store.cameraSettings().preferences().enabled(com.playerdex.data.CameraPreferences.Option.HIGH_CONTRAST)) {
+        if (highContrast()) {
             graphics.fill(x, y, x + 11, y + 11, 0xFFFFF9E9);
             text(graphics, rarity.symbol(), x + (11 - font.width(rarity.symbol())) / 2, y + 1, INK);
         } else {

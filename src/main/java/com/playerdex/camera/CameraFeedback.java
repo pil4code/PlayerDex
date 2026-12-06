@@ -126,7 +126,7 @@ final class CameraFeedback {
             flash = false;
             message = null;
             return hasTexture;
-        } catch (IOException failure) {
+        } catch (IOException | RuntimeException failure) {
             return false;
         }
     }

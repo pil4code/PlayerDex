@@ -39,6 +39,7 @@ public final class BookStatsGameTest implements FabricClientGameTest {
         int originalScale = context.computeOnClient(client -> client.options.guiScale().get());
         try {
             assertKeyDefaults(context);
+            verifyTourImageWriters(context);
             for (int scale : List.of(1, 2)) {
                 context.runOnClient(client -> setScale(client, scale));
                 checkSpread(context, scale);
@@ -112,6 +113,25 @@ public final class BookStatsGameTest implements FabricClientGameTest {
     public static void setScale(net.minecraft.client.Minecraft client, int scale) {
         client.options.guiScale().set(scale);
         client.resizeGui();
+    }
+
+    private static void verifyTourImageWriters(ClientGameTestContext context) {
+        var folder = context.computeOnClient(client -> client.gameDirectory.toPath().resolve("image-encoder-fixture"));
+        try (var image = new com.mojang.blaze3d.platform.NativeImage(16, 16, false)) {
+            Files.createDirectories(folder);
+            image.fillRect(0, 0, 16, 16, 0xFF2D7946);
+            for (boolean lossless : List.of(true, false)) {
+                var path = folder.resolve(lossless ? "frame.png" : "frame.jpg");
+                TourImages.write(image, path, lossless);
+                var output = javax.imageio.ImageIO.read(path.toFile());
+                if (output == null || output.getWidth() != 16 || output.getHeight() != 16)
+                    throw new AssertionError("Invalid screenshot dimensions");
+                var pixel = new java.awt.Color(output.getRGB(8, 8));
+                int tolerance = lossless ? 0 : 5;
+                if (Math.abs(pixel.getRed() - 0x2D) > tolerance || Math.abs(pixel.getGreen() - 0x79) > tolerance
+                        || Math.abs(pixel.getBlue() - 0x46) > tolerance) throw new AssertionError("Incorrect screenshot colors");
+            }
+        } catch (java.io.IOException failure) { throw new AssertionError(failure); }
     }
 
     private void checkSpread(ClientGameTestContext context, int scale) {

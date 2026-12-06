@@ -76,6 +76,10 @@ public final class Phase9PerformanceTest implements FabricClientGameTest {
                 var book = new DexBookScreen(data.dex, data.tracker, data.photos, data.awards, previous);
                 var gallery = new GlobalGalleryScreen(book, data.dex, data.photos);
                 sample("Gallery open with 600 photos", () -> client.setScreenAndShow(gallery));
+                var inside = BookLayout.fit(gallery.width, gallery.height).body(false);
+                if (!gallery.mouseScrolled(inside.x(), inside.y(), 0, -1)
+                        || !gallery.mouseScrolled(inside.x(), inside.y(), 0, 1))
+                    throw new AssertionError("The Gallery did not consume page wheel input");
                 var profile = new ProfileScreen(book, data.dex, data.tracker, data.photos, data.awards);
                 var achievements = new AchievementScreen(book, data.dex, data.awards);
                 var privacy = new DataScreen(book, data.dex);

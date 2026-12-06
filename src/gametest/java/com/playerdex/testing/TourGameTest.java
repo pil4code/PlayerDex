@@ -63,7 +63,8 @@ public final class TourGameTest implements FabricClientGameTest {
                         "editor_players", "editor_looked_up", "editor_tags", "data_privacy", "confirm_reset_dex",
                         "achievement_tooltip_locked", "camera_shutter_mid", "toast_achievement"));
                 if (spec.dataset() == com.playerdex.data.TourData.Dataset.STRESS)
-                    required.addAll(List.of("gallery_viewer", "viewer_portrait", "achievement_tooltip_earned", "confirm_delete_photo"));
+                    required.addAll(List.of("gallery_viewer", "viewer_portrait", "achievement_tooltip_earned",
+                            "confirm_delete_photo", "dex_high_contrast", "camera_develop_mid"));
                 String extension = spec.lossless() ? ".png" : ".jpg";
                 for (String shot : required) {
                     if (!report.contains("_" + shot + "_gui" + gui + extension))

@@ -314,6 +314,14 @@ public final class ScreenshotTour {
         result.add(new Shot(scale, "dex_entry_plain_no_photo", "Plain entry and empty photo slot",
                 "no plain entry without a photo", client -> entry(client, plain)));
         result.add(shot(scale, "dex_no_matches", "Empty search and navigation", client -> dex(client, null, "!")));
+        result.add(new Shot(scale, "dex_high_contrast", "Readable rarity shapes and tag text in high contrast", "no entry", client -> {
+            if (entries.isEmpty()) return false;
+            var book = book();
+            book.prepareTourContrast();
+            book.prepareTour(tagged == null ? entries.getFirst().uuid() : tagged, "");
+            show(client, book);
+            return true;
+        }));
         result.add(shot(scale, "gallery_grid", "Thumbnail and caption bounds on both pages",
                 client -> dex(client, null, "").openTab(BookTheme.Tab.GALLERY)));
         result.add(new Shot(scale, "gallery_viewer", "Full print, subject links and actions", "no photos", client -> {
