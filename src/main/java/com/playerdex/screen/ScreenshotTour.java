@@ -4,7 +4,12 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.playerdex.DexControls;
 import com.playerdex.camera.CameraMenuScreen;
 import com.playerdex.camera.PlayerCamera;
+import com.playerdex.data.AchievementLog;
 import com.playerdex.data.DexEntry;
+import com.playerdex.data.ProfileCard;
+import com.playerdex.data.RarityList;
+import com.playerdex.tracking.EncounterTracker;
+import net.minecraft.network.chat.Component;
 import com.playerdex.data.DexStore;
 import com.playerdex.data.LocalFiles;
 import com.playerdex.data.PhotoStore;
@@ -201,6 +206,17 @@ public final class ScreenshotTour {
         var subject = find(entries, entry -> !entry.photos().isEmpty());
         var saved = photos.all();
         var result = new ArrayList<Shot>();
+        var empty = DexStore.emptyPreview(dex.folder().resolve(".tour-preview/dex.json"));
+        var emptyPhotos = new PhotoStore(empty.folder().resolve("photos"), empty);
+        var emptyTracker = new EncounterTracker(empty);
+        var emptyLog = AchievementLog.load(empty.folder().resolve("achievements.json"));
+        var blankBook = new DexBookScreen(empty, emptyTracker, emptyPhotos, emptyLog);
+        result.add(shot(scale, "welcome", "Three steps, actual bindings and Got it action",
+                client -> show(client, new WelcomeScreen(null, bookFactory.apply(null), dex, controls, true))));
+        result.add(shot(scale, "dex_empty", "Empty advice centered in detail page; entry controls hidden",
+                client -> show(client, blankBook)));
+        result.add(shot(scale, "gallery_empty", "First-photo prompt stays clear of the ribbons",
+                client -> show(client, new GlobalGalleryScreen(blankBook, empty, emptyPhotos))));
         result.add(shot(scale, "dex_default", "Default book and spine spacing", client -> dex(client, null, "")));
         result.add(shot(scale, "dex_ribbons_active", "Favorites and Rarity, modal panel and clear counter", client -> {
             dex(client, null, "").showTourRibbons();
@@ -226,6 +242,33 @@ public final class ScreenshotTour {
         }));
         result.add(shot(scale, "profile_default", "Personal card, distribution bars and spine spacing",
                 client -> dex(client, null, "").openTab(BookTheme.Tab.PROFILE)));
+        result.add(shot(scale, "profile_photo_picker", "Personal photos, selfies first, light paper and full tooltips", client -> {
+            var profile = profile(client);
+            show(client, new ProfilePhotoScreen(profile, dex, photos,
+                    ProfilePhotoScreen.personal(saved, client.player.getUUID())));
+        }));
+        result.add(shot(scale, "profile_customized", "Custom frame, backdrop and motto; featured print when available", client -> {
+            var personal = ProfilePhotoScreen.personal(saved, client.player.getUUID());
+            var profile = profile(client);
+            profile.tourCustomization(new ProfileCard(Component.translatable("playerdex.tour.motto").getString(),
+                    personal.isEmpty() ? null : personal.getFirst().key(), "brass", "sage"));
+            show(client, profile);
+            profile.refreshTourCard();
+        }));
+        result.add(shot(scale, "editor_players", "Player names, faces, tags and lookup controls", client -> {
+            var book = dex(client, null, "");
+            book.openTab(BookTheme.Tab.EDITOR);
+        }));
+        result.add(shot(scale, "editor_looked_up", "Preview of a fake looked-up card; UUID available through Copy only", client -> {
+            var editor = editor(client);
+            editor.tourResult(new RarityList.Profile(UUID.fromString("a41103b4-f765-4553-901e-b99515ca602d"), "SampleLens", 0));
+            editor.refreshTourMode();
+        }));
+        result.add(shot(scale, "editor_tags", "Tag manager, ordering and color controls", client -> {
+            var editor = editor(client);
+            editor.tourTags();
+            editor.refreshTourMode();
+        }));
         result.add(shot(scale, "achievements_default", "Achievement layout and counter",
                 client -> dex(client, null, "").openTab(BookTheme.Tab.AWARDS)));
         result.add(new Shot(scale, "achievements_filtered", "Earned ribbon and filtered patches", "no Earned ribbon",
@@ -253,6 +296,16 @@ public final class ScreenshotTour {
         return result;
     }
 
+    private ProfileScreen profile(Minecraft client) {
+        dex(client, null, "").openTab(BookTheme.Tab.PROFILE);
+        return (ProfileScreen) client.gui.screen();
+    }
+
+    private EditorScreen editor(Minecraft client) {
+        dex(client, null, "").openTab(BookTheme.Tab.EDITOR);
+        return (EditorScreen) client.gui.screen();
+    }
+
     private boolean showEarned(Minecraft client) {
         dex(client, null, "").openTab(BookTheme.Tab.AWARDS);
         ((AchievementScreen) client.gui.screen()).showEarnedForTour();
@@ -267,7 +320,8 @@ public final class ScreenshotTour {
     }
 
     private Shot cameraShot(int scale, String name, String style, String aspect, boolean hover, CameraMenuScreen.Page tab) {
-        return new Shot(scale, name, "Viewfinder framing, controls, alignment and text fit", "camera unavailable", client -> {
+        return new Shot(scale, name, tab == null ? "Viewfinder framing, controls, alignment and text fit"
+                : "Camera body bezel, LCD header, scaled controls and space for the live viewfinder", "camera unavailable", client -> {
             // Normal camera activation requires the world view. Leave the previous Book page before entering.
             show(client, null);
             var preview = new PlayerCamera(dex, photos, controls);

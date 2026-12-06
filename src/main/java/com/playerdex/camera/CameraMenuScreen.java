@@ -61,8 +61,8 @@ public final class CameraMenuScreen extends Screen {
 
     @Override protected void init() {
         notes.clear();
-        textScale = menuScale(settings().preferences().uiScale());
-        step = Math.max(16, Math.round(15 * textScale));
+        step = menuStep(height, settings().preferences().uiScale());
+        textScale = Math.min(menuScale(settings().preferences().uiScale()), step / 15f);
         panelWidth = panelWidth(width, camera != null);
         panelX = camera == null ? (width - panelWidth) / 2 : 6;
         var items = rows();
@@ -287,6 +287,10 @@ public final class CameraMenuScreen extends Screen {
                 g.setTooltipForNextFrame(note.message(), x, y);
         }
         super.extractRenderState(g, x, y, delta);
+    }
+
+    static int menuStep(int height, int requested) {
+        return Math.clamp(Math.round(15 * menuScale(requested)), 14, Math.max(14, (height - 12) / 4));
     }
 
     static float menuScale(int requested) {

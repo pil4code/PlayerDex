@@ -29,6 +29,7 @@ import java.util.function.Supplier;
 public final class CameraLoadTest implements FabricClientGameTest {
     public static long start, total, frames;
     public void runTest(ClientGameTestContext test) {
+        if (Boolean.getBoolean("playerdex.test.tour.real")) return;
         test.waitForScreen(TitleScreen.class);
         try (var world = test.worldBuilder().create()) {
             world.getServer().runCommand("fill -16 109 -4 16 109 28 minecraft:stone");

@@ -24,6 +24,7 @@ import java.util.UUID;
 public final class TourGameTest implements FabricClientGameTest {
     @Override public void runTest(ClientGameTestContext test) {
         if (!Boolean.getBoolean("playerdex.test.tour")) return;
+        boolean timingOnly = Boolean.getBoolean("playerdex.test.tour.real");
         test.waitForScreen(TitleScreen.class);
         var tour = PlayerDexClient.tour();
         if (tour == null) throw new AssertionError("The isolated tour profile has not enabled its maintainer tools.");
@@ -34,13 +35,14 @@ public final class TourGameTest implements FabricClientGameTest {
                     && ClientCommands.getActiveDispatcher() != null);
             var dex = test.computeOnClient(TourGameTest::dex);
             var path = test.computeOnClient(client -> client.gameDirectory.toPath().resolve("playerdex/tour"));
-            addFixtures(dex);
+            if (!timingOnly) addFixtures(dex);
             test.waitTicks(5);
             var saved = test.computeOnClient(client -> new Snapshot(client.options.guiScale().get(),
                     client.options.getCameraType(), client.gui.screen(), client.mouseHandler.isMouseGrabbed(), dex.cameraSettings()));
+            long started = System.nanoTime();
             test.runOnClient(client -> {
                 try {
-                    int result = ClientCommands.getActiveDispatcher().execute("playerdex_tour full",
+                    int result = ClientCommands.getActiveDispatcher().execute(timingOnly ? "playerdex_tour quick" : "playerdex_tour full",
                             (FabricClientCommandSource) client.getConnection().getSuggestionsProvider());
                     if (result != 1) throw new AssertionError("Local tour command was rejected");
                 } catch (com.mojang.brigadier.exceptions.CommandSyntaxException failure) { throw new AssertionError(failure); }
@@ -48,12 +50,16 @@ public final class TourGameTest implements FabricClientGameTest {
             test.waitFor(client -> tour.running());
             test.waitFor(client -> !tour.running() && manifest(path) != null, 3500);
             var report = Files.readString(manifest(path));
+            System.out.printf(java.util.Locale.ROOT, "PlayerDex %s tour: %.2f s%n",
+                    timingOnly ? "real-collection quick" : "synthetic full", (System.nanoTime() - started) / 1_000_000_000.0);
             System.out.println("PlayerDex inspected tour manifest: " + report.lines().filter(line -> line.contains(".png")).count() + " screenshots");
             if (!report.contains("\nComplete\n")) throw new AssertionError("Tour did not complete: " + report);
-            for (int gui = 1; gui <= 4; gui++) {
+            for (int gui = 1; !timingOnly && gui <= 4; gui++) {
                 for (String shot : List.of("dex_default", "dex_entry_with_tags_and_photo", "gallery_viewer",
                         "achievements_filtered", "settings_bottom", "camera_mini", "full_body_tooltip",
-                        "minimal_portrait", "camera_menu_more")) {
+                        "minimal_portrait", "camera_menu_more", "welcome", "dex_empty", "gallery_empty",
+                        "dex_no_matches", "profile_default", "profile_photo_picker", "profile_customized",
+                        "editor_players", "editor_looked_up", "editor_tags")) {
                     if (!report.contains("_" + shot + "_gui" + gui + ".png"))
                         throw new AssertionError("Missing " + shot + " at GUI scale " + gui + ": " + report);
                 }
@@ -63,7 +69,7 @@ public final class TourGameTest implements FabricClientGameTest {
                         client.gui.screen(), client.mouseHandler.isMouseGrabbed(), dex.cameraSettings());
                 if (!saved.equals(current)) throw new AssertionError("The tour did not restore the original client state");
             });
-            verifyPickup(test, saved.guiScale());
+            if (!timingOnly) verifyPickup(test, saved.guiScale());
         } catch (IOException failure) { throw new AssertionError(failure); }
     }
 
@@ -73,6 +79,14 @@ public final class TourGameTest implements FabricClientGameTest {
                 com.playerdex.screen.BookStatsGameTest.setScale(client, 1);
                 PlayerDexClient.showBook(client);
             });
+            if (test.computeOnClient(client -> client.gui.screen() instanceof com.playerdex.screen.WelcomeScreen)) {
+                test.waitForScreen(com.playerdex.screen.WelcomeScreen.class);
+                test.clickScreenButton("playerdex.welcome.done");
+                if (!test.computeOnClient(client -> dex(client).cameraSettings().preferences()
+                        .enabled(com.playerdex.data.CameraPreferences.Option.WELCOME_SEEN))) {
+                    throw new AssertionError("Welcome choice was not remembered");
+                }
+            }
             test.waitForScreen(com.playerdex.screen.DexBookScreen.class);
             test.runOnClient(client -> {
                 var button = client.gui.screen().children().stream()
@@ -113,14 +127,23 @@ public final class TourGameTest implements FabricClientGameTest {
         dex.put(new DexEntry(id, "Ivy", now - 400000, now, 12, "unknown", List.of()).withFavorite(true));
         dex.put(new DexEntry(UUID.fromString("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"),
                 "LocalFixture", now - 800000, now - 1000, 3, "unknown", List.of()));
+        var roster = dex.rarityList();
+        roster.setTag(new com.playerdex.data.RarityList.TagDefinition("tour-fixture", "Tour fixture", "moss", "star"));
+        roster.update(new com.playerdex.data.RarityList.Ref(id, "Ivy"), row ->
+                new com.playerdex.data.RarityList.Player(row.uuid(), row.name(),
+                        com.playerdex.collection.Rarity.RARE, "", List.of("tour-fixture")));
+        roster.set(UUID.fromString("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"), "LocalFixture",
+                com.playerdex.collection.Rarity.COMMON);
         var photo = new BufferedImage(700, 432, BufferedImage.TYPE_INT_RGB);
         var g = photo.createGraphics();
         try {
             g.setPaint(new GradientPaint(0, 0, new Color(0x8EBDE3), 700, 432, new Color(0x466D49)));
             g.fillRect(0, 0, 700, 432);
         } finally { g.dispose(); }
-        new PhotoStore(dex.folder().resolve("photos"), dex).add(List.of(new PhotoStore.Subject(id, "Ivy")),
-                now, 1, false, 1, PhotoAspect.WIDE, photo);
+        var photos = new PhotoStore(dex.folder().resolve("photos"), dex);
+        photos.add(List.of(new PhotoStore.Subject(id, "Ivy")), now, 1, false, 1, PhotoAspect.WIDE, photo);
+        photos.add(List.of(new PhotoStore.Subject(DexStore.ME, "Self")), now + 1, 1, false, 1, PhotoAspect.WIDE, photo);
+
     }
 
     private record Snapshot(int guiScale, net.minecraft.client.CameraType perspective,

@@ -80,8 +80,10 @@ public final class PhotoTextures implements AutoCloseable {
                 fittedX, fittedY, fittedX + w, fittedY + h, 0, 1, 0, 1);
         if (photos.uiEffects()) {
             long age = System.nanoTime() - texture.loadedAt();
-            int alpha = Math.clamp((int) (255 - age * 255 / 180_000_000), 0, 255);
-            if (alpha > 0) placeholder(graphics, fittedX, fittedY, w, h, alpha);
+            if (age < 180_000_000) {
+                int alpha = (int) (255 - age * 255 / 180_000_000);
+                placeholder(graphics, fittedX, fittedY, w, h, alpha);
+            }
         }
         return true;
     }

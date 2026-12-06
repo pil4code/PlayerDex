@@ -15,6 +15,11 @@ public final class WelcomeScreen extends Screen {
     private final boolean preview;
     private BookLayout layout;
 
+    static BookLayout.Rect buttonArea(BookLayout.Rect body) {
+        int height = Math.min(body.height(), 16);
+        return body.line(body.bottom() - height, height);
+    }
+
     public WelcomeScreen(Screen parent, Screen book, DexStore dex, DexControls controls) {
         this(parent, book, dex, controls, false);
     }
@@ -30,11 +35,11 @@ public final class WelcomeScreen extends Screen {
 
     @Override protected void init() {
         layout = BookLayout.fit(width, height);
-        var r = layout.body(true);
+        var r = buttonArea(layout.body(true));
         addRenderableWidget(BookTheme.button(Component.translatable("playerdex.welcome.done"), button -> {
             if (!preview) dex.updateCameraPreferences(dex.cameraSettings().preferences().with(Option.WELCOME_SEEN, "on"));
             minecraft.setScreenAndShow(book instanceof WelcomeScreen welcome ? welcome.book : book);
-        }, r.x(), r.bottom() - 16, r.width(), 16));
+        }, r.x(), r.y(), r.width(), r.height()));
     }
 
     @Override public void extractRenderState(GuiGraphicsExtractor g, int x, int y, float delta) {

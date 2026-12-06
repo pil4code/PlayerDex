@@ -20,7 +20,10 @@ In a world with `editorMode` enabled, run `/playerdex_tour` (or `/playerdex_tour
 Use `/playerdex_tour full` for GUI scales 1–4 that fit the window, or press Escape to abort.
 Find the numbered Minecraft screenshots and `manifest.md` under
 `<game directory>/playerdex/tour/<yyyy-MM-dd_HH-mm-ss>/`. The tour uses your existing
-entries and photos. The manifest records states it could not display and what to review in each image.
+entries and photos for collection states. It also opens empty Dex and Gallery spreads, the welcome
+spread, the Profile and photo picker, a temporary customized card, the Editor player list, a
+fake looked-up profile, the tag manager, and each restyled Camera Menu tab. The fake lookup
+uses a local record. The manifest records each file's review points and any skipped views.
 
 The isolated developer test runs the same client command with `-PplayerdexClientTest -PplayerdexTourTest`.
 Enable the maintainer tools in that disposable profile before launching. The development test sets

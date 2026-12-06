@@ -283,8 +283,7 @@ public final class DexBookScreen extends Screen {
             chips = result.tags();
             refreshSelectedSkin(entry);
             entryName = entry.username();
-            statLines = new String[]{com.playerdex.UiText.get("playerdex.ui.first") + TimeText.relative(entry.firstSeen()).getString(), com.playerdex.UiText.get("playerdex.ui.last") + TimeText.relative(entry.lastSeen()).getString(),
-                    com.playerdex.UiText.get("playerdex.ui.seen") + com.playerdex.UiText.number(entry.timesSeen())};
+            refreshStatLines(entry);
         }
         note.setVisible(entry != null);
         updatingNote = true;
@@ -293,6 +292,15 @@ public final class DexBookScreen extends Screen {
         } finally {
             updatingNote = false;
         }
+    }
+
+    private void refreshStatLines(DexEntry entry) {
+        long now = System.currentTimeMillis();
+        statLines = new String[]{
+                com.playerdex.UiText.get("playerdex.ui.first") + TimeText.relative(entry.firstSeen(), now).getString(),
+                com.playerdex.UiText.get("playerdex.ui.last") + TimeText.relative(entry.lastSeen(), now).getString(),
+                com.playerdex.UiText.get("playerdex.ui.seen") + com.playerdex.UiText.number(entry.timesSeen())
+        };
     }
 
     private void updateNote(String value) {
@@ -370,7 +378,10 @@ public final class DexBookScreen extends Screen {
                 }
             }
             var entry = selected == null ? null : store.get(selected);
-            if (entry != null) refreshSelectedSkin(entry);
+            if (entry != null) {
+                refreshSelectedSkin(entry);
+                refreshStatLines(entry);
+            }
         }
     }
 

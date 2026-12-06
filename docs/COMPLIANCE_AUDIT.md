@@ -23,3 +23,8 @@ Hypixel has not approved or endorsed PlayerDex. Use it at your own risk.
 ## Maintainer profile lookup
 
 The distributed JAR contains a gated player-name lookup. The hidden maintainer configuration and a specific click are both required. The entered Java username is sent to the Mojang profile endpoint on `api.minecraftservices.com` with redirects disabled. Only Mojang's existing UUID and texture endpoints are used for explicit portrait retrieval and UUID-only name resolution. Typing, opening the Book, and the screenshot tour do not initiate these calls.
+
+The welcome spread, featured portraits, Profile statistics, gallery transitions and capture
+feedback use local state. Photo feedback plays after the capture reads the completed world frame.
+The maintainer tour is manually invoked, writes its screenshots locally, and uses a fabricated
+record to show lookup results. The screenshot tour and the test fixtures issue no profile requests.

@@ -536,5 +536,6 @@
   "playerdex.time.minutes": "%s minutes ago",
   "playerdex.time.hour": "%s hour ago",
   "playerdex.time.hours": "%s hours ago",
-  "playerdex.time.day": "%s day ago"
+  "playerdex.time.day": "%s day ago",
+  "playerdex.tour.motto": "One lobby at a time"
 }

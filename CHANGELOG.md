@@ -2,7 +2,12 @@
 
 ## 0.0.9
 
-- Standardized phase versions and added build checks and issue forms.
+- Added the Profile bookmark with a customizable card, a personal photo picker, and cached collection statistics.
+- Added maintainer-only player and tag management, explicit Mojang name lookup, local backups and release exports.
+- Added a first-open welcome spread, pinned entry portraits, relative dates, and image loading placeholders.
+- Resized Book tabs, Gallery thumbnails, achievement patches, and Compact controls. Restyled the Camera Menu and tuned capture feedback.
+- Updated default camera bindings to avoid common conflicts and left saved mappings intact.
+- Standardized phase versions and added build checks, issue forms, and new screenshot tour states.
 
 ## 0.0.8
 

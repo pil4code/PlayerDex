@@ -54,6 +54,8 @@ public final class BookLayoutTests {
                     for (int i = 0; i < tiles.size(); i++) for (int k = i + 1; k < tiles.size(); k++)
                         check(!tiles.get(i).overlaps(tiles.get(k)), "Gallery grid does not overlap");
                 }
+                var welcome = WelcomeScreen.buttonArea(layout.body(true));
+                check(layout.right().contains(welcome) && !layout.spine().overlaps(welcome), "Welcome action is clear of the spine");
                 var rail = BookRibbons.rail(layout, 7);
                 for (String mode : List.of("auto", "pocket", "mini", "off")) {
                     var shortcut = CameraShortcutLayout.fit(layout, screen.width(), screen.height(), mode, 0);
@@ -105,6 +107,10 @@ public final class BookLayoutTests {
             check(!EditorScreen.displayName(unknown, dex).contains(unknown.uuid().toString()), "Editor does not label a player with raw UUID");
         } finally { Files.deleteIfExists(scratch.resolve("dex.json")); Files.deleteIfExists(scratch); }
 
+        long threeDays = 3L * 24 * 60 * 60_000;
+        var time = (net.minecraft.network.chat.contents.TranslatableContents) TimeText.relative(100, 100 + threeDays).getContents();
+        check(time.getKey().equals("playerdex.time.days") && time.getArgs()[0].equals(UiText.number(3)),
+                "Relative time pluralizes and localizes the number");
         var measured = (java.util.function.ToIntFunction<String>) text -> text.codePointCount(0, text.length()) * 6;
         check(TextFit.captionLines("LongPlayerName", 42, true, measured).equals(List.of("LongPla", "yerName")),
                 "Long usernames use two lines with no lost characters when they fit");

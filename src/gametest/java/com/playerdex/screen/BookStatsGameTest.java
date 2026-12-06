@@ -33,6 +33,7 @@ public final class BookStatsGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
+        if (Boolean.getBoolean("playerdex.test.tour.real")) return;
         context.waitForScreen(TitleScreen.class);
         var title = context.computeOnClient(client -> client.gui.screen());
         int originalScale = context.computeOnClient(client -> client.options.guiScale().get());

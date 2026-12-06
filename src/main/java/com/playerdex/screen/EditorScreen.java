@@ -303,6 +303,7 @@ final class EditorScreen extends Screen {
         rebuildWidgets();
     }
 
+    void refreshTourMode() { rebuildWidgets(); }
     void tourTags() { tags = true; }
     void tourResult(RarityList.Profile profile) {
         lookedUp = profile;

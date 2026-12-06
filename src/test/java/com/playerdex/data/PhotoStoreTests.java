@@ -30,6 +30,7 @@ public final class PhotoStoreTests {
             RarityListTests.run(root.resolve("identity"));
             com.playerdex.editor.EditorLookupTests.run(root.resolve("editor"));
             profile(root.resolve("profile"));
+            portraits(root.resolve("portraits"));
             com.playerdex.skin.SkinFetchTests.run(root.resolve("skin"));
         } finally {
             try (var paths = Files.walk(root)) {
@@ -38,6 +39,19 @@ public final class PhotoStoreTests {
                 }
             }
         }
+    }
+
+    private static void portraits(Path dir) throws IOException {
+        var path = dir.resolve("dex.json");
+        var dex = DexStore.load(path);
+        var old = new DexEntry(PLAYER, "Portrait", 1, 2, 1, "unknown", List.of("111.png", "222.png"));
+        expect(old.portrait().equals("222.png"), "Legacy entries use the latest photo");
+        dex.put(old.withFeaturedPhoto("111.png").seenAs("Renamed", 3, 2));
+        expect(dex.save() && DexStore.load(path).get(PLAYER).portrait().equals("111.png"),
+                "Featured photo persists through a rename and reload");
+        var after = dex.get(PLAYER).withPhotos(List.of("222.png"));
+        expect(after.featuredPhoto() == null && after.portrait().equals("222.png"), "Removed portrait falls back to latest");
+        expect(after.withFeaturedPhoto("../dex.json").featuredPhoto() == null, "Outside paths cannot be featured");
     }
 
     private static void releaseSafety(Path dir) throws IOException {

@@ -89,6 +89,10 @@ public final class DexStore {
         rarityList = new RarityList(path.resolveSibling("rarity_list.json"));
     }
 
+    public static DexStore emptyPreview(Path path) {
+        return new DexStore(path);
+    }
+
     public static DexStore load(Path path) {
         DexStore store = new DexStore(path);
         try {

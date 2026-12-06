@@ -14,7 +14,11 @@ final class TimeText {
     private TimeText() {}
 
     static Component relative(long timestamp) {
-        long minutes = Math.max(0, (System.currentTimeMillis() - timestamp) / 60_000);
+        return relative(timestamp, System.currentTimeMillis());
+    }
+
+    static Component relative(long timestamp, long now) {
+        long minutes = Math.max(0, (now - timestamp) / 60_000);
         if (minutes == 0) return Component.translatable("playerdex.time.now");
         if (minutes < 60) return unit("minute", minutes);
         if (minutes < 1440) return unit("hour", minutes / 60);

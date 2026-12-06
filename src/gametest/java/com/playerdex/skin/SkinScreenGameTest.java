@@ -22,6 +22,7 @@ import java.util.concurrent.CountDownLatch;
 
 public final class SkinScreenGameTest implements FabricClientGameTest {
     @Override public void runTest(ClientGameTestContext test) {
+        if (Boolean.getBoolean("playerdex.test.tour.real")) return;
         test.waitForScreen(TitleScreen.class);
         var title = test.computeOnClient(client -> client.gui.screen());
         int scale = test.computeOnClient(client -> client.options.guiScale().get());

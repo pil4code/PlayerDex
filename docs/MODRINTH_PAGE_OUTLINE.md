@@ -6,11 +6,11 @@ TODO — Write a short description in your own words. Facts to cover include a c
 
 ## Features
 
-TODO — Describe the Book, search, name-length rarity, tags, filter bookmarks, a global Gallery, notes, favorites, achievements, group photo galleries, three camera styles, and vanilla selfie mode. Mention the local data controls and optional Mod Menu integration.
+TODO — Describe the Book, search, name-length rarity, tags, filter bookmarks, a global Gallery, notes, favorites, achievements, customizable Profile card, featured entry portraits, group photo galleries, three camera styles, and vanilla selfie mode. Mention the local data controls and optional Mod Menu integration.
 
 ## Controls
 
-TODO — Summarize [ or /playerdex for the Book, K for the camera, left click or Enter for the shutter, wheel for built-in zoom, and hold Left Alt to open the Camera Menu using its sliders icon. Controls are rebindable.
+TODO — Summarize [ or /playerdex for the Book, semicolon for the camera, left click or Enter for the shutter, wheel for built-in zoom, and hold Right Ctrl to open the Camera Menu using its sliders icon. Controls are rebindable.
 
 ## Installation
 

@@ -42,6 +42,7 @@ final class ProfileScreen extends Screen {
     private final List<Rect> tiles = new ArrayList<>();
     private final List<Bar> bars = new ArrayList<>();
     private final List<Head> heads = new ArrayList<>();
+    private final List<Pill> identityTags = new ArrayList<>();
     private BookLayout layout;
     private ProfileStats stats;
     private Rect model, polaroid;
@@ -69,6 +70,7 @@ final class ProfileScreen extends Screen {
         tiles.clear();
         bars.clear();
         heads.clear();
+        identityTags.clear();
         stats = ProfileStats.available(dex, photos, log);
         var player = minecraft.player;
         UUID id = player == null ? DexStore.ME : player.getUUID();
@@ -80,6 +82,7 @@ final class ProfileScreen extends Screen {
 
     ProfileCard card() { return preview == null ? dex.profile() : preview; }
     void tourCustomization(ProfileCard card) { preview = card; }
+    void refreshTourCard() { rebuildWidgets(); }
 
     private void buildCard(Rect area) {
         int imageHeight = Math.clamp(area.height() - 86, 0, 102);
@@ -89,8 +92,18 @@ final class ProfileScreen extends Screen {
         if (imageHeight >= 20) {
             paint(Component.literal(identity.tier().nameText()), insetStart(area.line(y, 12), 13), identity.tier().color(), null);
             y += 13;
-            var tags = identity.tags().stream().map(tag -> TagChip.icon(tag.icon()) + tag.label()).toList();
-            if (!tags.isEmpty()) { paint(Component.literal(String.join(" · ", tags)), area.line(y, 11), BookTheme.MUTED, null); y += 12; }
+            if (!identity.tags().isEmpty() && y + 11 <= area.bottom() - 34) {
+                var tags = area.line(y, 11);
+                int at = tags.x();
+                for (var tag : identity.tags()) {
+                    var label = Component.literal(TagChip.icon(tag.icon()) + tag.label());
+                    int w = Math.min(font.width(label) + 8, tags.right() - at);
+                    if (w < 14) break;
+                    identityTags.add(new Pill(new Rect(at, y, w, 11), label, TagChip.color(tag.color())));
+                    at += w + 3;
+                }
+                y += 12;
+            }
         } else {
             y = area.y() + 15;
         }
@@ -239,6 +252,11 @@ final class ProfileScreen extends Screen {
         }
         if (polaroid.height() >= 20 && polaroid.width() >= 15) drawFeatured(g, x, y);
         super.extractRenderState(g, x, y, delta);
+        for (var pill : identityTags) {
+            var bounds = pill.area();
+            g.fill(bounds.x(), bounds.y(), bounds.right(), bounds.bottom(), pill.color());
+            TextFit.draw(g, font, pill.label(), bounds.inset(2), true, BookTheme.INK, x, y);
+        }
         for (var tile : tiles) PlayerDexArt.panel(g, BookTheme.CARD, tile.x(), tile.y(), tile.width(), tile.height());
         for (var line : labels) {
             TextFit.draw(g, font, line.caption(), line.area().inset(2), false, line.color(), x, y);
@@ -310,6 +328,7 @@ final class ProfileScreen extends Screen {
     @Override public void onClose() { minecraft.setScreenAndShow(book); }
     @Override public void removed() { textures.close(); skins.close(); }
 
+    private record Pill(Rect area, Component label, int color) {}
     private record Paint(Component caption, Rect area, int color, Component tip) {}
     private record Bar(Rect area, Rarity tier, double fraction, Component caption, Component tip) {}
     private record Head(Rect area, DexEntry entry) {}

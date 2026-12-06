@@ -65,7 +65,7 @@ Hold **Right Ctrl** in camera mode and use the sliders icon to open the Camera M
 
 **Photo → View last photo** opens playback. Use its buttons for photo actions. Delete in playback removes the shared exposure. Delete from a player's Book gallery removes just that gallery's link.
 
-Use **Copy image** or **Save PNG** in playback or in a Book gallery. Copy puts the full-resolution image on the system clipboard. Save makes a separate PNG in `screenshots/playerdex/` inside the Minecraft profile, with a numbered suffix when a file name is already taken. On Linux, image copy uses `wl-copy` on Wayland or `xclip` on X11.
+Use **Copy image** or **Save PNG** in playback or in a Book gallery. In the viewer, **Use as portrait** pins the open photo to its entry’s detail page. The newest remaining photo becomes the portrait if the pinned one is removed. Gallery dates show relative times with the exact local date and time on hover. Copy puts the full-resolution image on the system clipboard. Save makes a separate PNG in `screenshots/playerdex/` inside the Minecraft profile, with a numbered suffix when a file name is already taken. On Linux, image copy uses `wl-copy` on Wayland or `xclip` on X11.
 
 Switch **Selfie** in the live Camera Menu's **Scene** tab to use Minecraft's vanilla front-facing third person. A visible local avatar is credited in the global Gallery. **Say Cheese** unlocks for a selfie and **Photobomb** for a selfie with another eligible subject. **Hide nametags** is in the same tab.
 
@@ -74,12 +74,12 @@ By default, credited subjects get brackets. The main subject gets a name plate w
 | Control | Default |
 | --- | --- |
 | Open PlayerDex | [ |
-| Toggle camera | K |
+| Toggle camera | ; |
 | Take photo | Enter |
 | Zoom in / out | ] / ' |
 | Hold camera cursor | Right Ctrl |
 
-Left click takes a photo within camera mode and scrolling adjusts built-in zoom. Additional bindings, including pause tracking, start unbound. Copy, Save, Delete and Show in book use playback buttons.
+Left click takes a photo within camera mode and scrolling adjusts built-in zoom. With UI effects on, shots play a short focus, shutter, flash and developing sequence. The shutter can be used while the prior print is developing. Additional bindings, including pause tracking, start unbound. Copy, Save, Delete and Show in book use playback buttons.
 
 ### Screenshots
 
@@ -91,11 +91,11 @@ Left click takes a photo within camera mode and scrolling adjusts built-in zoom.
 
 **Book → Settings → Data** holds the local data controls. Data shows entry count, PNG count and disk usage, and opens the local data folder. **Delete all photos**, **Reset dex**, and **Delete entry** require confirmation. Reset deletes entries, notes, favorites, and internal photos and links. Unlocked achievements and separate exported PNGs are kept. Delete entry retains a group photo if another gallery still links to it.
 
-Tracking defaults to **Hypixel only**. **All servers** includes other multiplayer servers and local worlds. **Off** disables tracking. You can pause either active scope in Data or bind **Pause tracking**. When tracking is paused or out of scope, the viewfinder shows the paused status and the shutter cannot save or credit a shot. The first in-scope world displays your current Book and Camera bindings. Use **Show tips** or **Show tips again** in Data to control that message.
+Tracking defaults to **Hypixel only**. **All servers** includes other multiplayer servers and local worlds. **Off** disables tracking. You can pause either active scope in Data or bind **Pause tracking**. When tracking is paused or out of scope, the viewfinder shows the paused status and the shutter cannot save or credit a shot. The first Book opening shows a welcome spread with your current bindings. Select **Got it** to remember it. **Show welcome again** is in Book Settings.
 
 Photo storage defaults to **1 GiB**. Choose a different limit or **Unlimited** in Data. If a new shot would exceed the limit, the camera shows a warning and skips the save. The Book shows a warning when the collection reaches the limit or has too little room for the last attempted shot. Existing photos are kept.
 
-- `config/playerdex/dex.json` holds UUID-keyed entries, gallery links, settings, and photo metadata including subject UUIDs, main subject, zoom, and timestamp. Format 6 migrates older books in place. Legacy images stay in their original galleries with a single credited subject and a 1× fallback. The film counter starts at the number of distinct photos still in the Dex when an older book migrates. Encounter and collection edits save about every 30 seconds and at orderly shutdown. Photo changes save immediately.
+- `config/playerdex/dex.json` holds UUID-keyed entries, gallery links, settings, featured portraits, your Profile card, and photo metadata including subject UUIDs, main subject, zoom, and timestamp. Format 6 migrates older books in place. Legacy images stay in their original galleries with a single credited subject and a 1× fallback. The film counter starts at the number of distinct photos still in the Dex when an older book migrates. Encounter and collection edits save about every 30 seconds and at orderly shutdown. Photo changes save immediately.
 - `config/playerdex/achievements.json` records achievement IDs and unlock dates separately from entries.
 - New PNGs are under `config/playerdex/photos/shared/`. Legacy PNGs stay under `config/playerdex/photos/<uuid>/`. When the per-player limit is exceeded, the oldest gallery link is removed. A shared PNG is deleted after its final link is removed. Lowering the limit prunes galleries at the next launch.
 - For malformed JSON, PlayerDex moves the original to `dex.broken-<id>.json` or `achievements.broken-<id>.json` before starting fresh. A missing or unreadable PNG shows **Photo unavailable** in the gallery. Unreadable PNGs are moved aside when possible.
@@ -171,7 +171,7 @@ Run from the PlayerDex project directory.
 | Windows PowerShell | `.\gradlew.bat -PplayerdexClientTest runClient` |
 | macOS / Linux | `./gradlew -PplayerdexClientTest runClient` |
 
-The flag launches an isolated development client in `build/run/clientGameTest`. Fabric Client GameTest opens the real Book with sample entries, activates Gallery, Stats, and Settings, checks camera options and the keybind editor, and saves Book, Stats, and Settings screenshots under `build/run/clientGameTest/screenshots/`. It also checks Mod Menu's configure entry point. The Book test operates the game UI directly and saves the six Book views at GUI scales 1 and 2. The camera test also captures all three styles, the five menu tabs, and a fresh framed photo. A separate local-world test profiles tracking and the viewfinder with 200 test avatars, toggles camera mode repeatedly, and checks that the photo texture cache releases its textures.
+The flag launches an isolated development client in `build/run/clientGameTest`. Fabric Client GameTest opens the real Book with sample entries, activates Gallery, Profile, Achievements, and Settings, checks camera options and the keybind editor, and saves Book, Profile, and Settings screenshots under `build/run/clientGameTest/screenshots/`. It also checks Mod Menu's configure entry point. The Book test operates the game UI directly and saves the six Book views at GUI scales 1 and 2. The camera test also captures all three styles, the five menu tabs, and a fresh framed photo. A separate local-world test profiles tracking and the viewfinder with 200 test avatars, toggles camera mode repeatedly, and checks that the photo texture cache releases its textures.
 
 Client smoke tests belong in `src/gametest`. This source set is available to the flagged client run and stays out of the mod JAR. Run `runClient` without the flag for a normal development session.
 
@@ -200,6 +200,6 @@ PlayerDex stores UUIDs, usernames, encounter timestamps, gallery links, photos, 
 
 ## Hypixel compliance
 
-PlayerDex is a passive, cosmetic journal and camera. The player moves, aims, and triggers each shot manually. The optional zoom scales the rendered view and manual turn sensitivity while the viewfinder is active. Selfie uses only vanilla front-facing third person, including its normal positioning and collision. The cursor key toggles the local mouse grab. Nametag modes suppress label drawing for the camera view only. Credits require loaded, rendered player entities inside the aperture, range, terrain line of sight, and minimum visible size. Photos come from the same world framebuffer used for the player's view. The camera pauses passive encounter recording while framing and commits camera credits after a shot. PlayerDex sends no custom packets, calls no Hypixel API, reads no ranks, and generates no input. The only PlayerDex network use is the Mojang skin lookup described above, started manually or with the optional automatic setting. Rarity and tags are Book displays with no live alerts. Camera markers use the accent color.
+PlayerDex is a passive, cosmetic journal and camera. The player moves, aims, and triggers each shot manually. The optional zoom scales the rendered view and manual turn sensitivity while the viewfinder is active. Selfie uses only vanilla front-facing third person, including its normal positioning and collision. The cursor key toggles the local mouse grab. Nametag modes suppress label drawing for the camera view only. Credits require loaded, rendered player entities inside the aperture, range, terrain line of sight, and minimum visible size. Photos come from the same world framebuffer used for the player's view. The camera pauses passive encounter recording while framing and commits camera credits after a shot. PlayerDex sends no custom packets, calls no Hypixel API, reads no ranks, and generates no input. The PlayerDex contacts Mojang for the optional skin fetch or explicit maintainer profile lookup described in the compliance audit. Rarity and tags are Book displays with no live alerts. Camera markers use the accent color.
 
 Hypixel has **not approved or endorsed** PlayerDex. Use it at your own risk.

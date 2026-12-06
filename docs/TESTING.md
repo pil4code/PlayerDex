@@ -4,7 +4,7 @@ Use a separate Minecraft 26.2 Fabric profile. Record versions, resolution, GUI s
 
 | Scenario | Check |
 | --- | --- |
-| Clean Fabric profile | Open the Book with [ and /playerdex. Confirm Hypixel only is the default. In a local world, check that tracking and the shutter are paused. Choose All servers and check that the Book and camera become available. Remap both keys and use Show tips again to verify the tip shows the new keys. |
+| Clean Fabric profile | Open the Book with [ and /playerdex. Confirm Hypixel only is the default. In a local world, check that tracking and the shutter are paused. Choose All servers and check that the Book and camera become available. Remap both keys and use Show welcome again to verify the spread shows the new keys. |
 | Optional Mod Menu | Launch with and without it. With it installed, use Mods → PlayerDex → Configure and open Data. |
 | Sodium | Compare viewfinder framing against the PNG at 1× and 4×. Check terrain, player models, scene labels and the credited list at the frame edge. |
 | Iris with shaders | Repeat with shaders off and on, using a bright and a dark scene. Change shader packs during a session. Verify a failed readback shows a short error and camera state is restored on exit. Try the rendering hooks toggle if there is a conflict. |
@@ -49,11 +49,11 @@ The isolated client captured the same subject setup before and after adding a cy
 
 ## Phase 7.1 UI checks
 
-- Open Dex, Gallery, Stats, Achievements and Settings at GUI scales 1–6 and narrow the window. Check title rows, long translated labels, full-text tooltips, grouped counts, both page margins, and Escape navigation.
+- Open Dex, Gallery, Profile, Achievements and Settings at GUI scales 1–6 and narrow the window. Check title rows, long translated labels, full-text tooltips, grouped counts, both page margins, and Escape navigation.
 - Pull the recent, tag, and name-length ribbons. Click between choices over an entry, then click outside the panel. Neither click should change the underlying entry. Watch the ribbon's anchored tail and the active count.
 - Resize the Gallery to show one, two, or three columns per page. Check captions, date lines, legacy uncropped cards, and consistent cover cropping of known PNG scene bounds. Open each type in the viewer. Test subject jumps and the separate per-player and global delete confirmations.
 - Take a fresh wide and portrait shot after enabling camera guides and markers. Compare each raw PNG to the actual aperture. Check the paper shape, absence of old gray bars, and lower edge. If a band or stray color reappears, preserve the original PNG and a screenshot of the same scene. Repeat with a nearby world label or particles to distinguish world content.
-- On a fresh profile, verify that the PlayerDex defaults are [, K, Enter, ], apostrophe, and Right Ctrl. Extra actions should be unbound. In camera playback check Copy image, Save PNG, Delete, and Show in book from their buttons.
+- On a fresh profile, verify that the PlayerDex defaults are [, semicolon, Enter, ], apostrophe, and Right Ctrl. Extra actions should be unbound. In camera playback check Copy image, Save PNG, Delete, and Show in book from their buttons.
 - At GUI scales 1 and 2, compare all three styles and all five Camera Menu tabs. Check the live preview stays beside the panel, the Full body shutter is a ring, and Compact/Minimal open without surround dimming by default.
 
 The isolated Phase 7.1 client run exercised Book bounds and modal clicks with actual widgets, tested the six default mappings against the runtime vanilla defaults, and saved the Book views, three camera styles, and each Camera Menu tab at GUI scales 1 and 2. A fresh PNG checked the saved scene rectangle and wider paper. It contains the deliberately added in-world text and excludes the PlayerDex guides and camera body.
@@ -71,3 +71,60 @@ The isolated Phase 8 client completed all four GUI scales at 1440 × 900 and sav
 The manifest records six pocket states skipped because the artwork could not fit at the higher
 scales. The client test also activated the actual shortcut widget and the skin consent controls,
 closed Settings while a fake request was running, and verified the saved client settings after the run.
+
+## Phase 9 checks
+
+| Scenario | Check |
+| --- | --- |
+| Welcome and empty results | Open the Book in a clean profile. Click Got it, close and reopen the Book, then use Show welcome again. Pull the left page ribbons on an empty or filtered Dex and Gallery. Check that the right page hint is still visible and the empty Dex has no entry actions. |
+| Featured prints and relative dates | Open two prints for one player, pin the older one, and reopen the Book. Hover First seen, Last seen and the gallery timestamp for the exact local time. Delete the pinned photo and verify the remaining newest photo is shown. |
+| Profile | Change the frame, backdrop and motto. Pick a selfie, then a group photo. Restart the client to verify persistence. Delete the chosen print and check the placeholder. Scroll stats, open an entry from a face tile, and click a progress bar to open Achievements. |
+| Editor | Follow MAINTAINER.md. Test empty, invalid, failed, cached and successful lookup states with a fake service. Check the name fallback, tag colors, deletion confirmation, shortcuts, undo and release export. |
+| Camera feedback and menu | Set Camera UI scale to Auto and then increase it at GUI 2. Check the bezel, LCD, preview spacing, and clipped-label tooltips. Verify the order of the feedback, take a second photo while the print develops, then repeat with sound, flash and UI effects off. |
+| Gallery stress | Browse thumbnails while images load, switch viewer photos repeatedly, then close the screen. The developer fixture decodes 512 synthetic PNGs and checks the texture limit and release. |
+
+### Phase 9 performance measurements
+
+The isolated Fabric client sampled 40 operations after 12 warm-ups using a local copy of
+2,502 entries and 56 photos. Screen openings include Minecraft's forced presentation at
+60 Hz. Query timings cover render-thread work and exclude disk decoding.
+
+| Operation | Median | p95 |
+| --- | ---: | ---: |
+| Open Book | 16.666 ms | 16.669 ms |
+| Dex page by wheel | 0.053 ms | 0.104 ms |
+| Apply or clear the has-photo filter | 0.445 ms | 1.011 ms |
+| Open Profile | 16.665 ms | 16.725 ms |
+| Open Gallery | 16.666 ms | 17.021 ms |
+| Gallery query with a rebuilt catalog | 0.154 ms | 0.221 ms |
+| Gallery query with the cached catalog | 0.012 ms | 0.017 ms |
+| Profile stats computed synchronously | 1.853 ms | 2.112 ms |
+| Read the completed Profile stats cache | 0.001 ms | 0.001 ms |
+
+The quick screenshot tour on the same real-collection copy saved 37 images in 18.70 seconds.
+A full synthetic tour saved 150 images across GUI 1–4 in 81.14 seconds. Six oversized pocket
+states were skipped. The full test checks the original screen, GUI scale, perspective, mouse
+grab and camera settings after the tour. It also clicks Got it and picks up the real camera
+widget in a disposable profile.
+
+### Phase 9 compatibility
+
+The compatibility suite ran in separate offline Minecraft 26.2 clients because shutter timing
+and screen layering changed. It opened every standard Book tab, exercised the Editor in a
+disposable fixture, toggled camera mode, zoomed, saved an exposure with a known world label,
+and checked the Mod Menu listing and Issues button wherever Mod Menu was present.
+
+| Fixture | Result |
+| --- | --- |
+| Fabric API alone | Passed the UI and camera suite, performance samples, and 512-PNG texture stress test. |
+| Sodium 0.9.2 | Passed. |
+| Sodium + Iris 1.11.4 + Solas V3.9 | Passed after the viewfinder binding moved off K. |
+| Sodium + Iris 1.11.4 + Complementary Reimagined r5.10 | Passed after the same fix. Iris logged a shader warning about the optional ice-caves biome uniform. The saved photograph rendered correctly. |
+| Zoomify 2.17.1 | Passed with the locally available YACL and Fabric Language Kotlin dependencies. |
+| Skyblocker 6.11.0 | Passed in the isolated local world. |
+| Mod Menu 20.0.3 | Configure and Issues passed. Xaero’s Minimap was absent from the fixture folder. |
+| Combined available stack | Sodium, Iris, Complementary Reimagined, Zoomify, Skyblocker and Mod Menu passed together. |
+
+The saved exposures show the world label and players without the camera overlay. Retest the
+Mod Menu plus Xaero’s Minimap combination and the full stack with Xaero on a profile that has
+its JAR. Live Hypixel, Ok Zoomer, and production Mojang lookups were outside these offline runs.
