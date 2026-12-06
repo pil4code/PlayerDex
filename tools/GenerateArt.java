@@ -4,6 +4,8 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
+import java.awt.Polygon;
+import java.awt.geom.Ellipse2D;
 import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.geom.RoundRectangle2D;
@@ -79,6 +81,10 @@ class GenerateArt {
             filterRibbons();
             return;
         }
+        if (args.length > 0 && args[0].equals("--patches")) {
+            patches();
+            return;
+        }
         if (args.length > 0 && args[0].equals("--pocket")) {
             pocketArt();
             return;
@@ -90,6 +96,7 @@ class GenerateArt {
         releaseArt();
         filterRibbons();
         pocketArt();
+        patches();
         if (args.length > 0 && args[0].equals("--release")) return;
         save("camera_back", 880, 555, GenerateArt::cameraBack);
         panel("camera_body", 0x171A20, 0x454C56, 0x303640, 0x101318);
@@ -239,6 +246,91 @@ class GenerateArt {
                 g.fillRect(4, y, 16, 1);
             }
         });
+    }
+
+    private static void patches() throws IOException {
+        String[] names = {"circle", "shield", "hexagon", "diamond", "square"};
+        Shape[] shapes = {
+            new Ellipse2D.Float(2, 2, 28, 28),
+            new Polygon(new int[]{3, 29, 29, 25, 16, 7, 3}, new int[]{3, 3, 17, 24, 30, 24, 17}, 7),
+            new Polygon(new int[]{9, 23, 30, 23, 9, 2}, new int[]{3, 3, 16, 29, 29, 16}, 6),
+            new Polygon(new int[]{16, 31, 16, 1}, new int[]{1, 16, 31, 16}, 4),
+            new RoundRectangle2D.Float(2, 2, 28, 28, 5, 5)
+        };
+        int[] felt = {0x9C7950, 0x8A5547, 0x457773, 0x566A94, 0x6F7252};
+        for (int i = 0; i < names.length; i++) {
+            Shape shape = shapes[i];
+            int color = felt[i];
+            save("patch_" + names[i], 32, 32, g -> patch(g, shape, color, false));
+            save("patch_" + names[i] + "_slot", 32, 32, g -> patch(g, shape, 0x927254, true));
+        }
+        String[] icons = {"first_entry","social_butterfly","dex_master","living_library","regular","fan_club","note_taker",
+                "photographer","paparazzi","group_photo","zoom_lens","say_cheese","photobomb"};
+        for (int i = 0; i < icons.length; i++) {
+            int index = i;
+            save("patch_icon_" + icons[i], 16, 16, g -> patchIcon(g, index));
+        }
+        String[] bookmarks = {"earned", "locked", "category", "earned_recent"};
+        int[] cloth = {0x4F6D4A, 0x655246, 0x645378, 0x456A75};
+        for (int i = 0; i < bookmarks.length; i++) {
+            ribbon("ribbon_" + bookmarks[i], cloth[i], 0xDDBD89);
+            ribbon("ribbon_" + bookmarks[i] + "_active", cloth[i], 0xFFECB2);
+        }
+    }
+
+    private static void patch(Graphics2D g, Shape shape, int color, boolean locked) {
+        var base = new Color(color);
+        var noise = new java.util.Random(454);
+        for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) {
+            if (!shape.contains(x + .5, y + .5)) continue;
+            boolean rim = !shape.contains(x - .5, y + .5) || !shape.contains(x + 1.5, y + .5)
+                    || !shape.contains(x + .5, y - .5) || !shape.contains(x + .5, y + 1.5);
+            boolean stitch = !shape.contains(x - 1.5, y + .5) || !shape.contains(x + 2.5, y + .5)
+                    || !shape.contains(x + .5, y - 1.5) || !shape.contains(x + .5, y + 2.5);
+            int light = locked ? (y - 16) / 2 - 15 : (16 - y) / 2 + noise.nextInt(13) - 6;
+            int rgb = new Color(Math.clamp(base.getRed() + light, 0, 255),
+                    Math.clamp(base.getGreen() + light, 0, 255), Math.clamp(base.getBlue() + light, 0, 255)).getRGB();
+            if (rim) rgb = locked ? (y < 16 ? 0x644934 : 0xC19E6F) : 0x4C342B;
+            else if (!locked && stitch && (x + y) % 4 < 2) rgb = 0xEDD3A6;
+            rect(g, x, y, 1, 1, rgb);
+        }
+    }
+
+    private static void patchIcon(Graphics2D g, int index) {
+        int thread = 0xF7DCAC;
+        int accent = 0xD6ECDA;
+        switch (index) {
+            case 0, 2, 3, 6 -> {
+                rect(g, 3, 3, 10, 10, thread);
+                rect(g, 4, 4, 8, 7, 0x634B49);
+                rect(g, 5, 5, 5, 1, accent);
+                rect(g, 5, 7, 6, 1, thread);
+                rect(g, 5, 9, index % 3 + 3, 1, thread);
+                if (index == 2 || index == 6) rect(g, 10, 2, 3, 4, accent);
+                if (index == 3) rect(g, 2, 12, 12, 2, accent);
+            }
+            case 1, 4, 5 -> {
+                oval(g, 5, 2, 6, 6, thread);
+                round(g, 3, 8, 10, 6, 3, 0x493338, thread);
+                if (index != 4) {
+                    oval(g, 0, 5, 4, 5, accent);
+                    oval(g, 12, 5, 4, 5, accent);
+                }
+                if (index == 5) rect(g, 7, 10, 2, 2, 0xAD5C5E);
+            }
+            default -> {
+                round(g, 1, 5, 14, 8, 3, 0x423942, thread);
+                rect(g, 4, 3, 5, 2, thread);
+                oval(g, 5, 6, 7, 7, 0x4F6C6D);
+                oval(g, 7, 7, 3, 4, accent);
+                if (index == 8 || index == 9) rect(g, 12, 3, 3, 2, accent);
+                if (index == 10 || index == 12) {
+                    rect(g, 8, 1, 1, 4, accent);
+                    rect(g, 7, 2, 4, 1, accent);
+                }
+                if (index == 11) rect(g, 1, 13, 14, 1, accent);
+            }
+        }
     }
 
     private static void pocketArt() throws IOException {

@@ -237,7 +237,11 @@ public final class ScreenshotTour {
         return result;
     }
 
-    private boolean showEarned(Minecraft client) { return false; }
+    private boolean showEarned(Minecraft client) {
+        dex(client, null, "").openTab(BookTheme.Tab.AWARDS);
+        ((AchievementScreen) client.gui.screen()).showEarnedForTour();
+        return true;
+    }
 
     private boolean shortcut(Minecraft client, String mode, boolean hover) {
         var book = bookFactory.apply(null);

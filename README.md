@@ -143,9 +143,9 @@ For Compact, switch between Small, Medium, and Large and try Portrait at a high 
 For camera options, change format and style in the Camera Menu and compare group credits across layouts. Hold Alt, click a control, and release Alt while looking at a landmark to check aim restoration. Choose Native and Portrait, take a selfie, then open it with **View last photo** and **Show in book**. Cycle **Hide nametags** beside player labels and a text display, then exit the camera. Confirm that the labels and prior perspective return.
 
 
-For group credit, photograph three visible players and open all three galleries. Remove the shot from one gallery and check the other two still show it. Remove the final link to delete the PNG. Check **Group Photo** under Awards, then capture a valid shot at maximum zoom to unlock **Zoom Lens**.
+For group credit, photograph three visible players and open all three galleries. Remove the shot from one gallery and check the other two still show it. Remove the final link to delete the PNG. Check **Group Photo** under Achievements, then capture a valid shot at maximum zoom to unlock **Zoom Lens**.
 
-To test the collection, star an entry and write a note, then switch to the **Favorites** filter. Check **Stats** for the new favorite and **Awards** for Note Taker. Restart the client to check that the note, favorite, and unlock date persist. Try the shared Gallery and the left-edge filter ribbons.
+To test the collection, star an entry and write a note, then switch to the **Favorites** filter. Check **Stats** for the new favorite and **Achievements** for Note Taker. Restart the client to check that the note, favorite, and unlock date persist. Try the shared Gallery and the left-edge filter ribbons.
 
 ### Automated client smoke test
 

@@ -333,10 +333,6 @@ public final class DexBookScreen extends Screen {
         }
     }
 
-    private void openOverview(boolean showAchievements) {
-        minecraft.setScreenAndShow(new DexOverviewScreen(this, store, achievements, showAchievements));
-    }
-
     void prepareTourShortcut(String choice, boolean hover) {
         tourShortcut = choice;
         tourShortcutHover = hover;
@@ -362,8 +358,8 @@ public final class DexBookScreen extends Screen {
     void openTab(BookTheme.Tab tab) {
         turnOnReturn = tab != BookTheme.Tab.DEX;
         switch (tab) {
-            case STATS -> openOverview(false);
-            case AWARDS -> openOverview(true);
+            case STATS -> minecraft.setScreenAndShow(new DexOverviewScreen(this, store));
+            case AWARDS -> minecraft.setScreenAndShow(new AchievementScreen(this, store, achievements));
             case GALLERY -> minecraft.setScreenAndShow(new GlobalGalleryScreen(this, store, photos));
             case SETTINGS -> minecraft.setScreenAndShow(PlayerDexClient.settings(this, store));
             case DEX -> minecraft.setScreenAndShow(this);

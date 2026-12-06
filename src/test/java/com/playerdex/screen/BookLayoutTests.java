@@ -29,6 +29,13 @@ public final class BookLayoutTests {
                         check(page.contains(element) && !layout.spine().overlaps(element), "Page content has no spine overlap");
                     }
                     // Gallery cells, viewer/detail content, and setting columns use these same page bounds.
+                    var patches = AchievementScreen.grid(AchievementScreen.gridArea(body));
+                    for (int i = 0; i < patches.size(); i++) {
+                        var patch = patches.get(i);
+                        check(body.contains(patch) && !layout.spine().overlaps(patch), "Patch stays on a single page");
+                        for (int k = i + 1; k < patches.size(); k++)
+                            check(!patch.overlaps(patches.get(k)), "Patch cells do not overlap");
+                    }
                     var tiles = GlobalGalleryScreen.grid(body);
                     for (var tile : tiles) check(body.contains(tile) && !layout.spine().overlaps(tile), "Gallery tile inside one page");
                     for (int i = 0; i < tiles.size(); i++) for (int k = i + 1; k < tiles.size(); k++)
@@ -67,6 +74,16 @@ public final class BookLayoutTests {
                 CameraShortcutLayout.Placement.TOP, CameraShortcutLayout.Placement.MINI)), "Auto uses all three placements");
         check(CameraShortcutLayout.fit(BookLayout.fit(854, 600), 854, 600, "auto", 1)
                 .placement() == CameraShortcutLayout.Placement.BOTTOM, "Bottom wins when both edges fit");
+
+        var record = com.playerdex.collection.Achievement.DEFINITIONS.stream().filter(a -> a.id().equals("dex_master"))
+                .findFirst().orElseThrow();
+        var stats = new com.playerdex.collection.DexStats(62, 0, 0, 0, 0, java.util.Map.of(), null, null, 0, 0, 0, 0, 0);
+        var tip = AchievementScreen.tooltip(new com.playerdex.collection.AchievementQuery.Patch(record, null), stats);
+        check(((net.minecraft.network.chat.contents.TranslatableContents) tip.getContents()).getKey().equals(record.descriptionKey()),
+                "A locked slot shows its description instead of a name");
+        var progress = (net.minecraft.network.chat.contents.TranslatableContents) tip.getSiblings().getLast().getContents();
+        check(java.util.Arrays.equals(progress.getArgs(), new Object[]{UiText.number(62), UiText.number(100)}),
+                "Locked tooltip shows localized progress and goal");
 
         var measured = (java.util.function.ToIntFunction<String>) text -> text.codePointCount(0, text.length()) * 6;
         for (int width = 0; width < 150; width++) {

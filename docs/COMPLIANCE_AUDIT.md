@@ -2,7 +2,7 @@
 
 PlayerDex observes loaded, visible entities using the client player list, frustum and line of sight. The camera uses the same rendered avatar states, projected aperture, distance, and visibility checks. Camera input comes from the player's keyboard and mouse. There is no auto-aim, packet sender, simulated input, Hypixel API call, or third-party player lookup. Fabric's world-join callback has an unused sender argument.
 
-PlayerDex does not read ranks or capes. Old identity fields remain opaque in migrated saves and are excluded from rarity, filters, rendering and awards. Name length and built-in pins determine rarity. Rarity and tags appear in the Book only. They trigger no alerts, sounds, or marker changes. The editor's export notification reports a user-initiated file operation.
+PlayerDex does not read ranks or capes. Old identity fields remain opaque in migrated saves and are excluded from rarity, filters, rendering and achievements. Name length and built-in pins determine rarity. Rarity and tags appear in the Book only. They trigger no alerts, sounds, or marker changes. The editor's export notification reports a user-initiated file operation.
 
 ## Button-triggered skin lookup
 

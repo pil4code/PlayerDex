@@ -13,6 +13,7 @@ public final class TrackingTests {
         encounterCooldown();
         TargetSelectionTests.run();
         CollectionTests.run();
+        com.playerdex.collection.AchievementTests.run();
         PhotoStoreTests.run();
         com.playerdex.screen.BookLayoutTests.run();
         System.out.println("PlayerDex unit tests passed (tracking, camera, collection, achievements, and migration).");

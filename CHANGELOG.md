@@ -18,7 +18,7 @@
 
 - Replaced sighting-based rarity with name length, displayed Hypixel rank, recognized cape history, and UUID pins.
 - Added an editable rarity list with live reload, rarity reasons and combinable Book filters.
-- Added equipped cape history and silent cape awards. Removed shiny visuals and kept legacy data.
+- Added equipped cape history and silent cape achievements. Removed shiny visuals and kept legacy data.
 - Added UUID-keyed local skins and optional throttled Mojang skin lookup with progress, cancellation and retry limits.
 
 ## 0.1.0-beta.1

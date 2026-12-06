@@ -6,7 +6,7 @@ TODO — Write a short description in your own words. Facts to cover include a c
 
 ## Features
 
-TODO — Describe the Book, search, name-length rarity, tags, filter bookmarks, a global Gallery, notes, favorites, awards, group photo galleries, three camera styles, and vanilla selfie mode. Mention the local data controls and optional Mod Menu integration.
+TODO — Describe the Book, search, name-length rarity, tags, filter bookmarks, a global Gallery, notes, favorites, achievements, group photo galleries, three camera styles, and vanilla selfie mode. Mention the local data controls and optional Mod Menu integration.
 
 ## Controls
 

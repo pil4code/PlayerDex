@@ -13,6 +13,7 @@ public final class AchievementLog {
     private static final Logger LOGGER = LoggerFactory.getLogger("PlayerDex");
     private final Path path;
     private final Map<String, Long> unlocks = new HashMap<>();
+    private final java.util.Set<String> fresh = new java.util.HashSet<>();
     private boolean dirty;
     private boolean backupNeeded;
 
@@ -30,6 +31,7 @@ public final class AchievementLog {
                 throw new IOException("Invalid PlayerDex achievement data");
             }
             log.unlocks.putAll(saved.unlocks);
+            if (saved.fresh != null) saved.fresh.stream().filter(log.unlocks::containsKey).forEach(log.fresh::add);
         } catch (NoSuchFileException ignored) {
             // Create this file when the first achievement unlocks.
         } catch (IOException | RuntimeException exception) {
@@ -49,9 +51,14 @@ public final class AchievementLog {
         if (unlocks.putIfAbsent(id, time) != null) {
             return false;
         }
+        fresh.add(id);
         dirty = true;
         return true;
     }
+
+    public synchronized boolean isFresh(String id) { return fresh.contains(id); }
+
+    public synchronized void markSeen(String id) { if (fresh.remove(id)) dirty = true; }
 
     public synchronized void save() {
         if (!dirty) {
@@ -65,13 +72,13 @@ public final class AchievementLog {
                 }
                 backupNeeded = false;
             }
-            LocalJson.write(path, new SavedAchievements(unlocks));
+            LocalJson.write(path, new SavedAchievements(unlocks, fresh));
             dirty = false;
         } catch (IOException | RuntimeException exception) {
             LOGGER.warn("Could not save PlayerDex achievements", exception);
         }
     }
 
-    private record SavedAchievements(Map<String, Long> unlocks) {
+    private record SavedAchievements(Map<String, Long> unlocks, java.util.Set<String> fresh) {
     }
 }

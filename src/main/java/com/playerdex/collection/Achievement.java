@@ -3,30 +3,34 @@ package com.playerdex.collection;
 import java.util.List;
 import java.util.function.ToLongFunction;
 
-public record Achievement(String id, String name, String description, long goal, ToLongFunction<DexStats> count) {
+public record Achievement(String id, String nameKey, String descriptionKey, long goal, ToLongFunction<DexStats> count,
+                          Category category, Shape shape, String icon, int order) {
+    public enum Category { COLLECTION, PHOTOGRAPHY }
+    public enum Shape { CIRCLE, SHIELD, HEXAGON, DIAMOND, SQUARE }
+
     public static final List<Achievement> DEFINITIONS = List.of(
-            new Achievement("first_entry", "playerdex.award.first_entry", "playerdex.award.first_entry.description", 1, DexStats::entries),
-            new Achievement("social_butterfly", "playerdex.award.social_butterfly", "playerdex.award.social_butterfly.description", 10, DexStats::entries),
-            new Achievement("dex_master", "playerdex.award.dex_master", "playerdex.award.dex_master.description", 100, DexStats::entries),
-            new Achievement("living_library", "playerdex.award.living_library", "playerdex.award.living_library.description", 500, DexStats::entries),
-            new Achievement("photographer", "playerdex.award.photographer", "playerdex.award.photographer.description", 1, DexStats::photos),
-            new Achievement("paparazzi", "playerdex.award.paparazzi", "playerdex.award.paparazzi.description", 50, DexStats::photos),
-            new Achievement("group_photo", "playerdex.award.group_photo", "playerdex.award.group_photo.description", 1, DexStats::groupPhotos),
-            new Achievement("zoom_lens", "playerdex.award.zoom_lens", "playerdex.award.zoom_lens.description", 1, DexStats::maxZoomPhotos),
-            new Achievement("say_cheese", "playerdex.award.say_cheese", "playerdex.award.say_cheese.description", 1, DexStats::selfies),
-            new Achievement("photobomb", "playerdex.award.photobomb", "playerdex.award.photobomb.description", 1, DexStats::photobombs),
-            new Achievement("regular", "playerdex.award.regular", "playerdex.award.regular.description", 10,
-                    stats -> stats.mostSeen() == null ? 0 : stats.mostSeen().timesSeen()),
-            new Achievement("note_taker", "playerdex.award.note_taker", "playerdex.award.note_taker.description", 1, DexStats::notes),
-            new Achievement("fan_club", "playerdex.award.fan_club", "playerdex.award.fan_club.description", 5, DexStats::favorites)
+            define("first_entry", 1, DexStats::entries, Category.COLLECTION, Shape.CIRCLE, 0),
+            define("social_butterfly", 10, DexStats::entries, Category.COLLECTION, Shape.CIRCLE, 1),
+            define("dex_master", 100, DexStats::entries, Category.COLLECTION, Shape.SHIELD, 2),
+            define("living_library", 500, DexStats::entries, Category.COLLECTION, Shape.SQUARE, 3),
+            define("regular", 10, stats -> stats.mostSeen() == null ? 0 : stats.mostSeen().timesSeen(), Category.COLLECTION, Shape.SHIELD, 4),
+            define("fan_club", 5, DexStats::favorites, Category.COLLECTION, Shape.CIRCLE, 5),
+            define("note_taker", 1, DexStats::notes, Category.COLLECTION, Shape.SQUARE, 6),
+            define("photographer", 1, DexStats::photos, Category.PHOTOGRAPHY, Shape.HEXAGON, 7),
+            define("paparazzi", 50, DexStats::photos, Category.PHOTOGRAPHY, Shape.HEXAGON, 8),
+            define("group_photo", 1, DexStats::groupPhotos, Category.PHOTOGRAPHY, Shape.HEXAGON, 9),
+            define("zoom_lens", 1, DexStats::maxZoomPhotos, Category.PHOTOGRAPHY, Shape.DIAMOND, 10),
+            define("say_cheese", 1, DexStats::selfies, Category.PHOTOGRAPHY, Shape.HEXAGON, 11),
+            define("photobomb", 1, DexStats::photobombs, Category.PHOTOGRAPHY, Shape.DIAMOND, 12)
     );
 
-    public String name() { return com.playerdex.UiText.get(name); }
-    public String description() { return com.playerdex.UiText.get(description); }
-
-    public boolean silent() { return false; }
-
-    public long progress(DexStats stats) {
-        return Math.min(goal, count.applyAsLong(stats));
+    private static Achievement define(String id, long goal, ToLongFunction<DexStats> count, Category category, Shape shape, int order) {
+        String key = "playerdex.award." + id;
+        return new Achievement(id, key, key + ".description", goal, count, category, shape, id, order);
     }
+
+    public String name() { return com.playerdex.UiText.get(nameKey); }
+    public String description() { return com.playerdex.UiText.get(descriptionKey); }
+    public boolean silent() { return false; }
+    public long progress(DexStats stats) { return Math.min(goal, count.applyAsLong(stats)); }
 }

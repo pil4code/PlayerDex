@@ -13,8 +13,8 @@ Use a separate Minecraft 26.2 Fabric profile. Record versions, resolution, GUI s
 | Fullscreen and GUI scales | Test windowed and fullscreen, resize, change GUI scale, and try all camera styles and portrait orientation. Check the frame, controls, cursor, crop, and Data text on a small window. |
 | Exit and focus recovery | Enter from first and third person, toggle selfie, try Alt cursor mode, hide labels, zoom, and leave with Escape, Book, Alt-Tab, disconnect, or Quit. Relaunch and confirm HUD, perspective, labels, mouse capture, and ordinary camera behavior. |
 | Crowded lobby | Check scan and overlay responsiveness, visibility at walls and frame edges, invisible avatars, small subjects, and markers near the edges. Verify the camera credits only eligible subjects and uses the actual viewfinder scene. |
-| Upgrade a previous release | Back up the profile, update, and compare old entries, notes, favorites, gallery links, PNGs, and awards. Start with fewer than 25 entries and then test at and above the threshold. |
-| Data actions and storage | Cancel and confirm each destructive prompt. Delete one participant in a group photo, then delete its final gallery link. Verify Reset dex keeps unlocked awards and separate exports. Lower the cap and confirm that a blocked shot reports the limit while existing files remain. |
+| Upgrade a previous release | Back up the profile, update, and compare old entries, notes, favorites, gallery links, PNGs, and achievements. Start with fewer than 25 entries and then test at and above the threshold. |
+| Data actions and storage | Cancel and confirm each destructive prompt. Delete one participant in a group photo, then delete its final gallery link. Verify Reset dex keeps unlocked achievements and separate exports. Lower the cap and confirm that a blocked shot reports the limit while existing files remain. |
 | Missing or corrupt files | With Minecraft closed, use a disposable profile to corrupt JSON and one PNG. Confirm the JSON is backed up, a broken photo displays an unavailable state, and other valid photos open. |
 | PNG contents | Shoot with markers, flash, overlays, and body chrome enabled. Compare the PNG with the aperture and verify it contains the world scene without those UI elements. |
 
@@ -49,7 +49,7 @@ The isolated client captured the same subject setup before and after adding a cy
 
 ## Phase 7.1 UI checks
 
-- Open Dex, Gallery, Stats, Awards and Settings at GUI scales 1–6 and narrow the window. Check title rows, long translated labels, full-text tooltips, grouped counts, both page margins, and Escape navigation.
+- Open Dex, Gallery, Stats, Achievements and Settings at GUI scales 1–6 and narrow the window. Check title rows, long translated labels, full-text tooltips, grouped counts, both page margins, and Escape navigation.
 - Pull the recent, tag, and name-length ribbons. Click between choices over an entry, then click outside the panel. Neither click should change the underlying entry. Watch the ribbon's anchored tail and the active count.
 - Resize the Gallery to show one, two, or three columns per page. Check captions, date lines, legacy uncropped cards, and consistent cover cropping of known PNG scene bounds. Open each type in the viewer. Test subject jumps and the separate per-player and global delete confirmations.
 - Take a fresh wide and portrait shot after enabling camera guides and markers. Compare each raw PNG to the actual aperture. Check the paper shape, absence of old gray bars, and lower edge. If a band or stray color reappears, preserve the original PNG and a screenshot of the same scene. Repeat with a nearby world label or particles to distinguish world content.

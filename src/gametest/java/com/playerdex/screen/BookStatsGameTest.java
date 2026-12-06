@@ -153,8 +153,8 @@ public final class BookStatsGameTest implements FabricClientGameTest {
         saveScreenshot(context, "phase71-stats" + suffix);
         assertInsidePages(context);
         context.clickScreenButton("playerdex.ui.awards");
-        context.waitForScreen(DexOverviewScreen.class);
-        saveScreenshot(context, "phase71-awards" + suffix);
+        context.waitForScreen(AchievementScreen.class);
+        saveScreenshot(context, "achievements" + suffix);
         assertInsidePages(context);
         context.clickScreenButton("screen.playerdex.settings");
         context.waitForScreen(DexSettingsScreen.class);
