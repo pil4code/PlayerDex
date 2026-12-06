@@ -76,8 +76,8 @@ public final class ScreenshotTour {
             LoggerFactory.getLogger("PlayerDex").warn("Could not start the local screenshot tour", failure);
             return;
         }
-        run = new Run(client.gui.screen(), client.level, client.options.guiScale().get(), current,
-                client.options.getCameraType(), client.mouseHandler.isMouseGrabbed(), folder, steps);
+        run = new Run(client.gui.screen(), client.level, client.options.guiScale().get(), client.options.getCameraType(),
+                client.mouseHandler.isMouseGrabbed(), client.mouseHandler.xpos(), client.mouseHandler.ypos(), folder, steps);
         if (full) for (int scale = 1; scale <= 4; scale++) {
             if (!scales.contains(scale)) run.manifest.add("- Skipped GUI " + scale + " (window too small).");
         }
@@ -128,11 +128,15 @@ public final class ScreenshotTour {
         var shot = current.shots.get(current.index);
         String filename = String.format(Locale.ROOT, "%02d_%s_gui%d.png", current.index + 1, shot.name, shot.scale);
         current.waiting = true;
+        current.pendingName = filename;
+        current.pendingLine = "- " + filename + " — " + shot.check;
         current.age = 1;
         try {
             Screenshot.takeScreenshot(target, image ->
                     LocalFiles.submit(() -> {
-                        try (image) { image.writeToFile(current.folder.resolve(filename)); }
+                        try (image) {
+                            if (!current.finished) image.writeToFile(current.folder.resolve(filename));
+                        }
                         return null;
                     }).whenComplete((unused, error) -> client.execute(() -> {
                         if (run != current) return;
@@ -141,7 +145,8 @@ public final class ScreenshotTour {
                             finish(client, "Stopped after a write error");
                             return;
                         }
-                        current.manifest.add("- " + filename + " — " + shot.check);
+                        current.manifest.add(current.pendingLine);
+                        current.pendingName = current.pendingLine = null;
                         current.waiting = false;
                         current.age = 0;
                         current.index++;
@@ -157,6 +162,7 @@ public final class ScreenshotTour {
     private void finish(Minecraft client, String outcome) {
         var current = run;
         if (current == null) return;
+        current.finished = true;
         camera = null;
         try {
             client.options.guiScale().set(current.option);
@@ -166,11 +172,21 @@ public final class ScreenshotTour {
                 show(client, current.previous);
                 if (current.grabbed && !client.mouseHandler.isMouseGrabbed()) client.mouseHandler.grabMouse();
                 if (!current.grabbed && client.mouseHandler.isMouseGrabbed()) client.mouseHandler.releaseMouse();
+                // Restore the UI pointer after screen changes. The tour never moves it to activate controls.
+                if (!current.grabbed && client.isWindowActive() && (Math.abs(client.mouseHandler.xpos() - current.cursorX) > 1
+                        || Math.abs(client.mouseHandler.ypos() - current.cursorY) > 1)) {
+                    org.lwjgl.glfw.GLFW.glfwSetCursorPos(client.getWindow().handle(), current.cursorX, current.cursorY);
+                }
             }
         } finally {
             run = null;
-            var report = "# PlayerDex screenshot tour\n\n" + outcome + "\n\n" + String.join("\n", current.manifest) + "\n";
-            LocalFiles.submit(() -> Files.writeString(current.folder.resolve("manifest.md"), report))
+            LocalFiles.submit(() -> {
+                if (current.pendingName != null && Files.isRegularFile(current.folder.resolve(current.pendingName))) {
+                    current.manifest.add(current.pendingLine);
+                }
+                var report = "# PlayerDex screenshot tour\n\n" + outcome + "\n\n" + String.join("\n", current.manifest) + "\n";
+                return Files.writeString(current.folder.resolve("manifest.md"), report);
+            })
                     .exceptionally(failure -> {
                         LoggerFactory.getLogger("PlayerDex").warn("Could not save the tour manifest", failure);
                         return null;
@@ -252,10 +268,12 @@ public final class ScreenshotTour {
 
     private Shot cameraShot(int scale, String name, String style, String aspect, boolean hover, CameraMenuScreen.Page tab) {
         return new Shot(scale, name, "Viewfinder framing, controls, alignment and text fit", "camera unavailable", client -> {
+            // Normal camera activation requires the world view. Leave the previous Book page before entering.
+            show(client, null);
             var preview = new PlayerCamera(dex, photos, controls);
             if (!preview.showForTour(client, style, aspect, hover)) return false;
             camera = preview;
-            show(client, tab == null ? null : CameraMenuScreen.tourPage(preview, dex, controls, tab));
+            if (tab != null) show(client, CameraMenuScreen.tourPage(preview, dex, controls, tab));
             return true;
         });
     }
@@ -294,20 +312,25 @@ public final class ScreenshotTour {
         final int option;
         final CameraType perspective;
         final boolean grabbed;
+        final double cursorX, cursorY;
         final Path folder;
         final List<Shot> shots;
         final List<String> manifest = new ArrayList<>();
         Screen screen;
         int index, age;
         boolean waiting;
+        String pendingName, pendingLine;
+        volatile boolean finished;
 
-        Run(Screen previous, ClientLevel level, int option, int scale, CameraType perspective, boolean grabbed,
-            Path folder, List<Shot> shots) {
+        Run(Screen previous, ClientLevel level, int option, CameraType perspective, boolean grabbed, double cursorX,
+            double cursorY, Path folder, List<Shot> shots) {
             this.previous = previous;
             this.level = level;
             this.option = option;
             this.perspective = perspective;
             this.grabbed = grabbed;
+            this.cursorX = cursorX;
+            this.cursorY = cursorY;
             this.folder = folder;
             this.shots = shots;
         }

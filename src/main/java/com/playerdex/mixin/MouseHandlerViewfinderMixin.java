@@ -18,6 +18,8 @@ abstract class MouseHandlerViewfinderMixin {
     @WrapOperation(method = "turnPlayer", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"))
     private void playerdex$scaleMouseTurn(LocalPlayer player, double yaw, double pitch, Operation<Void> original) {
+        var tour = PlayerDexClient.tour();
+        if (tour != null && tour.running()) return;
         var camera = PlayerDexClient.camera();
         double scale = camera == null ? 1 : camera.mouseScale(Minecraft.getInstance());
         original.call(player, yaw * scale, pitch * scale);
@@ -27,7 +29,7 @@ abstract class MouseHandlerViewfinderMixin {
     private void playerdex$shutter(long window, MouseButtonInfo button, int action, CallbackInfo callback) {
         Minecraft client = Minecraft.getInstance();
         var camera = PlayerDexClient.camera();
-        if (camera != null && window == client.getWindow().handle() && camera.mouseButton(client, button, action)) {
+        if (window == client.getWindow().handle() && (playerdex$tourRunning() || camera != null && camera.mouseButton(client, button, action))) {
             callback.cancel();
         }
     }
@@ -36,9 +38,15 @@ abstract class MouseHandlerViewfinderMixin {
     private void playerdex$viewfinderZoom(long window, double horizontal, double vertical, CallbackInfo callback) {
         Minecraft client = Minecraft.getInstance();
         var camera = PlayerDexClient.camera();
-        if (vertical != 0 && camera != null && window == client.getWindow().handle()
-                && (camera.isCursorFree(client) || camera.adjustZoom(client, vertical > 0 ? 1 : -1))) {
+        if (window == client.getWindow().handle() && (playerdex$tourRunning() || vertical != 0 && camera != null
+                && (camera.isCursorFree(client) || camera.adjustZoom(client, vertical > 0 ? 1 : -1)))) {
             callback.cancel();
         }
+    }
+
+    @org.spongepowered.asm.mixin.Unique
+    private static boolean playerdex$tourRunning() {
+        var tour = PlayerDexClient.tour();
+        return tour != null && tour.running();
     }
 }
