@@ -7,6 +7,8 @@ import com.playerdex.camera.PlayerCamera;
 import com.playerdex.data.AchievementLog;
 import com.playerdex.data.DexEntry;
 import com.playerdex.data.ProfileCard;
+import com.playerdex.data.TourData;
+import com.playerdex.data.PhotoAspect;
 import com.playerdex.data.RarityList;
 import com.playerdex.tracking.EncounterTracker;
 import net.minecraft.network.chat.Component;
@@ -29,7 +31,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
-import java.util.function.Function;
 import java.util.function.Predicate;
 
 /** Local, command-driven rendering review for maintainer profiles. */
@@ -40,52 +41,111 @@ public final class ScreenshotTour {
     private static final int MIN_WIDTH = 288;
     private static final int MIN_HEIGHT = 158;
 
-    private final DexStore dex;
-    private final PhotoStore photos;
+    public record Options(boolean full, boolean lossless, TourData.Dataset dataset) {
+        public static Options parse(String arguments) {
+            boolean full = false;
+            boolean lossless = false;
+            var dataset = TourData.Dataset.REAL;
+            var seen = new java.util.HashSet<String>();
+            for (String word : arguments.strip().split("\\s+")) {
+                if (word.isEmpty()) continue;
+                if (!seen.add(word)) throw new IllegalArgumentException(word);
+                switch (word) {
+                    case "full" -> full = true;
+                    case "quick" -> { }
+                    case "png" -> lossless = true;
+                    case "stress" -> dataset = TourData.Dataset.STRESS;
+                    case "empty" -> dataset = TourData.Dataset.EMPTY;
+                    default -> throw new IllegalArgumentException(word);
+                }
+            }
+            if (seen.containsAll(List.of("quick", "full")) || seen.containsAll(List.of("stress", "empty")))
+                throw new IllegalArgumentException(arguments);
+            return new Options(full, lossless, dataset);
+        }
+    }
+
+    private final DexStore source;
+    private final PhotoStore sourcePhotos;
+    private final AchievementLog sourceAwards;
     private final DexControls controls;
-    private final Function<Screen, DexBookScreen> bookFactory;
+    private TourData data;
+    private Object preparing;
     private Run run;
     private PlayerCamera camera;
 
-    public ScreenshotTour(DexStore dex, PhotoStore photos, DexControls controls, Function<Screen, DexBookScreen> bookFactory) {
-        this.dex = dex;
-        this.photos = photos;
+    public ScreenshotTour(DexStore dex, PhotoStore photos, AchievementLog awards, DexControls controls) {
+        source = dex;
+        sourcePhotos = photos;
+        sourceAwards = awards;
         this.controls = controls;
-        this.bookFactory = bookFactory;
     }
 
-    public boolean running() { return run != null; }
+    public boolean running() { return run != null || preparing != null; }
     public PlayerCamera camera() { return camera; }
 
-    public void start(Minecraft client, boolean full) {
-        if (run != null || !dex.editorMode() || client.level == null || client.player == null) return;
+    public void start(Minecraft client, Options options) {
+        if (running() || !source.editorMode() || client.level == null || client.player == null) return;
+        var level = client.level;
+        var request = new Object();
+        preparing = request;
+        LocalFiles.submit(() -> TourData.prepare(options.dataset(), source, sourcePhotos, sourceAwards))
+                .whenComplete((dataset, failure) -> client.execute(() -> {
+                    if (preparing != request) {
+                        dispose(dataset);
+                        return;
+                    }
+                    preparing = null;
+                    if (client.level != level || client.player == null) {
+                        dispose(dataset);
+                        return;
+                    }
+                    if (failure != null) {
+                        refused(client, failure);
+                        return;
+                    }
+                    try {
+                        begin(client, options, dataset);
+                    } catch (IOException | RuntimeException error) {
+                        data = null;
+                        dispose(dataset);
+                        refused(client, error);
+                    }
+                }));
+    }
+
+    private void begin(Minecraft client, Options options, TourData dataset) throws IOException {
+        data = dataset;
         var window = client.getWindow();
-        int current = window.getGuiScale();
-        var scales = new ArrayList<Integer>();
-        if (full) {
-            for (int scale = 1; scale <= 4; scale++) {
-                if (window.getWidth() / scale >= MIN_WIDTH && window.getHeight() / scale >= MIN_HEIGHT) scales.add(scale);
-            }
-        } else {
-            scales.add(current);
-        }
+        int first = options.full() ? 1 : 2;
+        int last = options.full() ? 4 : 3;
         var steps = new ArrayList<Shot>();
-        for (int scale : scales) steps.addAll(shots(scale));
-        String stamp = DIRECTORY.format(LocalDateTime.now());
-        Path folder = client.gameDirectory.toPath().resolve("playerdex").resolve("tour").resolve(stamp);
-        // Reserve a distinct directory before capturing. The tour never replaces an earlier run.
-        try {
-            Files.createDirectories(folder.getParent());
-            Files.createDirectory(folder);
-        } catch (IOException failure) {
-            LoggerFactory.getLogger("PlayerDex").warn("Could not start the local screenshot tour", failure);
-            return;
+        var skipped = new ArrayList<String>();
+        for (int scale = first; scale <= last; scale++) {
+            if (window.getWidth() / scale >= MIN_WIDTH && window.getHeight() / scale >= MIN_HEIGHT) steps.addAll(shots(scale));
+            else skipped.add("- Skipped GUI " + scale + " (window too small).");
         }
+        if (steps.isEmpty()) throw new IOException("The window is too small for the chosen scales");
+        var stamp = DIRECTORY.format(LocalDateTime.now()) + "-" + options.dataset().name().toLowerCase(Locale.ROOT);
+        var parent = client.gameDirectory.toPath().resolve("playerdex/tour");
+        Files.createDirectories(parent);
+        Path folder = Files.createTempDirectory(parent, stamp + "-");
         run = new Run(client.gui.screen(), client.level, client.options.guiScale().get(), client.options.getCameraType(),
-                client.mouseHandler.isMouseGrabbed(), client.mouseHandler.xpos(), client.mouseHandler.ypos(), folder, steps);
-        if (full) for (int scale = 1; scale <= 4; scale++) {
-            if (!scales.contains(scale)) run.manifest.add("- Skipped GUI " + scale + " (window too small).");
-        }
+                client.mouseHandler.isMouseGrabbed(), folder, steps, options);
+        run.manifest.addAll(skipped);
+    }
+
+    private static void refused(Minecraft client, Throwable failure) {
+        LoggerFactory.getLogger("PlayerDex").warn("Could not prepare an independent screenshot tour", failure);
+        client.gui.hud.getChat().addClientSystemMessage(Component.translatable("playerdex.tour.prepare_failed"));
+    }
+
+    private static void dispose(TourData dataset) {
+        if (dataset != null) LocalFiles.submit(() -> { dataset.close(); return null; })
+                .exceptionally(failure -> {
+                    LoggerFactory.getLogger("PlayerDex").warn("Could not remove temporary tour files", failure);
+                    return null;
+                });
     }
 
     public void tick(Minecraft client) {
@@ -110,7 +170,7 @@ public final class ScreenshotTour {
     }
 
     private void beginNext(Minecraft client, Run current) {
-        camera = null;
+        clearPreview(client);
         if (current.index == current.shots.size()) { finish(client, "Complete"); return; }
         var shot = current.shots.get(current.index);
         if (client.getWindow().getGuiScale() != shot.scale || client.options.guiScale().get() != shot.scale) {
@@ -131,7 +191,8 @@ public final class ScreenshotTour {
         if (current == null || current.age < SETTLE_TICKS || current.waiting || client.gui.screen() != current.screen
                 || camera != null && !camera.tourFrameReady()) return;
         var shot = current.shots.get(current.index);
-        String filename = String.format(Locale.ROOT, "%02d_%s_gui%d.png", current.index + 1, shot.name, shot.scale);
+        String filename = String.format(Locale.ROOT, "%03d_%s_gui%d.%s", current.index + 1, shot.name, shot.scale,
+                current.options.lossless() ? "png" : "jpg");
         current.waiting = true;
         current.pendingName = filename;
         current.pendingLine = "- " + filename + " — " + shot.check;
@@ -140,7 +201,7 @@ public final class ScreenshotTour {
             Screenshot.takeScreenshot(target, image ->
                     LocalFiles.submit(() -> {
                         try (image) {
-                            if (!current.finished) image.writeToFile(current.folder.resolve(filename));
+                            if (!current.finished) TourImages.write(image, current.folder.resolve(filename), current.options.lossless());
                         }
                         return null;
                     }).whenComplete((unused, error) -> client.execute(() -> {
@@ -162,13 +223,28 @@ public final class ScreenshotTour {
         }
     }
 
-    public void abort(Minecraft client) { finish(client, "Aborted"); }
+    public void abort(Minecraft client) {
+        preparing = null;
+        finish(client, "Aborted");
+    }
+
+    private void clearPreview(Minecraft client) {
+        if (camera != null) camera.close(client);
+        camera = null;
+        if (run != null) {
+            run.pointer = null;
+            run.toast = null;
+            run.pressed = null;
+        }
+    }
 
     private void finish(Minecraft client, String outcome) {
         var current = run;
         if (current == null) return;
         current.finished = true;
-        camera = null;
+        clearPreview(client);
+        var dataset = data;
+        data = null;
         try {
             client.options.guiScale().set(current.option);
             client.options.setCameraType(current.perspective);
@@ -177,19 +253,15 @@ public final class ScreenshotTour {
                 show(client, current.previous);
                 if (current.grabbed && !client.mouseHandler.isMouseGrabbed()) client.mouseHandler.grabMouse();
                 if (!current.grabbed && client.mouseHandler.isMouseGrabbed()) client.mouseHandler.releaseMouse();
-                // Restore the UI pointer after screen changes. The tour never moves it to activate controls.
-                if (!current.grabbed && client.isWindowActive() && (Math.abs(client.mouseHandler.xpos() - current.cursorX) > 1
-                        || Math.abs(client.mouseHandler.ypos() - current.cursorY) > 1)) {
-                    org.lwjgl.glfw.GLFW.glfwSetCursorPos(client.getWindow().handle(), current.cursorX, current.cursorY);
-                }
             }
         } finally {
             run = null;
+            dispose(dataset);
             LocalFiles.submit(() -> {
                 if (current.pendingName != null && Files.isRegularFile(current.folder.resolve(current.pendingName))) {
                     current.manifest.add(current.pendingLine);
                 }
-                var report = "# PlayerDex screenshot tour\n\n" + outcome + "\n\n" + String.join("\n", current.manifest) + "\n";
+                var report = "# PlayerDex screenshot tour\n\n" + outcome + "\n\n" + current.options.dataset() + "\n\n" + String.join("\n", current.manifest) + "\n";
                 return Files.writeString(current.folder.resolve("manifest.md"), report);
             })
                     .exceptionally(failure -> {
@@ -199,20 +271,36 @@ public final class ScreenshotTour {
         }
     }
 
+    public int pointerX(int fallback) { return run == null || run.pointer == null ? fallback : run.pointer.midX(); }
+    public int pointerY(int fallback) { return run == null || run.pointer == null ? fallback : run.pointer.y() + run.pointer.height() / 2; }
+    public boolean previewPress(net.minecraft.client.gui.components.AbstractWidget widget) { return run != null && run.pressed == widget; }
+
+    public void decorate(Minecraft client, net.minecraft.client.renderer.state.gui.GuiRenderState gui) {
+        if (run == null || run.toast == null) return;
+        var g = new net.minecraft.client.gui.GuiGraphicsExtractor(client, gui, -1, -1);
+        g.pose().pushMatrix().translate(g.guiWidth() - run.toast.width() - 4, 4);
+        run.toast.extractRenderState(g, client.font, 800);
+        g.pose().popMatrix();
+    }
+
     private List<Shot> shots(int scale) {
+        var dex = data.dex;
+        var photos = data.photos;
         var entries = dex.recentEntries();
         var tagged = find(entries, entry -> !entry.photos().isEmpty() && !dex.rarityDetails(entry).tags().isEmpty());
         var plain = find(entries, entry -> entry.photos().isEmpty() && dex.rarityDetails(entry).tags().isEmpty());
         var subject = find(entries, entry -> !entry.photos().isEmpty());
-        var saved = photos.all();
+        var saved = photos.all().stream()
+                .sorted(java.util.Comparator.comparingLong((PhotoStore.SavedPhoto shot) -> shot.metadata().timestamp()).reversed())
+                .toList();
         var result = new ArrayList<Shot>();
-        var empty = DexStore.emptyPreview(dex.folder().resolve(".tour-preview/dex.json"));
+        var empty = DexStore.emptyPreview(dex.folder().resolve("empty-preview/dex.json"));
         var emptyPhotos = new PhotoStore(empty.folder().resolve("photos"), empty);
         var emptyTracker = new EncounterTracker(empty);
         var emptyLog = AchievementLog.load(empty.folder().resolve("achievements.json"));
         var blankBook = new DexBookScreen(empty, emptyTracker, emptyPhotos, emptyLog);
         result.add(shot(scale, "welcome", "Three steps, actual bindings and Got it action",
-                client -> show(client, new WelcomeScreen(null, bookFactory.apply(null), dex, controls, true))));
+                client -> show(client, new WelcomeScreen(null, book(), dex, controls, true))));
         result.add(shot(scale, "dex_empty", "Empty advice centered in detail page; entry controls hidden",
                 client -> show(client, blankBook)));
         result.add(shot(scale, "gallery_empty", "First-photo prompt stays clear of the ribbons",
@@ -230,14 +318,14 @@ public final class ScreenshotTour {
                 client -> dex(client, null, "").openTab(BookTheme.Tab.GALLERY)));
         result.add(new Shot(scale, "gallery_viewer", "Full print, subject links and actions", "no photos", client -> {
             if (saved.isEmpty()) return false;
-            var book = bookFactory.apply(null);
+            var book = book();
             var gallery = new GlobalGalleryScreen(book, dex, photos);
             show(client, new PhotoGalleryScreen(gallery, book, dex, photos, saved, saved.getFirst().key()));
             return true;
         }));
         result.add(new Shot(scale, "player_gallery", "Entry gallery and print actions", "no player has a photo", client -> {
             if (subject == null) return false;
-            show(client, new PhotoGalleryScreen(bookFactory.apply(null), dex, photos, subject));
+            show(client, new PhotoGalleryScreen(book(), dex, photos, subject));
             return true;
         }));
         result.add(shot(scale, "profile_default", "Personal card, distribution bars and spine spacing",
@@ -293,7 +381,112 @@ public final class ScreenshotTour {
             result.add(cameraShot(scale, "camera_menu_" + tab.name().toLowerCase(Locale.ROOT),
                     dex.cameraSettings().viewfinderStyle(), dex.cameraSettings().preferences().get(com.playerdex.data.CameraPreferences.Option.ASPECT), false, tab));
         }
+        for (String ribbon : List.of("favorite", "photo", "note", "rarity", "tags", "length", "recent")) {
+            result.add(shot(scale, "dex_ribbon_" + ribbon, "Ribbon highlight, panel or toggle, and spine clearance",
+                    client -> dex(client, null, "").showTourRibbon(ribbon)));
+        }
+        for (String ribbon : List.of("selfies", "group", "aspect", "zoomed", "recent")) {
+            result.add(shot(scale, "gallery_ribbon_" + ribbon, "Ribbon highlight, available choices and empty results", client -> {
+                dex(client, null, "").openTab(BookTheme.Tab.GALLERY);
+                ((GlobalGalleryScreen) client.gui.screen()).showTourRibbon(ribbon);
+            }));
+        }
+        for (String ribbon : List.of("earned", "locked", "category", "earned_recent")) {
+            result.add(shot(scale, "achievements_ribbon_" + ribbon, "Filter state, patch spacing and choice panel", client -> {
+                dex(client, null, "").openTab(BookTheme.Tab.AWARDS);
+                ((AchievementScreen) client.gui.screen()).showTourRibbon(ribbon);
+            }));
+        }
+        for (boolean earned : List.of(true, false)) {
+            result.add(new Shot(scale, "achievement_tooltip_" + (earned ? "earned" : "locked"),
+                    "Popup stays in the window; earned date or locked requirement is fully readable", "no matching patch", client -> {
+                var book = dex(client, null, "");
+                var screen = new AchievementScreen(book, data.dex, earned ? data.awards : data.lockedAwards());
+                show(client, screen);
+                run.pointer = screen.tourPatch(earned);
+                return run.pointer != null;
+            }));
+        }
+        result.add(shot(scale, "settings_privacy", "Privacy section, lookup controls, and spacing above the footer", client -> {
+            dex(client, null, "").openTab(BookTheme.Tab.SETTINGS);
+            ((DexSettingsScreen) client.gui.screen()).showTourPrivacy();
+        }));
+        result.add(shot(scale, "data_privacy", "Controls, storage usage and complete privacy wording", client ->
+                show(client, new DataScreen(book(), data.dex))));
+        result.add(shot(scale, "confirm_delete_all_photos", "Title, scope and safe Cancel action", client ->
+                DataScreen.confirm(client, book(), data.dex, data.photos, null, false)));
+        result.add(shot(scale, "confirm_reset_dex", "Warning and safe Cancel action are fully visible", client ->
+                DataScreen.confirm(client, book(), data.dex, data.photos, null, true)));
+        result.add(new Shot(scale, "confirm_delete_entry", "Entry warning fits; separate Cancel action", "no entry", client -> {
+            if (entries.isEmpty()) return false;
+            DataScreen.confirm(client, book(), data.dex, data.photos, entries.getFirst().uuid(), true);
+            return true;
+        }));
+        result.add(new Shot(scale, "confirm_delete_photo", "Capture-wide delete warning and Cancel action", "no photos", client -> {
+            if (saved.isEmpty()) return false;
+            var view = viewer(client, saved, saved.getFirst());
+            view.confirmDelete();
+            return true;
+        }));
+        for (var aspect : PhotoAspect.values()) {
+            result.add(new Shot(scale, "viewer_" + aspect.name().toLowerCase(Locale.ROOT),
+                    "Frame geometry, action labels, exact date and readable subject links", "no photo of this aspect", client -> {
+                var photo = saved.stream().filter(item -> item.metadata().aspect() == aspect).findFirst();
+                if (photo.isEmpty()) return false;
+                viewer(client, saved, photo.get());
+                return true;
+            }));
+        }
+        for (boolean pressed : List.of(false, true)) {
+            result.add(new Shot(scale, "button_" + (pressed ? "pressed" : "hover"), "Button contrast and pressed or hover treatment",
+                    "page button unavailable", client -> buttonPreview(client, pressed)));
+        }
+        result.add(shot(scale, "toast_new_entry", "Entry toast text fits without rarity or tag information", client ->
+                toast(client, Component.translatable("playerdex.settings.new_entry"), Component.literal("SampleLens"))));
+        result.add(shot(scale, "toast_achievement", "Achievement toast title and second line", client ->
+                toast(client, Component.translatable("playerdex.achievement.toast"), Component.translatable(
+                        com.playerdex.collection.Achievement.DEFINITIONS.getFirst().nameKey()))));
+        result.add(new Shot(scale, "mod_menu_config", "Standalone configure screen and Book button", "Mod Menu unavailable", client -> {
+            if (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("modmenu")) return false;
+            show(client, new DexSettingsScreen(new net.minecraft.client.gui.screens.TitleScreen(), data.dex, controls, parent -> book()));
+            return true;
+        }));
+        result.add(cameraShot(scale, "camera_grid", "camera_body", "wide", false, null, 1));
+        result.add(cameraShot(scale, "camera_selfie", "camera_body", "wide", false, null, 2));
+        result.add(cameraShot(scale, "camera_shutter_mid", "camera_body", "wide", false, null, 3));
+        result.add(cameraShot(scale, "camera_playback", "camera_body", "wide", false, null, 4));
+        result.add(cameraShot(scale, "camera_develop_mid", "compact", "wide", false, null, 5));
+        for (var style : List.of("camera_body", "compact", "minimal")) {
+            for (var aspect : List.of("classic", "standard")) result.add(cameraShot(scale, style + "_" + aspect, style, aspect, false, null));
+        }
         return result;
+    }
+
+    private PhotoGalleryScreen viewer(Minecraft client, List<PhotoStore.SavedPhoto> shots, PhotoStore.SavedPhoto selected) {
+        var book = book();
+        var gallery = new GlobalGalleryScreen(book, data.dex, data.photos);
+        var view = new PhotoGalleryScreen(gallery, book, data.dex, data.photos, shots, selected.key());
+        show(client, view);
+        return view;
+    }
+
+    private void toast(Minecraft client, Component title, Component caption) {
+        dex(client, null, "");
+        // Extract a standalone toast so the player's live queue and sounds remain untouched.
+        run.toast = new net.minecraft.client.gui.components.toasts.SystemToast(
+                new net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId(), title, caption);
+    }
+
+    private boolean buttonPreview(Minecraft client, boolean pressed) {
+        var screen = dex(client, null, "");
+        for (var item : screen.children()) if (item instanceof net.minecraft.client.gui.components.Button button
+                && button.visible && button.active
+                && button.getMessage().getString().equals(com.playerdex.UiText.get("playerdex.ui.recently_seen"))) {
+            run.pointer = new BookLayout.Rect(button.getX(), button.getY(), button.getWidth(), button.getHeight());
+            if (pressed) run.pressed = button;
+            return true;
+        }
+        return false;
     }
 
     private ProfileScreen profile(Minecraft client) {
@@ -313,27 +506,39 @@ public final class ScreenshotTour {
     }
 
     private boolean shortcut(Minecraft client, String mode, boolean hover) {
-        var book = bookFactory.apply(null);
+        var book = book();
         book.prepareTourShortcut(mode, hover);
         show(client, book);
         return book.tourShortcutMatches(mode);
     }
 
     private Shot cameraShot(int scale, String name, String style, String aspect, boolean hover, CameraMenuScreen.Page tab) {
+        return cameraShot(scale, name, style, aspect, hover, tab, 0);
+    }
+
+    private Shot cameraShot(int scale, String name, String style, String aspect, boolean hover, CameraMenuScreen.Page tab, int variant) {
         return new Shot(scale, name, tab == null ? "Viewfinder framing, controls, alignment and text fit"
-                : "Camera body bezel, LCD header, scaled controls and space for the live viewfinder", "camera unavailable", client -> {
+                : "Camera body bezel, LCD header, scaled controls and space for the live viewfinder",
+                variant >= 4 ? "no readable local photo or camera unavailable" : "camera unavailable", client -> {
             // Normal camera activation requires the world view. Leave the previous Book page before entering.
             show(client, null);
-            var preview = new PlayerCamera(dex, photos, controls);
-            if (!preview.showForTour(client, style, aspect, hover)) return false;
+            var preview = new PlayerCamera(data.dex, data.photos, controls);
+            if (!preview.showForTour(client, style, aspect, hover, variant == 1, variant == 2, variant == 3, variant == 4, variant == 5)) {
+                preview.close(client);
+                return false;
+            }
             camera = preview;
-            if (tab != null) show(client, CameraMenuScreen.tourPage(preview, dex, controls, tab));
+            if (tab != null) show(client, CameraMenuScreen.tourPage(preview, data.dex, controls, tab));
             return true;
         });
     }
 
+    private DexBookScreen book() {
+        return new DexBookScreen(data.dex, data.tracker, data.photos, data.awards);
+    }
+
     private DexBookScreen dex(Minecraft client, UUID entry, String query) {
-        var book = bookFactory.apply(null);
+        var book = book();
         book.prepareTour(entry, query);
         show(client, book);
         return book;
@@ -366,9 +571,12 @@ public final class ScreenshotTour {
         final int option;
         final CameraType perspective;
         final boolean grabbed;
-        final double cursorX, cursorY;
         final Path folder;
         final List<Shot> shots;
+        final Options options;
+        BookLayout.Rect pointer;
+        net.minecraft.client.gui.components.AbstractWidget pressed;
+        net.minecraft.client.gui.components.toasts.SystemToast toast;
         final List<String> manifest = new ArrayList<>();
         Screen screen;
         int index, age;
@@ -376,17 +584,16 @@ public final class ScreenshotTour {
         String pendingName, pendingLine;
         volatile boolean finished;
 
-        Run(Screen previous, ClientLevel level, int option, CameraType perspective, boolean grabbed, double cursorX,
-            double cursorY, Path folder, List<Shot> shots) {
+        Run(Screen previous, ClientLevel level, int option, CameraType perspective, boolean grabbed,
+            Path folder, List<Shot> shots, Options options) {
             this.previous = previous;
             this.level = level;
             this.option = option;
             this.perspective = perspective;
             this.grabbed = grabbed;
-            this.cursorX = cursorX;
-            this.cursorY = cursorY;
             this.folder = folder;
             this.shots = shots;
+            this.options = options;
         }
     }
 }

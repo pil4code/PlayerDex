@@ -75,6 +75,7 @@ public final class CameraLoadTest implements FabricClientGameTest {
                 test.runOnClient(client -> PlayerDexClient.camera().request(client));
                 test.waitFor(client -> dex.lifetimePhotos() > previousPhotos + 1, 240);
                 test.runOnClient(client -> {
+                    verifyEscapeLayers(client);
                     System.out.printf(java.util.Locale.ROOT,"PlayerDex overlay: %.3f ms over %d frames%n",total/1000000.0/frames,frames);
                     for(int i=0;i<100;i++){
                         PlayerDexClient.camera().exit();
@@ -89,6 +90,26 @@ public final class CameraLoadTest implements FabricClientGameTest {
             } finally { test.runOnClient(client -> dex.updateCameraSettings(old)); }
         }
     }
+    private static void verifyEscapeLayers(Minecraft client) {
+        try {
+            var camera = PlayerDexClient.camera();
+            var action = com.playerdex.camera.CameraAction.class;
+            var perform = camera.getClass().getDeclaredMethod("perform", Minecraft.class, action);
+            var playback = camera.getClass().getDeclaredField("playback");
+            var confirm = camera.getClass().getDeclaredField("confirmDelete");
+            perform.setAccessible(true);
+            playback.setAccessible(true);
+            confirm.setAccessible(true);
+            perform.invoke(camera, client, com.playerdex.camera.CameraAction.PLAYBACK);
+            perform.invoke(camera, client, com.playerdex.camera.CameraAction.DELETE);
+            if (!confirm.getBoolean(camera) || playback.get(camera) == null) throw new AssertionError("Playback did not arm Delete");
+            camera.escape();
+            if (confirm.getBoolean(camera) || playback.get(camera) == null) throw new AssertionError("Escape should dismiss only Delete");
+            camera.escape();
+            if (playback.get(camera) != null || !camera.active(client)) throw new AssertionError("Escape should dismiss only playback next");
+        } catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
+    }
+
     private static void verifyFreshCapture(ClientGameTestContext test, DexStore dex) {
         var photos = new com.playerdex.data.PhotoStore(dex.folder().resolve("photos"), dex);
         var capture = photos.latest();

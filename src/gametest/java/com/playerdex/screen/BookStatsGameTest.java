@@ -44,6 +44,23 @@ public final class BookStatsGameTest implements FabricClientGameTest {
                 checkSpread(context, scale);
             }
             context.runOnClient(client -> setScale(client, 1));
+            var disposable = context.computeOnClient(client -> DexStore.load(client.gameDirectory.toPath()
+                    .resolve("data-confirmation-fixture/dex.json")));
+            var uuid = UUID.fromString("a1b04a4a-3b1e-4d13-b4c5-1f61436455b0");
+            disposable.put(new DexEntry(uuid, "CancelFixture", 1, 1, 1, "unknown", List.of()));
+            context.setScreen(() -> new DataScreen(title, disposable));
+            context.waitForScreen(DataScreen.class);
+            context.clickScreenButton("playerdex.data.reset");
+            context.waitForScreen(SafeConfirmation.class);
+            context.runOnClient(client -> {
+                var screen = client.gui.screen();
+                if (!(screen.getFocused() instanceof Button button)
+                        || !button.getMessage().equals(Component.translatable("gui.cancel")))
+                    throw new AssertionError("The destructive dialog did not focus Cancel");
+                screen.keyPressed(new KeyEvent(GLFW.GLFW_KEY_ESCAPE, 0, 0));
+                if (disposable.get(uuid) == null) throw new AssertionError("Cancel changed the collection");
+            });
+            context.waitForScreen(DataScreen.class);
             context.setScreen(this::editorBook);
             context.waitForScreen(DexBookScreen.class);
             context.clickScreenButton("playerdex.rarity.set");

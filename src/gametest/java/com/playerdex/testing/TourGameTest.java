@@ -25,6 +25,8 @@ public final class TourGameTest implements FabricClientGameTest {
     @Override public void runTest(ClientGameTestContext test) {
         if (!Boolean.getBoolean("playerdex.test.tour")) return;
         boolean timingOnly = Boolean.getBoolean("playerdex.test.tour.real");
+        String options = System.getProperty("playerdex.test.tour.options", timingOnly ? "quick" : "full");
+        var spec = com.playerdex.screen.ScreenshotTour.Options.parse(options);
         test.waitForScreen(TitleScreen.class);
         var tour = PlayerDexClient.tour();
         if (tour == null) throw new AssertionError("The isolated tour profile has not enabled its maintainer tools.");
@@ -35,33 +37,37 @@ public final class TourGameTest implements FabricClientGameTest {
                     && ClientCommands.getActiveDispatcher() != null);
             var dex = test.computeOnClient(TourGameTest::dex);
             var path = test.computeOnClient(client -> client.gameDirectory.toPath().resolve("playerdex/tour"));
-            if (!timingOnly) addFixtures(dex);
+            if (!timingOnly && spec.dataset() == com.playerdex.data.TourData.Dataset.REAL) addFixtures(dex);
             test.waitTicks(5);
             var saved = test.computeOnClient(client -> new Snapshot(client.options.guiScale().get(),
                     client.options.getCameraType(), client.gui.screen(), client.mouseHandler.isMouseGrabbed(), dex.cameraSettings()));
             long started = System.nanoTime();
             test.runOnClient(client -> {
                 try {
-                    int result = ClientCommands.getActiveDispatcher().execute(timingOnly ? "playerdex_tour quick" : "playerdex_tour full",
+                    int result = ClientCommands.getActiveDispatcher().execute("playerdex_tour " + options,
                             (FabricClientCommandSource) client.getConnection().getSuggestionsProvider());
                     if (result != 1) throw new AssertionError("Local tour command was rejected");
                 } catch (com.mojang.brigadier.exceptions.CommandSyntaxException failure) { throw new AssertionError(failure); }
             });
             test.waitFor(client -> tour.running());
-            test.waitFor(client -> !tour.running() && manifest(path) != null, 3500);
+            test.waitFor(client -> !tour.running() && manifest(path) != null, 12000);
             var report = Files.readString(manifest(path));
-            System.out.printf(java.util.Locale.ROOT, "PlayerDex %s tour: %.2f s%n",
-                    timingOnly ? "real-collection quick" : "synthetic full", (System.nanoTime() - started) / 1_000_000_000.0);
-            System.out.println("PlayerDex inspected tour manifest: " + report.lines().filter(line -> line.contains(".png")).count() + " screenshots");
+            System.out.printf(java.util.Locale.ROOT, "PlayerDex %s %s tour: %.2f s%n", spec.dataset(),
+                    spec.full() ? "full" : "quick", (System.nanoTime() - started) / 1_000_000_000.0);
+            System.out.println("PlayerDex inspected tour manifest: " + report.lines().filter(line -> line.contains(".png") || line.contains(".jpg")).count() + " screenshots");
             if (!report.contains("\nComplete\n")) throw new AssertionError("Tour did not complete: " + report);
-            for (int gui = 1; !timingOnly && gui <= 4; gui++) {
-                for (String shot : List.of("dex_default", "dex_entry_with_tags_and_photo", "gallery_viewer",
-                        "achievements_filtered", "settings_bottom", "camera_mini", "full_body_tooltip",
-                        "minimal_portrait", "camera_menu_more", "welcome", "dex_empty", "gallery_empty",
-                        "dex_no_matches", "profile_default", "profile_photo_picker", "profile_customized",
-                        "editor_players", "editor_looked_up", "editor_tags")) {
-                    if (!report.contains("_" + shot + "_gui" + gui + ".png"))
-                        throw new AssertionError("Missing " + shot + " at GUI scale " + gui + ": " + report);
+            for (int gui = spec.full() ? 1 : 2; gui <= (spec.full() ? 4 : 3); gui++) {
+                var required = new java.util.ArrayList<>(List.of("dex_default", "settings_bottom",
+                        "camera_mini", "minimal_portrait", "camera_menu_more", "welcome", "dex_empty",
+                        "gallery_empty", "dex_no_matches", "profile_default", "profile_photo_picker", "profile_customized",
+                        "editor_players", "editor_looked_up", "editor_tags", "data_privacy", "confirm_reset_dex",
+                        "achievement_tooltip_locked", "camera_shutter_mid", "toast_achievement"));
+                if (spec.dataset() == com.playerdex.data.TourData.Dataset.STRESS)
+                    required.addAll(List.of("gallery_viewer", "viewer_portrait", "achievement_tooltip_earned", "confirm_delete_photo"));
+                String extension = spec.lossless() ? ".png" : ".jpg";
+                for (String shot : required) {
+                    if (!report.contains("_" + shot + "_gui" + gui + extension))
+                        throw new AssertionError("Missing " + shot + " at GUI scale " + gui);
                 }
             }
             test.runOnClient(client -> {

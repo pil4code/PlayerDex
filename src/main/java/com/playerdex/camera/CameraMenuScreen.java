@@ -250,13 +250,13 @@ public final class CameraMenuScreen extends Screen {
         @Override protected void extractContents(GuiGraphicsExtractor g, int x, int y, float delta) {
             g.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), isHoveredOrFocused() ? 0xFF355058 : 0xFF27383F);
             if (!active) g.outline(getX(), getY(), getWidth(), getHeight(), 0xFF6DC6B1);
-            int icon = styleIcon >= 0 && getWidth() >= 24 ? 14 : 0;
+            String label = (shortName == null ? getMessage() : shortName).getString();
+            int icon = styleIcon >= 0 && getWidth() >= Math.round(font.width(label) * textScale) + 18 ? 14 : 0;
             if (icon > 0) {
                 int xx = getX() + 3, yy = getY() + 4;
                 if (styleIcon == 0) g.blit(PlayerDexArt.CAMERA_BACK, xx, yy - 1, xx + 11, yy + 7, 0, 1, 0, 1);
                 else g.outline(xx, yy, 10, 6, styleIcon == 1 ? INK : 0x89D3F4E9);
             }
-            String label = (shortName == null ? getMessage() : shortName).getString();
             String shortLabel = cut(label, getWidth() - 4 - icon);
             int textWidth = Math.round(textScale * font.width(shortLabel));
             scaledText(g, shortLabel, getX() + icon + (getWidth() - icon - textWidth) / 2,

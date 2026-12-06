@@ -32,7 +32,7 @@ class GenerateArt {
             rect(g,63,50,12,11,0xA4E5CB);
             rect(g,40,83,30,4,0xAFE4CC);
         });
-        int[] colors = {0x626559,0x397649,0x357BA4,0x805099,0xA9621B,0x777777};
+        int[] colors = {0x626559,0x397649,0x357BA4,0x805099,0xA9621B};
         for (int i=0; i<colors.length; i++) {
             final int tier = i;
             save("gem_"+i,12,12,g -> {
@@ -43,7 +43,6 @@ class GenerateArt {
                     case 2 -> g.fillPolygon(new int[]{6,11,6,1},new int[]{0,6,11,6},4);
                     case 3 -> g.fillPolygon(new int[]{4,8,11,8,4,1},new int[]{1,1,6,11,11,6},6);
                     case 4 -> g.fillPolygon(new int[]{0,3,6,9,11,10,1},new int[]{2,6,0,6,2,10,10},7);
-                    default -> g.drawOval(2,2,8,8);
                 }
             });
         }
@@ -107,50 +106,6 @@ class GenerateArt {
         panel("camera_body", 0x171A20, 0x454C56, 0x303640, 0x101318);
         panel("camera_lcd", 0x121F23, 0x4C5C5C, 0x252F31, 0x101619);
         panel("camera_control", 0x182229, 0x52696D, 0x303F45, 0x142028);
-        panel("camera_slot", 0x0A0E11, 0x131C22, 0x222931, 0x111416);
-        save("camera_corner", 8, 8, g -> {
-            for (int y = 0; y < 8; y++) {
-                for (int x = 0; x < 8; x++) {
-                    double distance = Math.hypot(7.5 - x, 7.5 - y);
-                    if (distance > 8) {
-                        rect(g, x, y, 1, 1, distance > 9.4 ? 0x13171A : 0x262E32);
-                    }
-                }
-            }
-        });
-        save("camera_bump", 46, 16, g -> {
-            rect(g, 3, 2, 40, 14, 0x101519);
-            rect(g, 6, 0, 34, 13, 0x4D535D);
-            rect(g, 8, 2, 30, 11, 0x303741);
-            rect(g, 12, 4, 22, 6, 0xCAD4C6);
-            for (int x = 14; x < 34; x += 3) {
-                rect(g, x, 4, 1, 6, 0xA0ADA5);
-            }
-        });
-        save("camera_shutter", 34, 14, g -> {
-            rect(g, 1, 6, 32, 7, 0x13181D);
-            rect(g, 4, 2, 26, 8, 0x843C36);
-            rect(g, 6, 1, 22, 4, 0xDE805F);
-            rect(g, 7, 2, 20, 1, 0xFEB488);
-        });
-        save("camera_dial", 42, 42, g -> {
-            oval(g, 0, 0, 42, 42, 0x0F1419);
-            oval(g, 2, 2, 38, 38, 0x525C65);
-            for (int i = 0; i < 24; i++) {
-                double theta = i * Math.PI / 12;
-                rect(g, 20 + (int) Math.round(17 * Math.cos(theta)),
-                        20 + (int) Math.round(17 * Math.sin(theta)), 2, 2, 0x232C33);
-            }
-            oval(g, 7, 7, 28, 28, 0x303941);
-            oval(g, 10, 10, 22, 22, 0x242B35);
-            rect(g, 20, 6, 2, 6, 0x75C5A8);
-        });
-        save("camera_glare", 48, 48, g -> {
-            g.setColor(new Color(0x13E8FFFF, true));
-            g.fillPolygon(new int[]{0, 32, 0}, new int[]{0, 0, 29}, 3);
-            g.setColor(new Color(0x09FFFFFF, true));
-            g.fillPolygon(new int[]{34, 42, 0, 0}, new int[]{0, 0, 40, 33}, 4);
-        });
         panel("cover", 0x38231D, 0x955A40, 0x714733, 0x452820);
         panel("pages", 0xBA8D60, 0xFBEDCF, 0xF3DEB6, 0xD6B184);
         panel("widget", 0xAD8055, 0xFFEECD, 0xF0D4A7, 0xDAB688);
@@ -202,14 +157,6 @@ class GenerateArt {
             g.setColor(new Color(0x55FFF3C9, true));
             g.fillRect(4, 1, 14, 1);
         });
-        save("strap", 16, 31, g -> {
-            rect(g, 2, 0, 12, 31, 0x513226);
-            rect(g, 4, 0, 8, 31, 0x9A6142);
-            for (int y = 2; y < 30; y += 4) {
-                rect(g, 4, y, 1, 2, 0xECC397);
-                rect(g, 11, y, 1, 2, 0xECC397);
-            }
-        });
         save("sparkle", 11, 11, g -> {
             g.setColor(new Color(0xA66018));
             g.fillPolygon(new int[]{5, 6, 10, 6, 5, 4, 0, 4}, new int[]{0, 4, 5, 6, 10, 6, 5, 4}, 8);
@@ -220,12 +167,6 @@ class GenerateArt {
             rect(g, 2, 3, 8, 7, 0xF8E7C1);
             rect(g, 2, 7, 8, 3, 0x728D77);
             oval(g, 6, 4, 2, 2, 0xB6793C);
-        });
-        save("settings", 12, 12, g -> {
-            for (int y = 2; y <= 8; y += 3) {
-                rect(g, 1, y + 1, 10, 1, 0x9C704F);
-                rect(g, y == 5 ? 7 : 3, y, 2, 3, 0x623F30);
-            }
         });
         save("clock", 12, 12, g -> {
             oval(g, 1, 1, 10, 10, 0x8B553A);

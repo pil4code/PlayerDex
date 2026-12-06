@@ -25,7 +25,6 @@ final class BookTheme {
     static final Identifier CLOCK = PlayerDexArt.texture("clock");
     static final Identifier EYE = PlayerDexArt.texture("sightings");
     static final Identifier TAPE = PlayerDexArt.texture("tape");
-    static final Identifier STRAP = PlayerDexArt.texture("strap");
     static final Identifier PAGE_TURN = PlayerDexArt.texture("page_turn");
     private static final Identifier COVER = PlayerDexArt.texture("cover");
     private static final Identifier SHADOW = PlayerDexArt.texture("shadow");
@@ -37,7 +36,6 @@ final class BookTheme {
     private static final Identifier BUTTON = PlayerDexArt.texture("widget");
     private static final Identifier PRESSED = PlayerDexArt.texture("widget_pressed");
     private static final Identifier NOTE = PlayerDexArt.texture("note");
-    private static final Identifier SETTINGS = PlayerDexArt.texture("settings");
     private static final Identifier[] GEMS = {
             PlayerDexArt.texture("gem_0"), PlayerDexArt.texture("gem_1"), PlayerDexArt.texture("gem_2"),
             PlayerDexArt.texture("gem_3"), PlayerDexArt.texture("gem_4")
@@ -169,7 +167,9 @@ final class BookTheme {
 
         @Override
         protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-            boolean pressed = System.nanoTime() - pressedAt < 105_000_000;
+            var tour = com.playerdex.PlayerDexClient.tour();
+            boolean pressed = System.nanoTime() - pressedAt < 105_000_000
+                    || tour != null && tour.previewPress(this);
             boolean hover = isHoveredOrFocused() && active;
             Identifier art = tab ? (!active ? TAB_OPEN : hover || pressed ? PRESSED : TAB)
                     : pressed ? PRESSED : hover ? HOVER : BUTTON;

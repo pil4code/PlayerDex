@@ -103,10 +103,10 @@ final class ProfilePhotoScreen extends Screen {
             photo = shot;
             active = visible = shot != null;
             if (shot == null) return;
-            var label = Component.translatable(selfie(shot) ? "playerdex.profile.selfie_photo" : "playerdex.profile.group_photo",
-                    GlobalGalleryScreen.photoDate(shot.metadata().timestamp(), false));
+            var label = Component.translatable(selfie(shot) ? "playerdex.profile.selfie_label" : "playerdex.profile.group_label");
             setMessage(label);
-            setTooltip(Tooltip.create(label));
+            setTooltip(Tooltip.create(Component.translatable("playerdex.profile.photo_label_time",
+                    label, TimeText.exact(shot.metadata().timestamp()))));
         }
         @Override public void onPress(InputWithModifiers input) { if (photo != null) select(photo); }
         @Override protected void extractContents(GuiGraphicsExtractor g, int x, int y, float delta) {

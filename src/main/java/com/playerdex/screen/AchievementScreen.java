@@ -82,7 +82,20 @@ final class AchievementScreen extends Screen {
                 .map(key -> new BookRibbons.Choice(key, Component.translatable("playerdex.achievements." + key))).toList();
     }
 
-    void showEarnedForTour() { ribbons.showForTour("earned"); }
+    void showEarnedForTour() { showTourRibbon("earned"); }
+    void showTourRibbon(String key) { ribbons.showForTour(key); }
+
+    Rect tourPatch(boolean earned) {
+        for (int i = 0; i < patches.size(); i++) {
+            if ((patches.get(i).earnedAt() != null) != earned) continue;
+            int page = i / perSpread();
+            int index = i % perSpread();
+            spread = page;
+            apply();
+            return index < left.size() ? left.get(index) : right.get(index - left.size());
+        }
+        return null;
+    }
 
     static Rect gridArea(Rect body) { return new Rect(body.x(), body.y() + 19, body.width(), body.height() - 35); }
 
@@ -104,6 +117,8 @@ final class AchievementScreen extends Screen {
     }
 
     @Override public void extractRenderState(GuiGraphicsExtractor g, int x, int y, float delta) {
+        var tour = PlayerDexClient.tour();
+        if (tour != null) { x = tour.pointerX(x); y = tour.pointerY(y); }
         BookTheme.book(g, layout);
         TextFit.draw(g, font, title, layout.left().line(layout.left().y(), 12), false, BookTheme.INK, x, y);
         TextFit.draw(g, font, Component.translatable("playerdex.achievements.earned_count",
@@ -143,7 +158,11 @@ final class AchievementScreen extends Screen {
             if (!ribbons.modal() && area.contains(mouseX, mouseY)) {
                 var tour = PlayerDexClient.tour();
                 if (!locked && (tour == null || !tour.running())) log.markSeen(achievement.id());
-                if (!locked || SHOW_LOCKED_DETAILS) g.setTooltipForNextFrame(tooltip(item, stats), mouseX, mouseY);
+                if (!locked || SHOW_LOCKED_DETAILS) {
+                    // Vanilla's single-component tooltip does not wrap embedded line breaks.
+                    var lines = font.split(tooltip(item, stats), Math.max(55, Math.min(136, width / 3)));
+                    g.setTooltipForNextFrame(font, lines, mouseX, mouseY);
+                }
             }
         }
     }

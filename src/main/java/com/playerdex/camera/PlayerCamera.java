@@ -54,6 +54,7 @@ public final class PlayerCamera {
     private final PhotoStore photos;
     private final DexControls controls;
     private final CameraControlsOverlay controlOverlay = new CameraControlsOverlay();
+    private final CameraControlLayout.Cache controlGeometry = new CameraControlLayout.Cache();
     private final PhotoTextures playbackTextures;
     private final CameraZoom zoom = new CameraZoom();
     private final CameraFeedback feedback = new CameraFeedback();
@@ -73,13 +74,17 @@ public final class PlayerCamera {
     private ClientLevel modeLevel;
     private CameraSettings tourSettings;
     private boolean tourHover;
+    private boolean tourShutter;
+    private boolean tourDevelop;
 
     private CameraSettings settings() { return tourSettings == null ? dex.cameraSettings() : tourSettings; }
 
-    public boolean showForTour(Minecraft client, String style, String aspect, boolean hover) {
+    public boolean showForTour(Minecraft client, String style, String aspect, boolean hover,
+                               boolean grid, boolean selfPortrait, boolean shutter, boolean review, boolean develop) {
         var current = dex.cameraSettings();
-        tourSettings = current.withPreferences(current.preferences().with(Option.STYLE, style).with(Option.ASPECT, aspect),
-                current.playerDexZoom(), current.scaleSensitivity());
+        var preferences = current.preferences().with(Option.STYLE, style).with(Option.ASPECT, aspect);
+        if (grid) preferences = preferences.with(Option.GRID, "on");
+        tourSettings = current.withPreferences(preferences, current.playerDexZoom(), current.scaleSensitivity());
         tourHover = hover;
         if (!canUseCamera(client)) return false;
         entered = System.nanoTime();
@@ -87,7 +92,11 @@ public final class PlayerCamera {
         aspectStart = aspectTarget = tourSettings.apertureAspect();
         aspectAt = entered;
         modeLevel = client.level;
-        return true;
+        selfie = selfPortrait;
+        tourShutter = shutter;
+        if (review) playback = photos.latest();
+        tourDevelop = develop && feedback.prepareTourPrint(client, photos, tourSettings);
+        return (!review || playback != null) && (!develop || tourDevelop);
     }
 
     public boolean tourFrameReady() { return lastFrame != null; }
@@ -172,6 +181,10 @@ public final class PlayerCamera {
     }
 
     public boolean escape() {
+        if (confirmDelete) {
+            confirmDelete = false;
+            return true;
+        }
         if (playback != null) {
             closePlayback();
             return true;
@@ -657,6 +670,9 @@ public final class PlayerCamera {
         }
         var graphics = new GuiGraphicsExtractor(client, renderer.gameRenderState().guiRenderState, 0, 0);
         long now = System.nanoTime();
+        // Pin a render-only animation frame for the maintainer review without firing the shutter.
+        if (tourShutter) shutterAt = now - ViewfinderOverlay.IRIS / 4;
+        if (tourDevelop) feedback.pinTourPrint(now);
         boolean effects = tourSettings == null && dex.collectionSettings().uiEffects();
         if (frame != null) {
             long duration = frame.compact != null ? 200_000_000 : ViewfinderOverlay.TRANSITION;
@@ -664,7 +680,7 @@ public final class PlayerCamera {
             var layout = controlLayout(graphics, frame, freeCursor || tourHover);
             feedback.drawFreeze(graphics, frame.frame, now);
             overlay.draw(graphics, client.font, frame.frame, frame.compact, layout, frame.settings, frame.subjects, frame.zoom,
-                    dex.lifetimePhotos(), transition, true, effects, effects ? now - shutterAt : -1, now);
+                    dex.lifetimePhotos(), transition, true, effects || tourShutter, effects || tourShutter ? now - shutterAt : -1, now);
             graphics.nextStratum();
             int slide = ViewfinderOverlay.slide(frame.compact, graphics.guiHeight(), transition);
             boolean interactive = client.gui.screen() == null;
@@ -732,7 +748,7 @@ public final class PlayerCamera {
 
     private CameraControlLayout controlLayout(GuiGraphicsExtractor graphics, Preview frame, boolean free) {
         var settings = frame.settings;
-        return CameraControlLayout.fit(frame.frame, frame.compact, graphics.guiWidth(), graphics.guiHeight(),
+        return controlGeometry.get(frame.frame, frame.compact, graphics.guiWidth(), graphics.guiHeight(),
                 frame.compact == null && settings.hasCameraBody(), settings.preferences().uiScale(), free);
     }
 

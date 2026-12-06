@@ -146,6 +146,8 @@ final class GlobalGalleryScreen extends Screen {
         next.active = page + 1 < pages;
     }
 
+    void showTourRibbon(String key) { ribbons.showForTour(key); }
+
     @Override public void tick() { if (revision != dex.collectionRevision()) apply(); }
 
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
@@ -227,14 +229,6 @@ final class GlobalGalleryScreen extends Screen {
                 g.pose().popMatrix();
             }
         }
-    }
-
-    static String photoDate(long timestamp, boolean includeTime) {
-        var style = java.time.format.FormatStyle.SHORT;
-        var formatter = includeTime ? java.time.format.DateTimeFormatter.ofLocalizedDateTime(style)
-                : java.time.format.DateTimeFormatter.ofLocalizedDate(style);
-        return formatter.withLocale(com.playerdex.UiText.locale()).withZone(ZoneId.systemDefault())
-                .format(java.time.Instant.ofEpochMilli(timestamp));
     }
 
     private String subjectName(UUID id) {

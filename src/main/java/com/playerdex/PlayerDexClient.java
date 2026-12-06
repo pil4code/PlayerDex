@@ -43,7 +43,7 @@ public final class PlayerDexClient implements ClientModInitializer {
     private AchievementLog achievementLog;
     private boolean openFromCommand;
     private com.playerdex.screen.ScreenshotTour tour;
-    private Boolean requestedTour;
+    private com.playerdex.screen.ScreenshotTour.Options requestedTour;
     private long lastSave = System.nanoTime();
     private long idleSince;
 
@@ -68,12 +68,13 @@ public final class PlayerDexClient implements ClientModInitializer {
         camera = new PlayerCamera(store, photos, controls);
         instance = this;
         if (store.editorMode()) {
-            tour = new com.playerdex.screen.ScreenshotTour(store, photos, controls, this::book);
+            tour = new com.playerdex.screen.ScreenshotTour(store, photos, achievementLog, controls);
             ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
                     dispatcher.register(ClientCommands.literal("playerdex_tour")
-                            .executes(context -> requestTour(context.getSource().getClient(), false))
-                            .then(ClientCommands.literal("quick").executes(context -> requestTour(context.getSource().getClient(), false)))
-                            .then(ClientCommands.literal("full").executes(context -> requestTour(context.getSource().getClient(), true)))));
+                            .executes(context -> requestTour(context.getSource().getClient(), ""))
+                            .then(ClientCommands.argument("options", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+                                    .executes(context -> requestTour(context.getSource().getClient(),
+                                            com.mojang.brigadier.arguments.StringArgumentType.getString(context, "options"))))));
         }
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             camera.close(client);
@@ -99,9 +100,9 @@ public final class PlayerDexClient implements ClientModInitializer {
 
         ClientTickEvents.START_CLIENT_TICK.register(client -> {
             if (requestedTour != null && !(client.gui.screen() instanceof ChatScreen)) {
-                boolean full = requestedTour;
+                var options = requestedTour;
                 requestedTour = null;
-                tour.start(client, full);
+                tour.start(client, options);
             }
             if (tour != null && tour.running()) return;
             while (controls.pause().consumeClick()) {
@@ -182,11 +183,16 @@ public final class PlayerDexClient implements ClientModInitializer {
         return instance.skinFetch;
     }
 
-    private int requestTour(Minecraft client, boolean full) {
+    private int requestTour(Minecraft client, String arguments) {
         if (client.level == null || client.player == null) return 0;
         if (requestedTour != null || tour.running()) return 0;
-        requestedTour = full;
-        return 1;
+        try {
+            requestedTour = com.playerdex.screen.ScreenshotTour.Options.parse(arguments);
+            return 1;
+        } catch (IllegalArgumentException invalid) {
+            client.gui.hud.getChat().addClientSystemMessage(Component.translatable("playerdex.tour.usage"));
+            return 0;
+        }
     }
 
     public static com.playerdex.screen.ScreenshotTour tour() {

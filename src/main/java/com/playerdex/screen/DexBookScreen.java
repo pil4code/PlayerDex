@@ -286,6 +286,7 @@ public final class DexBookScreen extends Screen {
             refreshStatLines(entry);
         }
         note.setVisible(entry != null);
+        note.setTooltip(entry == null || entry.note().isBlank() ? null : Tooltip.create(Component.literal(entry.note())));
         updatingNote = true;
         try {
             note.setValue(entry == null ? "" : entry.note());
@@ -307,6 +308,7 @@ public final class DexBookScreen extends Screen {
         DexEntry entry = selected == null ? null : store.get(selected);
         if (!updatingNote && entry != null && !entry.note().equals(value)) {
             store.put(entry.withNote(value));
+            note.setTooltip(value.isBlank() ? null : Tooltip.create(Component.literal(value)));
         }
     }
 
@@ -342,6 +344,8 @@ public final class DexBookScreen extends Screen {
         revealEntry = entry;
         query = search;
     }
+
+    void showTourRibbon(String key) { ribbons.showForTour(key); }
 
     void showTourRibbons() {
         filter.toggle("favorite", com.playerdex.collection.FilterSet.TOGGLE);
@@ -404,6 +408,8 @@ public final class DexBookScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        var tour = PlayerDexClient.tour();
+        if (tour != null) { mouseX = tour.pointerX(mouseX); mouseY = tour.pointerY(mouseY); }
         var list = layout.left();
         BookTheme.book(graphics, layout);
         TextFit.draw(graphics, font, fullStorage ? Component.translatable("playerdex.storage.book_full") : title,

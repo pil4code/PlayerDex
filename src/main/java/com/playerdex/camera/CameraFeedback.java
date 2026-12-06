@@ -113,6 +113,28 @@ final class CameraFeedback {
         }
     }
 
+    boolean prepareTourPrint(Minecraft client, PhotoStore photos, CameraSettings settings) {
+        var shot = photos.latest();
+        if (shot == null) return false;
+        try {
+            var image = com.playerdex.data.PhotoPng.read(photos.path(shot.owner(), shot.filename()), 480);
+            long now = System.nanoTime();
+            var muted = settings.withCapture(false, false, true, settings.maxSubjects(), settings.maxZoom());
+            saved(client, new PhotoFrame.Composed(image, new Rectangle(image.getWidth(), image.getHeight())),
+                    "", muted, true, now - ViewfinderOverlay.IRIS, now);
+            image.flush();
+            flash = false;
+            message = null;
+            return hasTexture;
+        } catch (IOException failure) {
+            return false;
+        }
+    }
+
+    void pinTourPrint(long now) {
+        savedAt = now - FREEZE - 350_000_000;
+    }
+
     void tick(Minecraft client, long now) {
         if (level != null && (level != client.level || now - savedAt >= LIFETIME)) {
             clear(client);

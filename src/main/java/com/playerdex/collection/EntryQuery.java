@@ -2,7 +2,6 @@ package com.playerdex.collection;
 
 import com.playerdex.data.DexEntry;
 import com.playerdex.data.DexStore;
-import com.playerdex.data.RarityList;
 
 import java.util.Collection;
 import java.util.Comparator;
@@ -30,7 +29,7 @@ public final class EntryQuery {
                 ? Comparator.<DexEntry, Rarity>comparing(entry -> rarity.apply(entry).tier()).reversed()
                     .thenComparingInt(IdentityRarity::length).thenComparingLong(DexEntry::timesSeen)
                 : sort.order;
-        return entries.stream().filter(entry -> entry.username().toLowerCase(Locale.ROOT).contains(needle))
+        return entries.stream().filter(entry -> needle.isEmpty() || entry.username().toLowerCase(Locale.ROOT).contains(needle))
                 .filter(entry -> (!filter.active("favorite") || entry.favorite())
                         && (!filter.active("photo") || !entry.photos().isEmpty())
                         && (!filter.active("note") || !entry.note().isBlank())

@@ -29,6 +29,8 @@ abstract class GameRendererCameraMixin {
         }
         try {
             original.call(delta, renderLevel);
+            var tour = PlayerDexClient.tour();
+            if (tour != null) tour.decorate(client, ((GameRenderer) (Object) this).gameRenderState().guiRenderState);
             if (cameraFrame) {
                 // Drop vanilla GUI commands, including popups that F1 can leave
                 // visible. Keep the hidden flag for vanilla's hand render.

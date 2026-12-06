@@ -63,7 +63,7 @@ public final class DexSettingsScreen extends Screen {
         int keyRows = Math.min(bindings.size(), room);
         int first = Math.min(scroll, bindings.size() - keyRows);
         int resetWidth = Math.min(19, area.width() / 5);
-        int valueWidth = Math.min(54, area.width() / 3);
+        int valueWidth = Math.min(64, (area.width() * 2) / 5);
         for (int i = 0; i < keyRows; i++) {
             var key = bindings.get(first + i);
             int y = area.y() + i * ROW_HEIGHT;
@@ -186,6 +186,7 @@ public final class DexSettingsScreen extends Screen {
     }
 
     void showTourBottom() { scroll(maxScroll); }
+    void showTourPrivacy() { scroll(5); }
 
     private void scroll(int amount) {
         int next = Math.clamp(scroll + amount, 0, maxScroll);

@@ -31,6 +31,7 @@ public final class PhotoStoreTests {
             com.playerdex.editor.EditorLookupTests.run(root.resolve("editor"));
             profile(root.resolve("profile"));
             portraits(root.resolve("portraits"));
+            tourIsolation(root.resolve("tour"));
             com.playerdex.skin.SkinFetchTests.run(root.resolve("skin"));
         } finally {
             try (var paths = Files.walk(root)) {
@@ -38,6 +39,37 @@ public final class PhotoStoreTests {
                     Files.delete(path);
                 }
             }
+        }
+    }
+
+    private static void tourIsolation(Path root) throws IOException {
+        var source = DexStore.load(root.resolve("dex.json"));
+        var sourceLog = AchievementLog.load(root.resolve("achievements.json"));
+        var photos = new PhotoStore(root.resolve("photos"), source);
+        photos.add(List.of(new PhotoStore.Subject(PLAYER, "TourFixture")), 1234L, 1, false,
+                1, new BufferedImage(32, 24, BufferedImage.TYPE_INT_RGB));
+        var original = Files.readAllBytes(root.resolve("dex.json"));
+        var emptyOptions = com.playerdex.screen.ScreenshotTour.Options.parse("png empty full");
+        expect(emptyOptions.full() && emptyOptions.lossless() && emptyOptions.dataset() == TourData.Dataset.EMPTY,
+                "Tour flags compose in any order");
+        try {
+            com.playerdex.screen.ScreenshotTour.Options.parse("stress empty");
+            throw new AssertionError("Conflicting tour fixtures were accepted");
+        } catch (IllegalArgumentException expected) { }
+        Path temporary;
+        try (var preview = TourData.prepare(TourData.Dataset.REAL, source, photos, sourceLog)) {
+            temporary = preview.dex.folder();
+            expect(!temporary.equals(source.folder()) && preview.dex.entries().size() == 1,
+                    "Real tour opens a temporary copy of the current catalog");
+            var shot = preview.photos.all().getFirst();
+            expect(preview.photos.deleteCapture(shot), "Tour photo can be removed inside its independent store");
+            expect(photos.all().size() == 1 && java.util.Arrays.equals(original, Files.readAllBytes(root.resolve("dex.json"))),
+                    "Tour changes cannot affect the original collection");
+        }
+        expect(Files.notExists(temporary), "The tour deletes its own temporary data");
+        try (var preview = TourData.prepare(TourData.Dataset.EMPTY, source, photos, sourceLog)) {
+            expect(preview.dex.entries().isEmpty() && preview.photos.all().isEmpty() &&
+                    preview.dex.rarityList().rules().tags().isEmpty(), "Empty tour has no entries, photos, or tag definitions");
         }
     }
 
@@ -86,6 +118,17 @@ public final class PhotoStoreTests {
         LocalJson.write(atomic,"first");
         LocalJson.write(atomic,"second");
         expect(LocalJson.read(atomic,String.class).equals("second"),"Atomic replacement is readable");
+        try {
+            LocalJson.replace(atomic, temporary -> {
+                Files.writeString(temporary, "{ partial");
+                throw new java.nio.file.FileSystemException(temporary.toString(), null, "Simulated full disk");
+            });
+            throw new AssertionError("A partial write was treated as success");
+        } catch (java.nio.file.FileSystemException expected) { }
+        expect(LocalJson.read(atomic, String.class).equals("second"), "An interrupted write preserves the previous file");
+        try (var paths = Files.list(dir)) {
+            expect(paths.noneMatch(candidate -> candidate.getFileName().toString().endsWith(".tmp")), "A failed write leaves no temporary file");
+        }
         expect(com.playerdex.tracking.EncounterTracker.permits("hypixel",false,"MC.HYPIXEL.NET.:25565")
                 && !com.playerdex.tracking.EncounterTracker.permits("hypixel",false,"hypixel.net.example.org")
                 && !com.playerdex.tracking.EncounterTracker.permits("hypixel",false,null)

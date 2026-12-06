@@ -153,7 +153,7 @@ final class ProfileScreen extends Screen {
                 tile(r.column(0, 2, 3), "playerdex.profile.sightings", UiText.number(info.sightings()), null);
                 long days = info.startedAt() < 0 ? 0 : Math.max(0, Duration.ofMillis(System.currentTimeMillis() - info.startedAt()).toDays());
                 var since = info.startedAt() < 0 ? UiText.get("playerdex.profile.no_data") : UiText.get("playerdex.time.days", UiText.number(days));
-                var exact = info.startedAt() < 0 ? null : Component.literal(GlobalGalleryScreen.photoDate(info.startedAt(), true));
+                var exact = info.startedAt() < 0 ? null : TimeText.exact(info.startedAt());
                 tile(r.column(1, 2, 3), "playerdex.profile.since", since, exact);
             });
             rows.add(r -> paint(Component.translatable("playerdex.profile.distribution"), r, BookTheme.INK, null));
@@ -163,16 +163,20 @@ final class ProfileScreen extends Screen {
                 rows.add(r -> bars.add(new Bar(r, tier, fraction, Component.translatable("playerdex.profile.distribution_entry",
                         UiText.number(count), java.text.NumberFormat.getPercentInstance(UiText.locale()).format(fraction)), null)));
             }
-            rows.add(r -> {
-                paint(Component.translatable("playerdex.profile.most_seen"), r.column(0, 2, 3), BookTheme.INK, null);
-                paint(Component.translatable("playerdex.profile.newest"), r.column(1, 2, 3), BookTheme.INK, null);
-            });
-            for (int i = 0; i < 5; i++) {
-                int index = i;
+            if (info.entries() == 0) {
+                rows.add(r -> paint(Component.translatable("playerdex.profile.empty_players"), r, BookTheme.MUTED, null));
+            } else {
                 rows.add(r -> {
-                    rowPlayer(stats.mostSeen(), index, r.column(0, 2, 3));
-                    rowPlayer(stats.newest(), index, r.column(1, 2, 3));
+                    paint(Component.translatable("playerdex.profile.most_seen"), r.column(0, 2, 3), BookTheme.INK, null);
+                    paint(Component.translatable("playerdex.profile.newest"), r.column(1, 2, 3), BookTheme.INK, null);
                 });
+                for (int i = 0; i < 5; i++) {
+                    int index = i;
+                    rows.add(r -> {
+                        rowPlayer(stats.mostSeen(), index, r.column(0, 2, 3));
+                        rowPlayer(stats.newest(), index, r.column(1, 2, 3));
+                    });
+                }
             }
             rows.add(r -> paint(Component.translatable("playerdex.profile.closest"), r, BookTheme.INK, null));
             for (var item : stats.closest()) {
@@ -269,7 +273,7 @@ final class ProfileScreen extends Screen {
             g.fill(fill.x(), fill.y(), fill.right(), fill.bottom(), 0xFFDCC3A2);
             int length = (int) Math.round(fill.width() * Math.clamp(bar.fraction(), 0, 1));
             if (length > 0) g.fill(fill.x(), fill.y(), fill.x() + length, fill.bottom(),
-                    bar.tier() == null ? 0xFFBBCC9D : (bar.tier().color() & 0x5FFFFFFF) | 0xA0000000);
+                    bar.tier() == null ? 0xFFBBCC9D : (bar.tier().color() & 0x00FFFFFF) | 0x70000000);
             if (bar.tier() != null) BookTheme.sprite(g, BookTheme.gem(bar.tier()), area.x(), area.y() + 2, 10, 10);
             TextFit.draw(g, font, bar.caption(), fill.inset(2), false, BookTheme.INK, x, y);
         }

@@ -16,15 +16,24 @@ Changes write atomically to `config/playerdex/rarity_list.json`. The previous fi
 
 ## Local screenshot tour
 
-In a world with `editorMode` enabled, run `/playerdex_tour` (or `/playerdex_tour quick`) at the current GUI scale.
-Use `/playerdex_tour full` for GUI scales 1–4 that fit the window, or press Escape to abort.
-Find the numbered Minecraft screenshots and `manifest.md` under
-`<game directory>/playerdex/tour/<yyyy-MM-dd_HH-mm-ss>/`. The tour uses your existing
-entries and photos for collection states. It also opens empty Dex and Gallery spreads, the welcome
-spread, the Profile and photo picker, a temporary customized card, the Editor player list, a
-fake looked-up profile, the tag manager, and each restyled Camera Menu tab. The fake lookup
-uses a local record. The manifest records each file's review points and any skipped views.
+In a world with the maintainer tools enabled, run `/playerdex_tour` or
+`/playerdex_tour quick` at GUI scales 2 and 3. Add `full` for scales 1–4. A
+scale is skipped when the window is too small. The tour saves quality-92 JPEGs
+by default. Add `png` for lossless output.
 
-The isolated developer test runs the same client command with `-PplayerdexClientTest -PplayerdexTourTest`.
-Enable the maintainer tools in that disposable profile before launching. The development test sets
-a larger window so all four scales fit, exercises the real screenshot path, and checks state restoration.
+The default dataset is a temporary snapshot of the current collection. Add
+`empty` for a fresh collection or `stress` for 5,000 synthetic entries and
+600 photos. Examples include `/playerdex_tour full` and
+`/playerdex_tour quick stress png`. The previews write only to an isolated
+temporary directory. Press Escape to abort and restore the original screen,
+GUI scale, perspective, and mouse-grab state.
+
+Find the screenshots and `manifest.md` under
+`<game directory>/playerdex/tour/<date>-<dataset>-<id>/`. The manifest records
+the intended review point and any skipped states. Real-dataset screenshots can
+contain names and photographs from your local collection.
+
+The isolated developer test runs the same client command with
+`-PplayerdexClientTest -PplayerdexTourTest`. Enable maintainer tools in that
+disposable profile before launching. The larger test window fits all four
+scales and the test checks client state after the run.

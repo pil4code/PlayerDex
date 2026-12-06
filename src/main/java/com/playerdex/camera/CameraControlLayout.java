@@ -121,4 +121,27 @@ record CameraControlLayout(CameraBounds screen, CameraBounds body, CameraBounds 
     private static CameraBounds art(HandheldCameraLayout camera, int x, int y, int r, int b) {
         return new CameraBounds(camera.x(x), camera.y(y), camera.x(r) - camera.x(x), camera.y(b) - camera.y(y));
     }
+    static final class Cache {
+        private ViewfinderFrame frame;
+        private CompactCameraLayout compact;
+        private int width, height, scale;
+        private boolean body, free;
+        private CameraControlLayout layout;
+
+        CameraControlLayout get(ViewfinderFrame nextFrame, CompactCameraLayout nextCompact, int w, int h,
+                                boolean drawBody, int requestedScale, boolean cursorFree) {
+            if (layout == null || w != width || h != height || requestedScale != scale || drawBody != body
+                    || cursorFree != free || !nextFrame.equals(frame) || !java.util.Objects.equals(nextCompact, compact)) {
+                layout = fit(nextFrame, nextCompact, w, h, drawBody, requestedScale, cursorFree);
+                frame = nextFrame;
+                compact = nextCompact;
+                width = w;
+                height = h;
+                scale = requestedScale;
+                body = drawBody;
+                free = cursorFree;
+            }
+            return layout;
+        }
+    }
 }

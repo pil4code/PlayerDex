@@ -117,9 +117,11 @@ final class EditorScreen extends Screen {
         for (int i = scroll; i < Math.min(scroll + capacity, form.size()); i++)
             form.get(i).accept(row(area, area.y() + (i - scroll) * STEP));
         var footer = row(area, area.bottom() - 15);
-        button("playerdex.editor.undo", footer.column(0, 3, 3), () -> work(list::undo));
+        button("playerdex.editor.undo", footer.column(0, 3, 3), () -> work(list::undo))
+                .setTooltip(Tooltip.create(Component.translatable("playerdex.editor.undo_tip")));
         button("playerdex.rarity.reload", footer.column(1, 3, 3), () -> work(() -> { list.reload(); return null; }));
-        button("playerdex.rarity.export", footer.column(2, 3, 3), () -> work(list::export));
+        button("playerdex.rarity.export", footer.column(2, 3, 3), () -> work(list::export))
+                .setTooltip(Tooltip.create(Component.translatable("playerdex.editor.export_tip")));
     }
 
     private void playerForm(List<Consumer<Rect>> form) {

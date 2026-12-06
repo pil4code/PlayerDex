@@ -10,7 +10,9 @@ public record CameraPreferences(Map<Option, String> choices, Integer minimumSubj
         var kept = new EnumMap<Option, String>(Option.class);
         if (choices != null) {
             choices.forEach((option, value) -> {
-                if (option != null && value != null && option.values.contains(value)) {
+                // Keep the old enum names readable by Gson while omitting obsolete tips from saved choices.
+                if (option != null && option != Option.TIPS && option != Option.TIP_SEEN
+                        && value != null && option.values.contains(value)) {
                     kept.put(option, value);
                 }
             });
@@ -130,10 +132,10 @@ public record CameraPreferences(Map<Option, String> choices, Integer minimumSubj
         SCOPE("playerdex.ui.tracking_scope", "hypixel", "all", "off"),
         PAUSED("playerdex.ui.pause_tracking", "off", "on"),
         HOOKS("playerdex.ui.camera_rendering_hooks", "on", "off"),
-        TIPS("playerdex.ui.show_tips", "on", "off"),
         STORAGE_CAP("playerdex.ui.photo_storage_limit_mib", "1024", "2048", "unlimited", "256"),
-        TIP_SEEN("playerdex.ui.tip_seen", "off", "on"),
-        WELCOME_SEEN("playerdex.welcome.title", "off", "on");
+        WELCOME_SEEN("playerdex.welcome.title", "off", "on"),
+        TIPS("", "on", "off"),
+        TIP_SEEN("", "off", "on");
 
         private final String title;
         private final List<String> values;

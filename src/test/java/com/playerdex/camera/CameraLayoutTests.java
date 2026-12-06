@@ -13,11 +13,12 @@ final class CameraLayoutTests {
         int iconPixels = Math.round(18 * CameraUi.compactIconScale(normal.buttons().getFirst().width() - 2, 2));
         if (iconPixels < 18 || iconPixels % 9 != 0) throw new AssertionError("Compact icons use whole physical-pixel steps");
         reflow();
+        cachedControls();
         expect(CompactCameraLayout.fit(0, 0, 0, 1.5, 1, CompactSize.MEDIUM) == null,
                 "Ignore the aperture while the framebuffer is minimized");
         for (int[] pixels : List.of(new int[]{3440, 1440}, new int[]{1921, 1081}, new int[]{854, 480},
                 new int[]{768, 1024}, new int[]{379, 209}, new int[]{196, 120}, new int[]{80, 64})) {
-            for (int gui = 1; gui <= 5; gui++) {
+            for (int gui = 1; gui <= 6; gui++) {
                 int width = pixels[0] / gui;
                 int height = pixels[1] / gui;
                 for (var aspect : PhotoAspect.values()) {
@@ -54,6 +55,31 @@ final class CameraLayoutTests {
         expect(CompactCameraLayout.fit(1920, 1080, 2, 1.5, 1, CompactSize.LARGE).frame().height() == 351,
                 "Large aperture targets 65 percent");
     }
+
+    private static void cachedControls() {
+        var frame = ViewfinderFrame.fit(1440, 900, 2, 16.0 / 9, true, 0);
+        var cache = new CameraControlLayout.Cache();
+        var first = cache.get(frame, null, 720, 450, true, 0, false);
+        expect(cache.get(frame, null, 720, 450, true, 0, false) == first, "Steady frames reuse control geometry");
+        expect(cache.get(frame, null, 720, 450, true, 0, true) == cache.get(frame, null, 720, 450, true, 0, true),
+                "Stable free-cursor frames also reuse geometry");
+        expect(cache.get(frame, null, 640, 450, true, 0, false).screen().width() == 640,
+                "Changing the viewport invalidates control geometry");
+        if (!Boolean.getBoolean("playerdex.measureLayout")) return;
+        for (int i = 0; i < 3000; i++) {
+            benchValue = CameraControlLayout.fit(frame, null, 720, 450, true, 0, true);
+            benchValue = cache.get(frame, null, 720, 450, true, 0, true);
+        }
+        long start = System.nanoTime();
+        for (int i = 0; i < 20_000; i++) benchValue = CameraControlLayout.fit(frame, null, 720, 450, true, 0, true);
+        double cold = (System.nanoTime() - start) / 20_000_000.0;
+        start = System.nanoTime();
+        for (int i = 0; i < 20_000; i++) benchValue = cache.get(frame, null, 720, 450, true, 0, true);
+        System.out.printf(java.util.Locale.ROOT, "Camera layout fit %.4f us, cached %.4f us%n", cold,
+                (System.nanoTime() - start) / 20_000_000.0);
+    }
+
+    private static volatile Object benchValue;
 
     private static void checkCompact(CompactCameraLayout compact, int width, int height, PhotoAspect aspect, CompactSize size) {
         var frame = compact.frame();

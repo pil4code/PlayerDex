@@ -49,6 +49,12 @@ public final class BookLayoutTests {
                         for (int k = i + 1; k < patches.size(); k++)
                             check(!patch.overlaps(patches.get(k)), "Patch cells do not overlap");
                     }
+                    int actions = DataScreen.controlSlots(body);
+                    if (actions > 0) check(body.y() + (actions - 1) * 17 + 15 <= body.bottom() - 16,
+                            "Data controls fit above their footer");
+                    int privacy = DataScreen.privacySlots(body);
+                    if (privacy > 0) check(body.y() + 15 + (privacy - 1) * 10 + 9 <= body.bottom() - 15,
+                            "Data privacy lines fit above scroll controls");
                     var tiles = GlobalGalleryScreen.grid(body);
                     for (var tile : tiles) check(body.contains(tile) && !layout.spine().overlaps(tile), "Gallery tile inside one page");
                     for (int i = 0; i < tiles.size(); i++) for (int k = i + 1; k < tiles.size(); k++)
@@ -146,7 +152,7 @@ public final class BookLayoutTests {
         try {
             Files.writeString(path, """
                     {"formatVersion":6,"entries":{},"camera":{"preferences":{"choices":{"ASPECT":"portrait",
-                    "QUALITY":"ultra","DIMMING":"35","MARKERS":"dot","COMPACT_SIZE":"large","DISPLAY_QUALITY":"performance"}}}}
+                    "QUALITY":"ultra","DIMMING":"35","MARKERS":"dot","COMPACT_SIZE":"large","DISPLAY_QUALITY":"performance","TIP_SEEN":"on","TIPS":"off"}}}}
                     """);
             var prefs = DexStore.load(path).cameraSettings().preferences();
             check(prefs.get(com.playerdex.data.CameraPreferences.Option.SHORTCUT).equals("auto"),

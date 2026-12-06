@@ -17,6 +17,9 @@ final class CameraControlsOverlay {
     private static final int LIGHT = 0xFFDBF4EB;
     private static final int ACCENT = 0xFF86DFC3;
     private final List<Hit> hits = new ArrayList<>();
+    private final List<Hit> controlsForLayout = new ArrayList<>();
+    private final List<Hit> playbackControls = new ArrayList<>();
+    private CameraControlLayout lastLayout;
     private Tooltip tooltip;
 
     void draw(Minecraft client, GuiGraphicsExtractor g, CameraControlLayout layout, DexControls controls, CameraSettings settings,
@@ -29,11 +32,15 @@ final class CameraControlsOverlay {
         int mouseY = (int) client.mouseHandler.getScaledYPos(window);
         int mid = g.guiWidth() / 2;
         boolean compact = settings.viewfinderStyle().equals("compact");
-        var drawn = new ArrayList<Hit>();
-        layout.controls().forEach((action, area) -> drawn.add(new Hit(action, area, false)));
+        if (layout != lastLayout) {
+            lastLayout = layout;
+            controlsForLayout.clear();
+            layout.controls().forEach((action, area) -> controlsForLayout.add(new Hit(action, area, false)));
+        }
 
+        var drawn = playback == null ? controlsForLayout : playbackControls;
         if (playback != null) {
-            drawn.clear();
+            playbackControls.clear();
             if (g.guiWidth() < 52 || g.guiHeight() < 78) return;
             int cardHeight = Math.max(20, Math.min(176, Math.min(g.guiHeight() - 72, (g.guiWidth() - 20) * 5 / 4)));
             int cardWidth = cardHeight * 4 / 5;

@@ -63,7 +63,52 @@ public final class Phase9PerformanceTest implements FabricClientGameTest {
             });
             test.waitFor(client -> ProfileStats.available(dex, photos, awards) != null);
             test.runOnClient(client -> sample("Profile stats cached", () -> ProfileStats.available(dex, photos, awards)));
+            if (Boolean.getBoolean("playerdex.test.stressStats")) stress(test, dex, photos, awards);
         } finally { test.runOnClient(client -> client.setScreenAndShow(new TitleScreen())); }
+    }
+
+    private static void stress(ClientGameTestContext test, DexStore source, PhotoStore photos, AchievementLog awards) {
+        try (var data = com.playerdex.data.TourData.prepare(com.playerdex.data.TourData.Dataset.STRESS, source, photos, awards)) {
+            if (data.dex.entries().size() != 5000 || data.photos.all().size() != 600)
+                throw new AssertionError("Stress dataset did not contain 5,000 entries and 600 distinct photos");
+            test.runOnClient(client -> {
+                var previous = client.gui.screen();
+                var book = new DexBookScreen(data.dex, data.tracker, data.photos, data.awards, previous);
+                var gallery = new GlobalGalleryScreen(book, data.dex, data.photos);
+                sample("Gallery open with 600 photos", () -> client.setScreenAndShow(gallery));
+                var profile = new ProfileScreen(book, data.dex, data.tracker, data.photos, data.awards);
+                var achievements = new AchievementScreen(book, data.dex, data.awards);
+                var privacy = new DataScreen(book, data.dex);
+                var viewer = book.photoGallery(data.photos.latest().owner(), data.photos.latest().filename());
+                var screens = java.util.List.of(book, gallery, profile, achievements, privacy, viewer);
+                for (int i = 0; i < 200; i++) client.setScreenAndShow(screens.get(i % screens.size()));
+                client.setScreenAndShow(previous);
+            });
+            test.waitFor(client -> textureCount(client) == 0);
+            System.out.println("PlayerDex released all gallery and skin textures after 200 screen opens");
+            var shot = data.photos.latest();
+            test.runOnClient(client -> {
+                var book = new DexBookScreen(data.dex, data.tracker, data.photos, data.awards, client.gui.screen());
+                client.setScreenAndShow(book.photoGallery(shot.owner(), shot.filename()));
+            });
+            test.waitFor(client -> textureCount(client) > 0);
+            java.nio.file.Files.delete(data.photos.path(shot.owner(), shot.filename()));
+            test.waitFor(client -> client.gui.screen() instanceof PhotoGalleryScreen && textureCount(client) == 0);
+            test.runOnClient(client -> client.setScreenAndShow(new TitleScreen()));
+            System.out.println("PlayerDex released the open viewer texture when its PNG disappeared");
+        } catch (java.io.IOException failure) {
+            throw new AssertionError(failure);
+        }
+    }
+
+    private static long textureCount(net.minecraft.client.Minecraft client) {
+        try {
+            var field = client.getTextureManager().getClass().getDeclaredField("byPath");
+            field.setAccessible(true);
+            return ((java.util.Map<?, ?>) field.get(client.getTextureManager())).keySet().stream()
+                    .filter(key -> key.toString().startsWith("playerdex:photo/")
+                            || key.toString().startsWith("playerdex:skin/")).count();
+        } catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
     }
 
     private static AbstractButton button(DexBookScreen book, String key) {
