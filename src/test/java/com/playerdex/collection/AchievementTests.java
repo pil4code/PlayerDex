@@ -49,6 +49,8 @@ public final class AchievementTests {
             var strings = JsonParser.parseReader(new java.io.InputStreamReader(lang, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
             check(strings.entrySet().stream().noneMatch(entry -> entry.getValue().getAsString()
                     .matches("(?is).*\\bawards\\b.*")), "No user-facing award labels remain");
+            check(strings.entrySet().stream().noneMatch(entry -> entry.getValue().getAsString()
+                    .toLowerCase(java.util.Locale.ROOT).contains("editor mode")), "Maintainer flag has no user-facing label");
         }
     }
 

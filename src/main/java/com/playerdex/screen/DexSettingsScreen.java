@@ -163,11 +163,11 @@ public final class DexSettingsScreen extends Screen {
     }
 
     private void syncSkinControls() {
-        cancelSkin.visible = cancelSkin.active = com.playerdex.PlayerDexClient.skinFetch().progress().running();
+        cancelSkin.visible = cancelSkin.active = cancelSkin.getHeight() > 0 && com.playerdex.PlayerDexClient.skinFetch().progress().running();
     }
 
     static BookLayout.Rect skinStatusArea(BookLayout.Rect body) {
-        return body.line(Math.max(body.y(), body.bottom() - 31), 14);
+        return body.height() < 31 ? body.line(body.bottom(), 0) : body.line(body.bottom() - 31, 14);
     }
 
     @Override public void tick() { if (cancelSkin != null) syncSkinControls(); }
@@ -252,8 +252,7 @@ public final class DexSettingsScreen extends Screen {
         var left = layout.left();
         var right = layout.right();
         TextFit.draw(g, font, Component.translatable("playerdex.ui.controls"), left.line(left.y(), 12), false, BookTheme.INK, x, y);
-        TextFit.draw(g, font, dex.editorMode() ? Component.translatable("playerdex.rarity.editor") : title,
-                right.line(right.y(), 12), false, BookTheme.INK, x, y);
+        TextFit.draw(g, font, title, right.line(right.y(), 12), false, BookTheme.INK, x, y);
         var status = skinStatusArea(layout.body(true));
         int available = cancelSkin.visible ? Math.max(0, cancelSkin.getX() - status.x() - 3) : status.width();
         TextFit.draw(g, font, SkinStatus.label(com.playerdex.PlayerDexClient.skinFetch().progress()),
