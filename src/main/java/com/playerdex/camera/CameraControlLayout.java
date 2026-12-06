@@ -5,7 +5,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-record CameraControlLayout(CameraBounds screen, CameraBounds body, Map<CameraAction, CameraBounds> controls,
+record CameraControlLayout(CameraBounds screen, CameraBounds body, CameraBounds aperture, Map<CameraAction, CameraBounds> controls,
                            CameraBounds zoom, CameraBounds count, CameraBounds film, CameraBounds credit,
                            boolean iconReadout) {
     static final List<CameraAction> MAIN = List.of(CameraAction.ASPECT, CameraAction.GRID, CameraAction.FLASH,
@@ -15,6 +15,7 @@ record CameraControlLayout(CameraBounds screen, CameraBounds body, Map<CameraAct
                                    boolean full, int uiScale, boolean free) {
         var screen = new CameraBounds(0, 0, width, height);
         var buttons = new EnumMap<CameraAction, CameraBounds>(CameraAction.class);
+        var aperture = new CameraBounds(frame.left(), frame.top(), frame.width(), frame.height());
         if (compact != null) {
             for (int i = 0; i < MAIN.size(); i++) {
                 buttons.put(MAIN.get(i), compact.buttons().get(i));
@@ -26,14 +27,14 @@ record CameraControlLayout(CameraBounds screen, CameraBounds body, Map<CameraAct
             var zoom = readout == null ? null : new CameraBounds(readout.x(), readout.y(), readout.width() / 2, readout.height());
             var count = readout == null ? null : new CameraBounds(zoom.right(), readout.y(),
                     readout.width() - zoom.width(), readout.height());
-            return new CameraControlLayout(screen, compact.body(), buttons, zoom, count, compact.film(), compact.credit(), icons);
+            return new CameraControlLayout(screen, compact.body(), aperture, buttons, zoom, count, compact.film(), compact.credit(), icons);
         }
         if (full) {
             var camera = new HandheldCameraLayout(frame);
             int size = Math.clamp(camera.pixels(26) + Math.max(0, uiScale - 2), 11, 23);
-            artButton(buttons, camera, CameraAction.ASPECT, size, 97, 99, 149, 128);
-            artButton(buttons, camera, CameraAction.GRID, size, 153, 99, 194, 128);
-            artButton(buttons, camera, CameraAction.FLASH, size, 206, 99, 268, 128);
+            artButton(buttons, camera, CameraAction.ASPECT, size, 103, 96, 142, 118);
+            artButton(buttons, camera, CameraAction.GRID, size, 151, 96, 196, 118);
+            artButton(buttons, camera, CameraAction.FLASH, size, 217, 96, 256, 118);
             artButton(buttons, camera, CameraAction.SHUTTER, size, 796, 78, 840, 104);
             artButton(buttons, camera, CameraAction.MENU, Math.max(size, camera.pixels(36)), 751, 304, 811, 364);
             artButton(buttons, camera, CameraAction.QUALITY, size, 729, 379, 780, 433);
@@ -42,19 +43,20 @@ record CameraControlLayout(CameraBounds screen, CameraBounds body, Map<CameraAct
             var status = art(camera, 733, 138, 842, 230);
             var film = art(camera, 554, 499, 708, 525);
             var credit = art(camera, 68, 499, 546, 525);
-            return new CameraControlLayout(screen, art(camera, 0, 0, 880, 555), buttons,
+            return new CameraControlLayout(screen, art(camera, 0, 0, 880, 555), aperture, buttons,
                     new CameraBounds(status.x(), status.y(), status.width(), status.height() / 2),
                     new CameraBounds(status.x(), status.midY(), status.width(), status.bottom() - status.midY()),
                     film, credit, false);
         }
 
-        int widthLimit = Math.min(width - 4, frame.width() + 18);
-        int statusX = (width - widthLimit) / 2;
+        int widthLimit = frame.width();
+        int statusX = frame.left();
         int statusY = frame.bottom() + 3;
         boolean status = statusY + 13 <= height && widthLimit >= 14;
-        CameraBounds zoom = status ? new CameraBounds(statusX, statusY, widthLimit / 4, 13) : null;
-        CameraBounds count = status ? new CameraBounds(zoom.right(), statusY, widthLimit / 3, 13) : null;
-        CameraBounds credit = status ? new CameraBounds(count.right(), statusY, statusX + widthLimit - count.right(), 13) : null;
+        int side = Math.max(5, widthLimit / 4);
+        CameraBounds zoom = status ? new CameraBounds(statusX, statusY, side, 13) : null;
+        CameraBounds count = status ? new CameraBounds(frame.right() - side, statusY, side, 13) : null;
+        CameraBounds credit = status ? new CameraBounds(zoom.right(), statusY, count.x() - zoom.right(), 13) : null;
         if (free) {
             int below = status ? credit.bottom() + 2 : frame.bottom() + 2;
             int available = Math.max(height - below, frame.top() - 2);
@@ -68,7 +70,7 @@ record CameraControlLayout(CameraBounds screen, CameraBounds body, Map<CameraAct
                 }
             }
         }
-        return new CameraControlLayout(screen, screen, buttons, zoom, count, null, credit, false);
+        return new CameraControlLayout(screen, screen, aperture, buttons, zoom, count, null, credit, false);
     }
 
     List<CameraBounds> occupied() {

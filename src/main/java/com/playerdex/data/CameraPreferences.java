@@ -91,7 +91,10 @@ public record CameraPreferences(Map<Option, String> choices, Integer minimumSubj
             case QUALITY -> quality().label();
             case DISPLAY_QUALITY -> com.playerdex.UiText.get("playerdex.photo.display." + get(option));
             case SCALE -> uiScale() == 0 ? com.playerdex.UiText.get("playerdex.ui.auto") : uiScale() + "×";
-            case DIMMING -> get(option).equals("auto") ? com.playerdex.UiText.get("playerdex.ui.auto") : get(option) + "%";
+            case DIMMING -> switch (get(option)) {
+                case "0", "auto" -> com.playerdex.UiText.get("playerdex.ui.off_suffix");
+                default -> get(option) + "%";
+            };
             case MARKERS, COMPACT_SIZE -> com.playerdex.UiText.get("playerdex.value." + get(option));
             case NAMETAGS -> switch (get(option)) {
                 case "players" -> com.playerdex.UiText.get("playerdex.ui.players_only");
@@ -116,8 +119,8 @@ public record CameraPreferences(Map<Option, String> choices, Integer minimumSubj
         QUALITY("playerdex.ui.quality_suffix", "low", "medium", "high", "ultra", "native"),
         SCALE("playerdex.ui.camera_scale", "auto", "1", "2", "3", "4", "5"),
         COMPACT_SIZE("playerdex.ui.compact_window_size", "medium", "large", "small"),
-        DIMMING("playerdex.ui.viewfinder_dimming", "auto", "0", "15", "35", "60", "80"),
-        MARKERS("playerdex.ui.markers", "ticks", "brackets", "corners_only", "name_only", "dot", "off"),
+        DIMMING("playerdex.ui.viewfinder_dimming", "0", "15", "35", "60", "80", "auto"),
+        MARKERS("playerdex.ui.markers", "brackets", "ticks", "corners_only", "name_only", "dot", "off"),
         MARKER_NAMES("playerdex.ui.other_marker_names", "off", "on"),
         MAIN_ONLY("playerdex.ui.main_marker_only", "off", "on"),
         NAMETAGS("playerdex.ui.hide_nametags", "off", "players", "all"),

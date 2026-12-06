@@ -10,7 +10,11 @@ public final class UiText {
         return Component.translatable(key,args).getString();
     }
     public static String number(long value) {
-        return java.text.NumberFormat.getIntegerInstance(locale()).format(value);
+        return number(value, locale());
+    }
+
+    public static String number(long value, Locale locale) {
+        return java.text.NumberFormat.getIntegerInstance(locale).format(value);
     }
     public static Locale locale() {
         var client = Minecraft.getInstance();

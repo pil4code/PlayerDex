@@ -32,8 +32,8 @@ public final class AchievementTracker {
         for (Achievement achievement : Achievement.DEFINITIONS) {
             if (achievement.progress(stats) == achievement.goal() && log.unlock(achievement.id(), time)) {
                 anyUnlocked = true;
-                playSound |= !achievement.silent();
-                if (!achievement.silent() && dex.collectionSettings().achievementToasts()) {
+                playSound |= dex.notificationsEnabled() && !achievement.silent();
+                if (dex.notificationsEnabled() && !achievement.silent() && dex.collectionSettings().achievementToasts()) {
                     SystemToast.add(client.gui.toastManager(), TOAST, Component.translatable("playerdex.achievement.toast"),
                             Component.literal(achievement.name()));
                 }

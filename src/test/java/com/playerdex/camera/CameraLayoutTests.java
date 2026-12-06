@@ -22,7 +22,13 @@ final class CameraLayoutTests {
                         var frame = ViewfinderFrame.fit(pixels[0], pixels[1], gui, aspect.ratio(), true, scale);
                         if (frame != null) {
                             check(CameraControlLayout.fit(frame, null, width, height, true, scale, true), false);
-                            check(CameraControlLayout.fit(frame, null, width, height, false, scale, true), false);
+                        }
+                        var minimal = ViewfinderFrame.fit(pixels[0], pixels[1], gui, aspect.ratio(), false, scale);
+                        if (minimal != null) {
+                            var layout = CameraControlLayout.fit(minimal, null, width, height, false, scale, true);
+                            check(layout, false);
+                            if (layout.zoom() != null) expect(layout.zoom().x() == minimal.left() && layout.count().right() == minimal.right(),
+                                    "Minimal status starts and ends at the window edges");
                         }
                         for (var size : CompactSize.values()) {
                             var compact = CompactCameraLayout.fit(pixels[0], pixels[1], gui, aspect.ratio(), scale, size);
@@ -58,7 +64,8 @@ final class CameraLayoutTests {
                 "Strip starts at the aperture edge and size never exceeds the preference");
         expect(compact.body().width() <= width * 0.60 && compact.body().bottom() - compact.shutter().y()
                 <= height * size.bodyPercent() / 100.0, "Compact including its shutter respects its size cap");
-        expect(compact.shutter().bottom() == compact.body().y(), "Shutter sits on the bezel");
+        expect(compact.shutter().bottom() == compact.body().y() && compact.shutter().width() >= 10 && compact.shutter().height() >= 6,
+                "Shutter remains visible above the bezel");
         expect(compact.body().bottom() + ViewfinderOverlay.slide(compact, height, 0) <= height,
                 "Compact starts its animation inside the screen");
         expect(compact.buttons().stream().map(CameraBounds::width).distinct().count() == 1,
@@ -78,7 +85,7 @@ final class CameraLayoutTests {
         var shutter = raisedShutter ? layout.controls().get(CameraAction.SHUTTER) : null;
         for (int i = 0; i < occupied.size(); i++) {
             var bounds = occupied.get(i);
-            expect(layout.screen().contains(bounds) && (bounds.equals(shutter) || layout.body().contains(bounds)),
+            expect(!layout.aperture().overlaps(bounds) && layout.screen().contains(bounds) && (bounds.equals(shutter) || layout.body().contains(bounds)),
                     "Control or readout outside screen or body: " + bounds + " in " + layout);
             for (int j = i + 1; j < occupied.size(); j++) {
                 expect(!bounds.overlaps(occupied.get(j)), "Control or readout overlaps its neighbor: " + layout);

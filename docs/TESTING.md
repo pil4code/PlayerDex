@@ -4,7 +4,7 @@ Use a separate Minecraft 26.2 Fabric profile. Record versions, resolution, GUI s
 
 | Scenario | Check |
 | --- | --- |
-| Clean Fabric profile | Open the Book with P and /playerdex. Confirm Hypixel only is the default. In a local world, check that tracking and the shutter are paused. Choose All servers and check that the Book and camera become available. Remap both keys and use Show tips again to verify the tip shows the new keys. |
+| Clean Fabric profile | Open the Book with [ and /playerdex. Confirm Hypixel only is the default. In a local world, check that tracking and the shutter are paused. Choose All servers and check that the Book and camera become available. Remap both keys and use Show tips again to verify the tip shows the new keys. |
 | Optional Mod Menu | Launch with and without it. With it installed, use Mods → PlayerDex → Configure and open Data. |
 | Sodium | Compare viewfinder framing against the PNG at 1× and 4×. Check terrain, player models, scene labels and the credited list at the frame edge. |
 | Iris with shaders | Repeat with shaders off and on, using a bright and a dark scene. Change shader packs during a session. Verify a failed readback shows a short error and camera state is restored on exit. Try the rendering hooks toggle if there is a conflict. |
@@ -46,3 +46,14 @@ The tracking sample includes 400 tick calls. The overlay timing excludes vanilla
 | Upgrade from beta.2 | Back up the profile. Confirm old photos, notes, favorites, skins and achievements survive. Old saved rank/cape values are retained without being used. Check new photos and selfies after the upgrade. |
 
 The isolated client captured the same subject setup before and after adding a cyan world text display with a translucent background near the lower aperture. The label and its background appeared only in the second raw PNG. Neither PNG contained the PlayerDex overlay. The specific dark band, cyan blocks, and black speckles reported on the live server were not reproduced.
+
+## Phase 7.1 UI checks
+
+- Open Dex, Gallery, Stats, Awards and Settings at GUI scales 1–6 and narrow the window. Check title rows, long translated labels, full-text tooltips, grouped counts, both page margins, and Escape navigation.
+- Pull the recent, tag, and name-length ribbons. Click between choices over an entry, then click outside the panel. Neither click should change the underlying entry. Watch the ribbon's anchored tail and the active count.
+- Resize the Gallery to show one, two, or three columns per page. Check captions, date lines, legacy uncropped cards, and consistent cover cropping of known PNG scene bounds. Open each type in the viewer. Test subject jumps and the separate per-player and global delete confirmations.
+- Take a fresh wide and portrait shot after enabling camera guides and markers. Compare each raw PNG to the actual aperture. Check the paper shape, absence of old gray bars, and lower edge. If a band or stray color reappears, preserve the original PNG and a screenshot of the same scene. Repeat with a nearby world label or particles to distinguish world content.
+- On a fresh profile, verify that the PlayerDex defaults are [, K, Enter, =, −, and Left Alt. Extra actions should be unbound. In camera playback check Copy image, Save PNG, Delete, and Show in book from their buttons.
+- At GUI scales 1 and 2, compare all three styles and all five Camera Menu tabs. Check the live preview stays beside the panel, the Full body shutter is a ring, and Compact/Minimal open without surround dimming by default.
+
+The isolated Phase 7.1 client run exercised Book bounds and modal clicks with actual widgets, tested the six default mappings against the runtime vanilla defaults, and saved the Book views, three camera styles, and each Camera Menu tab at GUI scales 1 and 2. A fresh PNG checked the saved scene rectangle and wider paper. It contains the deliberately added in-world text and excludes the PlayerDex guides and camera body.

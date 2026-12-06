@@ -1,32 +1,30 @@
 # PlayerDex
 
-PlayerDex is a client-side encounter book and camera for Hypixel SkyBlock. Press **P** or enter **`/playerdex`** in-game to open the book. The command runs on the client. Open **Settings** from the book to edit PlayerDex controls, or use **Mods → PlayerDex → Configure** if [Mod Menu](https://modrinth.com/mod/modmenu/version/iRo7AZXf) is installed.
-
-PlayerDex takes priority if its key is shared with Minecraft's **Social Interactions**. Give the two controls different keys to use both.
+PlayerDex is a client-side encounter book and camera for Hypixel SkyBlock. Press **[** or enter **`/playerdex`** in-game to open the book. The command runs on the client. Open **Settings** from the book to edit PlayerDex controls, or use **Mods → PlayerDex → Configure** if [Mod Menu](https://modrinth.com/mod/modmenu/version/iRo7AZXf) is installed.
 
 In the keybind editor, select a binding and press a key or mouse button. **Backspace** clears it, **Esc** cancels the edit, and **Reset** restores the default. Changes also appear in Minecraft's regular Key Binds menu.
 
-Minecraft keeps existing bindings. In **Settings**, use **Reset** beside the camera binding to switch to the new **K** default.
+Minecraft keeps existing bindings when you upgrade. The reset icon restores a control’s default. **More keys in Minecraft Controls** opens the full PlayerDex category.
 
 ## Encounter book
 
 - On Hypixel, PlayerDex checks for nearby, visible players about once a second. It requires a loaded player entity and a matching client player-list entry, skips the local player, and uses the UUID version to filter typical NPCs.
 - The book lists players by most recently seen. Search by username, page through the results, and select an entry to see their portrait, first and last sightings, and encounter count.
 - A return counts as a new encounter after at least 30 seconds out of view. Each record is keyed by UUID so it follows the player through username changes. Location is stored as `unknown`.
-- The first encounter with a player adds a quiet local chat message. Use **Settings → Alerts** to toggle it.
+- Use **Settings → Notifications** to control first-encounter and achievement toasts. Notifications never show rarity or tags.
 - Page turns and book sounds can be switched off with **Settings → UI effects**.
 
 ## Collection
 
 - Name length sets the default rarity. Five or more characters are Common, four Uncommon, three Rare, and one or two Epic. A built-in list can pin a different tier. Sightings are a separate count and sort option.
 - Rarity has a shape and color. **High contrast rarity** adds a dark-on-light badge option. Short names and built-in labels appear as neutral tags in the details. Hover over a row to see the rarity reason and all tags.
-- Pull the bookmarks along the Book's left edge to filter by favorites, photos, notes, rarity, tags, name length, or recency. Different ribbons combine with AND. Picks within a ribbon combine with OR. **Filters (n)** clears the active ribbons. Filters reset when a new Book opens.
+- Pull the bookmarks along the Book's left edge to filter by favorites, photos, notes, rarity, tags, name length, or recency. Different ribbons combine with AND. Picks within a ribbon combine with OR. **Clear (N)** appears when at least one filter is active. Filters reset when a new Book opens.
 - Sort by recent sighting, first sighting, encounters, rarity, name, name length, or photo count. Rarest sorts by highest tier, shortest name, fewest encounters, then name.
 - Notes and favorites follow the player's UUID. The **Gallery** tab shows all captures, including selfies, and the **Photos** button on an entry opens that player's gallery.
 
 ## Global Gallery
 
-Search by any credited subject and sort by date, number of players, or zoom. Bookmarks filter to selfies, groups, aspect ratios, zoom over 1.5×, or a recent date range. Open a thumbnail for the full photo, navigation and actions. Click a credited player to jump to their entry.
+Search by any credited subject and sort by date, number of players, or zoom. Bookmarks filter to selfies, groups, aspect ratios, zoom over 1.5×, or a recent date range. Gallery thumbnails show the picture area when its bounds are known. Open a thumbnail for the framed print on the left page and details and actions on the right. Click a credited player to jump to their entry.
 
 Deleting from a player's gallery removes that link. Deleting a capture from the global viewer asks for confirmation and removes all its links. Selfies share the global cap and retain their **Say Cheese** and **Photobomb** achievements. Missing or damaged photos display a placeholder and can be removed with **Delete**.
 
@@ -36,7 +34,7 @@ Deleting from a player's gallery removes that link. Deleting a capture from the 
 
 PlayerDex uses a live skin, then a saved local skin, then a labeled default. Already-loaded skins can be saved during an encounter without network access. Saved PNGs live under `config/playerdex/skins/` and are removed with the associated entry.
 
-**Fetch missing skins now** in Book Settings or **Camera Menu → Data** is the only way to start a Mojang lookup. It sends UUIDs of existing entries without saved skins to `sessionserver.mojang.com` and requests the returned skin by hash from `textures.minecraft.net`. It displays progress, speed, and unavailable results. Cancel, disconnect, or quit stops the run. Rate limits reduce parallelism and back off before retrying. A later button press can retry a missing profile.
+**Fetch missing skins now** in Book Settings is the only way to start a Mojang lookup. It sends UUIDs of existing entries without saved skins to `sessionserver.mojang.com` and requests the returned skin by hash from `textures.minecraft.net`. It displays progress, speed, and unavailable results. Cancel, disconnect, or quit stops the run. Rate limits reduce parallelism and back off before retrying. A later button press can retry a missing profile.
 
 ## Camera
 
@@ -46,33 +44,29 @@ PlayerDex uses a live skin, then a saved local skin, then a labeled default. Alr
 4. Press **left click** or **Enter** to shoot. The shutter can skip the raise animation and has a one-second cooldown. The PNG shows the visible scene inside the aperture, including terrain and visible nametags. Camera controls, glare, markers, and the vanilla HUD stay out of the PNG. A successful shot can close and open the shutter blades, flash, freeze the scene, and eject a developing polaroid. With nobody eligible, it shows **No one in frame**.
 5. Open the **Gallery** of any credited player to see the shot. One PNG can appear in several galleries. The closest subject to the center is the main subject, and up to three visible players receive credit by default.
 
-**Full body** brings a handheld camera close to the viewer. **Compact** uses a thin bezel, a raised shutter, and a slim strip below a smaller window. **Minimal** uses translucent guides. Choose Wide 16:9, Classic 3:2, Square 1:1, or Portrait 3:4 in Settings or cycle with **R**. Find Standard 4:3, Medium and High photo quality, and Dot markers in **Camera Menu → Subjects → Advanced**. Saved selections of these options still work. **UI effects** controls resizing, camera animations, and book motion.
+**Full body** brings a handheld camera close to the viewer. **Compact** uses a thin bezel, a raised shutter, and a slim strip below a smaller window. **Minimal** uses translucent guides. Choose Wide 16:9, Classic 3:2, Square 1:1, or Portrait 3:4 in the Camera Menu or cycle through the format control on the viewfinder. Standard 4:3 and all quality presets are in **Camera Menu → Photo**. Find Dot markers in **More**. Saved selections of these options still work. **UI effects** controls resizing, camera animations, and book motion.
 
 In **Camera Menu → Camera**, **Compact window size** targets 40%, 50% (default), or 65% of the screen height. Wide formats and small windows can constrain the aperture further. At the default size, the whole Compact camera fits within 60% of the screen width and height. The strip drops the film counter first, then shortens the readout, then wraps the controls. A smaller window captures fewer source pixels at 1×. Photo quality settings never upscale the source.
 
-Hold **Left Alt** in camera mode to click the quick controls. Release Alt to resume aiming. **O** opens the tabbed Camera Menu with a live viewfinder. **Escape**, **O**, or **Done** closes it. **O** avoids the world map shortcut used by some modpacks. Open the same settings from the Book's **Camera Menu** button. **J** or **Photo → View last photo** opens playback. Deleting in playback removes the entire shared exposure. Deleting from a Book gallery removes that gallery's link.
+Hold **Left Alt** in camera mode and use the sliders icon to open the Camera Menu. The live preview stays beside it. **Photo** has capture format, quality, flash, shutter sound and playback. **Camera** has styles, grid and Compact-only window size. **Scene** has camera-only nametag hiding, selfie mode and built-in zoom. **Subjects** has marker style and main-only display. **More** has the remaining camera options, including sensitivity and dimming. Open the same settings using **Open Camera Menu** in the Book. **Escape** or **Done** closes the menu.
+
+**Photo → View last photo** opens playback. Use its buttons for photo actions. Delete in playback removes the shared exposure. Delete from a player's Book gallery removes just that gallery's link.
 
 Use **Copy image** or **Save PNG** in playback or in a Book gallery. Copy puts the full-resolution image on the system clipboard. Save makes a separate PNG in `screenshots/playerdex/` inside the Minecraft profile, with a numbered suffix when a file name is already taken. On Linux, image copy uses `wl-copy` on Wayland or `xclip` on X11.
 
-**V** toggles Selfie using Minecraft's vanilla front-facing third person. A visible local avatar is credited in the global **Gallery**. Other eligible players can still receive credit. **Say Cheese** unlocks for a selfie, and **Photobomb** unlocks when another eligible player joins the frame. **N** cycles visible player nametags and all world labels, including vanilla text displays, while the camera is open.
+Switch **Selfie** in the live Camera Menu's **Scene** tab to use Minecraft's vanilla front-facing third person. A visible local avatar is credited in the global Gallery. **Say Cheese** unlocks for a selfie and **Photobomb** for a selfie with another eligible subject. **Hide nametags** is in the same tab.
 
-By default, the main subject gets brackets and a small name plate where there is room, with ticks for other credited players. Enable **Other marker names** for extra name plates. PlayerDex uses plain profile names and skips a plate when that player's Minecraft nametag is already in the viewfinder. The main subject's credit remains on the camera's bottom line. The minimum projected subject height applies to both markers and photo credit. Tiny subjects may still get a marker without a name plate.
+By default, credited subjects get brackets. The main subject gets a name plate when there is room. Existing marker selections are preserved. Enable **Other marker names** for extra name plates. PlayerDex uses plain profile names and skips a plate when that player's Minecraft nametag is already in the viewfinder. The main subject's credit remains on the camera's bottom line. The minimum projected subject height applies to both markers and photo credit. Tiny subjects may still get a marker without a name plate.
 
-| Camera control | Default |
+| Control | Default |
 | --- | --- |
-| Open camera | K |
-| Free cursor | Hold Left Alt |
-| Shutter | Left click or Enter |
-| Zoom | Wheel or = and − |
-| Format / Grid / Flash | R / G / U |
-| Style / Selfie / Hide nametags / Markers | B / V / N / H |
-| Camera menu / Playback | O / J |
-| Quality / Camera scale / Other marker names / Main marker only | Numpad 1, 2, 3, 5 |
-| Pause or resume tracking | Unbound |
-| Playback Delete / Show in book | Delete / Backslash |
-| Playback Copy image / Save PNG | F7 / F8 |
+| Open PlayerDex | [ |
+| Toggle camera | K |
+| Take photo | Enter |
+| Zoom in / out | = / − |
+| Hold camera cursor | Left Alt |
 
-All keyboard controls can be rebound on the Settings tab. Escape closes playback or the camera menu before exiting camera mode.
+Left click takes a photo within camera mode and scrolling adjusts built-in zoom. Additional bindings, including pause tracking, start unbound. Copy, Save, Delete and Show in book use playback buttons.
 
 ### Screenshots
 
@@ -82,7 +76,7 @@ All keyboard controls can be rebound on the Settings tab. Escape closes playback
 
 ## Local data and settings
 
-**Book → Settings → Data** and **Camera Menu → Data** share the same settings. Data shows entry count, PNG count and disk usage, and opens the local data folder. **Delete all photos**, **Reset dex**, and **Delete entry** require confirmation. Reset deletes entries, notes, favorites, and internal photos and links. Unlocked achievements and separate exported PNGs are kept. Delete entry retains a group photo if another gallery still links to it.
+**Book → Settings → Data** holds the local data controls. Data shows entry count, PNG count and disk usage, and opens the local data folder. **Delete all photos**, **Reset dex**, and **Delete entry** require confirmation. Reset deletes entries, notes, favorites, and internal photos and links. Unlocked achievements and separate exported PNGs are kept. Delete entry retains a group photo if another gallery still links to it.
 
 Tracking defaults to **Hypixel only**. **All servers** includes other multiplayer servers and local worlds. **Off** disables tracking. You can pause either active scope in Data or bind **Pause tracking**. When tracking is paused or out of scope, the viewfinder shows the paused status and the shutter cannot save or credit a shot. The first in-scope world displays your current Book and Camera bindings. Use **Show tips** or **Show tips again** in Data to control that message.
 
@@ -108,8 +102,8 @@ Close Minecraft before editing `dex.json`, then restart to apply changes. Keep t
 | `camera.preferences.choices.GRID` | `"off"` | Rule-of-thirds guide |
 | `camera.preferences.choices.QUALITY` | `"low"` | Scene long edge up to 246, 640, 1024, 1536, or 2048 pixels. Native keeps the source size up to 2048 pixels. Smaller crops stay at their source size |
 | `camera.preferences.choices.SCALE` | `"auto"` | Auto or `"1"` through `"5"` |
-| `camera.preferences.choices.DIMMING` | `"auto"` | Compact has a clear surround by default. Select a percentage to shade the surround |
-| `camera.preferences.choices.MARKERS` | `"ticks"` | Ticks, `"brackets"`, `"corners_only"`, `"name_only"`, `"dot"`, or `"off"` |
+| `camera.preferences.choices.DIMMING` | `"0"` | Compact and Minimal have a clear surround by default. Select a percentage to shade the surround |
+| `camera.preferences.choices.MARKERS` | `"brackets"` | Brackets, `"ticks"`, `"corners_only"`, `"name_only"`, `"dot"`, or `"off"` |
 | `camera.preferences.choices.MARKER_NAMES` / `MAIN_ONLY` | `"off"` / `"off"` | Secondary names and main-marker-only display |
 | `camera.preferences.choices.NAMETAGS` | `"off"` | Off, `"players"`, or `"all"` during camera mode |
 | `camera.preferences.minimumSubjectPercent` | `6` | Minimum visible frame-height percentage for markers and credit |
@@ -138,15 +132,16 @@ Run from the PlayerDex project directory.
 | Run unit tests | `./gradlew test` | `.\gradlew.bat test` |
 | Start the development client | `./gradlew runClient` | `.\gradlew.bat runClient` |
 
-The beta JAR is `build/libs/playerdex-0.1.0-beta.3.jar`. The release copy is in `build/release`. For a regular installation, put it and Fabric API for 26.2 into the `mods` folder of your Minecraft 26.2 Fabric profile.
+The beta JAR is `build/libs/playerdex-0.1.0-beta.4.jar`. The release copy is in `build/release`. For a regular installation, put it and Fabric API for 26.2 into the `mods` folder of your Minecraft 26.2 Fabric profile.
 
-Use **Book → Settings → Camera rendering hooks** to disable the camera if a renderer or zoom mod conflicts with it. See the manual compatibility checklist in `docs/TESTING.md`. Mod Menu 20.0.3 is optional. Pass `-PwithoutModMenu` to omit it from a development run.
+Use **Camera Menu → More → Camera rendering hooks** to disable the camera if a renderer or zoom mod conflicts with it. See the manual compatibility checklist in `docs/TESTING.md`. Mod Menu 20.0.3 is optional. Pass `-PwithoutModMenu` to omit it from a development run.
 
 To check framing, enter camera mode with a player and a distinctive landmark in the viewfinder. Scroll in, let the image settle, and compare the saved PNG to the scene inside the lens. Repeat after resizing the window or changing the GUI scale. Test both shutter controls, then press Escape and check your usual HUD and view. With another zoom mod installed, turn **PlayerDex zoom** off, use the other mod's key or wheel, and compare its view to the photo. Try again with everyone behind a wall and check that no shot is saved.
 
 For Compact, switch between Small, Medium, and Large and try Portrait at a high GUI scale. Hold the free-cursor key and hover over the format and quality icons in all three styles. The tooltips give the full settings. With players close together or near the viewfinder edges, toggle **Other marker names** and compare the overlay with **Hide nametags** on and off. Check that the main credit line and gallery credits agree with the marked players.
 
-For camera options, cycle the aspect with **R**, switch styles with **B**, and compare group credits across layouts. Hold Alt, click a control, and release Alt while looking at a landmark to check aim restoration. Choose Native with the camera menu and take a portrait selfie, then open it with **J** and **Show in book**. Cycle **N** beside player labels and a text display, then exit the camera. Confirm the labels and prior perspective return. Repeat after opening the Book or leaving a world.
+For camera options, change format and style in the Camera Menu and compare group credits across layouts. Hold Alt, click a control, and release Alt while looking at a landmark to check aim restoration. Choose Native and Portrait, take a selfie, then open it with **View last photo** and **Show in book**. Cycle **Hide nametags** beside player labels and a text display, then exit the camera. Confirm that the labels and prior perspective return.
+
 
 For group credit, photograph three visible players and open all three galleries. Remove the shot from one gallery and check the other two still show it. Remove the final link to delete the PNG. Check **Group Photo** under Awards, then capture a valid shot at maximum zoom to unlock **Zoom Lens**.
 
@@ -161,7 +156,7 @@ Run from the PlayerDex project directory.
 | Windows PowerShell | `.\gradlew.bat -PplayerdexClientTest runClient` |
 | macOS / Linux | `./gradlew -PplayerdexClientTest runClient` |
 
-The flag launches an isolated development client in `build/run/clientGameTest`. Fabric Client GameTest opens the real Book with sample entries, activates Gallery, Stats, and Settings, checks camera options and the keybind editor, and saves Book, Stats, and Settings screenshots under `build/run/clientGameTest/screenshots/`. It also checks Mod Menu's configure entry point. The Book test operates the game UI directly. A separate local-world test profiles tracking and the viewfinder with 200 test avatars, toggles camera mode repeatedly, and checks that the photo texture cache releases its textures.
+The flag launches an isolated development client in `build/run/clientGameTest`. Fabric Client GameTest opens the real Book with sample entries, activates Gallery, Stats, and Settings, checks camera options and the keybind editor, and saves Book, Stats, and Settings screenshots under `build/run/clientGameTest/screenshots/`. It also checks Mod Menu's configure entry point. The Book test operates the game UI directly and saves the six Book views at GUI scales 1 and 2. The camera test also captures all three styles, the five menu tabs, and a fresh framed photo. A separate local-world test profiles tracking and the viewfinder with 200 test avatars, toggles camera mode repeatedly, and checks that the photo texture cache releases its textures.
 
 Client smoke tests belong in `src/gametest`. This source set is available to the flagged client run and stays out of the mod JAR. Run `runClient` without the flag for a normal development session.
 

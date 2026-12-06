@@ -58,16 +58,33 @@ class GenerateArt {
         });
     }
 
+    private static void filterRibbons() throws IOException {
+        ribbon("ribbon", 0x363536, 0xE3DBC8);
+        ribbon("ribbon_active", 0x262325, 0xFFF7E4);
+        String[] names = {"favorite", "photo", "note", "rarity", "tags", "length", "recent", "selfies", "group", "aspect", "zoomed"};
+        int[] cloth = {0x883D49, 0x3C6270, 0x896135, 0x695B87, 0x3D6A61, 0x794F66,
+                0x3F527E, 0x876052, 0x4D6840, 0x79683F, 0x496C79};
+        int[] trim = {0xC87382, 0x81B1BB, 0xDEAA60, 0xB4A4C8, 0x7DBDAA, 0xC490B1,
+                0x8EA6D3, 0xDBA28E, 0xA4B783, 0xD4C483, 0x9ACBD5};
+        for (int i = 0; i < names.length; i++) {
+            String key = "ribbon_" + names[i];
+            ribbon(key, cloth[i], trim[i]);
+            ribbon(key + "_active", cloth[i], 0xFFE8B0);
+        }
+    }
+
     public static void main(String[] args) throws IOException {
         Files.createDirectories(OUTPUT);
         if (args.length > 0 && args[0].equals("--ribbons")) {
-            ribbon("ribbon", 0x654737, 0x927257);
-            ribbon("ribbon_active", 0x5F3928, 0xDC9C56);
+            filterRibbons();
+            return;
+        }
+        if (args.length > 0 && args[0].equals("--camera")) {
+            save("camera_back", 880, 555, GenerateArt::cameraBack);
             return;
         }
         releaseArt();
-        ribbon("ribbon", 0x654737, 0x927257);
-        ribbon("ribbon_active", 0x5F3928, 0xDC9C56);
+        filterRibbons();
         if (args.length > 0 && args[0].equals("--release")) return;
         save("camera_back", 880, 555, GenerateArt::cameraBack);
         panel("camera_body", 0x171A20, 0x454C56, 0x303640, 0x101318);
@@ -250,12 +267,9 @@ class GenerateArt {
 
         dial(g, 545, 47, 116, 39);
         dial(g, 697, 63, 99, 27);
-        button(g, 103, 103, 39, 21);
-        button(g, 151, 103, 45, 21);
-        button(g, 217, 103, 39, 21);
-        for (int i = 0; i < 3; i++) {
-            rect(g, 168 + i * 4, 111, 2, 5, 0xA6B1B3);
-        }
+        button(g, 103, 96, 39, 22);
+        button(g, 151, 96, 45, 22);
+        button(g, 217, 96, 39, 22);
         button(g, 798, 78, 42, 33);
         round(g, 808, 87, 21, 15, 5, 0xB27758, 0x684538);
 
@@ -309,11 +323,6 @@ class GenerateArt {
         button(g, 741, 392, 33, 28);
         button(g, 789, 398, 32, 28);
         button(g, 765, 453, 34, 28);
-        stroke(g, 2, 0xFF949E9D);
-        g.drawPolygon(new int[]{753, 753, 762}, new int[]{400, 412, 406}, 3);
-        g.drawLine(799, 409, 810, 409);
-        g.drawLine(804, 404, 804, 414);
-        g.drawLine(776, 466, 788, 466);
 
         // Film slot and restrained finish details on the base plate.
         round(g, 235, 520, 260, 14, 12, 0x161A1D, 0x525B61);

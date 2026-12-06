@@ -27,15 +27,14 @@ record CompactCameraLayout(ViewfinderFrame frame, CameraBounds body, CameraBound
         }
         int gap = gap(button);
         int rim = rim(button, cameraScale);
-        int raised = Math.max(2, button / 3);
+        int raised = Math.max(6, button / 2);
         int step = button + gap;
         int minWidth = 4 * step - gap + 2 * rim;
         // Try one row before reserving height for two. The aperture drives the
         // body width, including on portrait shots where the strip reflows first.
         for (int rows = 1; rows <= 2; rows++) {
             int stripHeight = rows * step + gap;
-            int caption = button >= 10 && maxHeight - raised - rim - stripHeight >= 19 ? 11 : 0;
-            int windowLimit = maxHeight - raised - rim - stripHeight - caption;
+            int windowLimit = maxHeight - raised - rim - stripHeight;
             int windowHeight = (int) Math.min(Math.min(height * size.windowPercent() / 100.0, windowLimit),
                     (maxWidth - 2 * rim) / aspect);
             int windowWidth = (int) Math.round(windowHeight * aspect);
@@ -48,15 +47,16 @@ record CompactCameraLayout(ViewfinderFrame frame, CameraBounds body, CameraBound
             if (rows == 1 && mode == StripMode.TWO_ROWS) {
                 continue;
             }
-            int totalHeight = raised + rim + windowHeight + stripHeight + caption;
+            int totalHeight = raised + rim + windowHeight + stripHeight;
             int top = Math.clamp(Math.round(height * 0.55f) - totalHeight / 2, 0, height - totalHeight);
             int left = (width - bodyWidth) / 2;
             var frame = new ViewfinderFrame((width - windowWidth) / 2, top + raised + rim,
                     windowWidth, windowHeight, guiScale);
             var body = new CameraBounds(left, top + raised, bodyWidth, totalHeight - raised);
-            var shutter = new CameraBounds(body.right() - rim - button, top, button, raised);
+            int shutterWidth = Math.min(bodyWidth - rim * 2, Math.max(10, button));
+            var shutter = new CameraBounds(body.right() - rim - shutterWidth, top, shutterWidth, raised);
             var strip = new CameraBounds(left, frame.bottom(), bodyWidth, stripHeight);
-            var credit = caption == 0 ? null : new CameraBounds(left + rim, strip.bottom(), usableWidth, caption);
+
             var buttons = new ArrayList<CameraBounds>(BUTTONS);
             for (int i = 0; i < BUTTONS; i++) {
                 int col = rows == 1 ? i : i % 4;
@@ -71,9 +71,18 @@ record CompactCameraLayout(ViewfinderFrame frame, CameraBounds body, CameraBound
             int reserved = Math.min(readoutWidth, readoutLimit);
             var readout = reserved < 5 ? null : new CameraBounds(left + rim, readoutY, reserved, button);
             var film = mode == StripMode.FULL ? new CameraBounds(left + rim + FULL_READOUT + gap, readoutY, FILM, button) : null;
-            return new CompactCameraLayout(frame, body, shutter, strip, readout, film, credit, List.copyOf(buttons), mode);
+            return new CompactCameraLayout(frame, body, shutter, strip, readout, film, null, List.copyOf(buttons), mode);
         }
         return null;
+    }
+
+    CompactCameraLayout shifted(int x) {
+        return new CompactCameraLayout(frame.shifted(x), shift(body, x), shift(shutter, x), shift(strip, x),
+                shift(readout, x), shift(film, x), shift(credit, x), buttons.stream().map(b -> shift(b, x)).toList(), mode);
+    }
+
+    private static CameraBounds shift(CameraBounds bounds, int x) {
+        return bounds == null ? null : new CameraBounds(bounds.x() + x, bounds.y(), bounds.width(), bounds.height());
     }
 
     static StripMode reflow(int width, int button, int gap) {

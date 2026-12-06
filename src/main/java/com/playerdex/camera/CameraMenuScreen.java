@@ -1,26 +1,36 @@
 package com.playerdex.camera;
 
 import com.playerdex.DexControls;
+import com.playerdex.UiText;
 import com.playerdex.data.CameraPreferences.Option;
 import com.playerdex.data.CameraSettings;
 import com.playerdex.data.DexStore;
 import com.playerdex.screen.PlayerDexArt;
+import com.playerdex.screen.TextFit;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.options.controls.ControlsScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public final class CameraMenuScreen extends Screen {
+    private static final int STEP = 16;
+    private static final int PANEL_MAX = 246;
+    private static final int INK = 0xFFD3F4E9;
     private final PlayerCamera camera;
     private final DexStore dex;
     private final DexControls controls;
     private final Screen parent;
-    private boolean advanced;
+    private final List<Note> notes = new ArrayList<>();
     private Page page = Page.Photo;
-    private int scroll, row, panel, step;
+    private Component status = Component.empty();
+    private int scroll;
+    private int limit;
+    private int panelX, panelY, panelWidth, panelHeight;
 
     CameraMenuScreen(PlayerCamera camera, DexStore dex, DexControls controls) {
         this(camera, dex, controls, null);
@@ -34,122 +44,162 @@ public final class CameraMenuScreen extends Screen {
         this.parent = parent;
     }
 
-    @Override protected void init() {
-        panel = Math.min(224, width - 12);
-        step = 16 + Math.min(4, settings().preferences().uiScale());
-        int tabWidth = (panel - 6) / Page.values().length;
-        for (var tab : Page.values()) {
-            String label = com.playerdex.UiText.get("playerdex.camera.page." + tab.name());
-            button(label, 9 + tab.ordinal() * tabWidth, 23, tabWidth - 1,
-                    () -> { page = tab; scroll = 0; }, com.playerdex.UiText.get("playerdex.ui.open") + label).active = tab != page;
-        }
-        row = 43 - scroll * step;
-        switch (page) {
-            case Photo -> {
-                for (var option : page.options) option(option);
-                item(com.playerdex.UiText.get("playerdex.ui.shutter_sound"), on(settings().shutterSound()), () -> capture(0), com.playerdex.UiText.get("playerdex.ui.play_the_shutter_sound"));
-                item(com.playerdex.UiText.get("playerdex.ui.freeze_frame"), on(settings().freezeFrame()), () -> capture(1), com.playerdex.UiText.get("playerdex.ui.briefly_hold_the_captured_frame"));
-                item(com.playerdex.UiText.get("playerdex.ui.develop_preview"), on(settings().developPreview()), () -> capture(2), com.playerdex.UiText.get("playerdex.ui.animate_the_developing_photo"));
-                item(com.playerdex.UiText.get("playerdex.ui.max_subjects"), settings().maxSubjects().toString(), () -> capture(3), com.playerdex.UiText.get("playerdex.ui.maximum_credits_per_photo"));
-                if (camera != null) item(com.playerdex.UiText.get("playerdex.ui.view_last_photo"), "", () -> {
-                    onClose();
-                    camera.perform(minecraft, CameraAction.PLAYBACK);
-                }, com.playerdex.UiText.get("playerdex.ui.open_the_latest_local_photo_in_playback"));
-            }
-            case Camera -> {
-                if (row >= 43 && row + 31 < height - 28) {
-                    styleCard(com.playerdex.UiText.get("playerdex.ui.full_body"), "camera_body", 0);
-                    styleCard(com.playerdex.UiText.get("playerdex.ui.compact"), "compact", 1);
-                    styleCard(com.playerdex.UiText.get("playerdex.ui.minimal"), "minimal", 2);
-                }
-                row += 32;
-                for (var option : page.options) option(option);
-            }
-            case Subjects -> {
-                for (var option : page.options) option(option);
-                item(com.playerdex.UiText.get("playerdex.ui.advanced"), advanced ? com.playerdex.UiText.get("playerdex.ui.open_suffix") : com.playerdex.UiText.get("playerdex.ui.closed"), () -> advanced = !advanced, com.playerdex.UiText.get("playerdex.ui.additional_camera_choices"));
-                if (advanced) {
-                    for (var option : new Option[]{Option.MARKERS, Option.QUALITY, Option.ASPECT})
-                        item(option.title(), settings().preferences().label(option),
-                                () -> dex.updateCameraPreferences(settings().preferences().cycle(option, true)), option.title());
-                }
-                if (row >= 43 && row + 15 < height - 27) {
-                    String label = com.playerdex.UiText.get("playerdex.ui.minimum_size_suffix");
-                    var slider = new net.minecraft.client.gui.components.AbstractSliderButton(11, row, panel - 10, 15,
-                            Component.literal(label), settings().preferences().minimumSubjectPercent() / 50.0) {
-                        @Override protected void updateMessage() {
-                            setMessage(Component.literal(label + " · " + Math.round(value * 50) + "%"));
-                        }
-                        @Override protected void applyValue() {
-                            dex.updateCameraPreferences(settings().preferences().withMinimum((int) Math.round(value * 50)));
-                        }
-                        @Override public void extractWidgetRenderState(GuiGraphicsExtractor g, int x, int y, float delta) {
-                            PlayerDexArt.panel(g, PlayerDexArt.CAMERA_LCD, getX(), getY(), getWidth(), getHeight());
-                            int edge = getX() + 3 + (int) ((getWidth() - 6) * value);
-                            g.fill(getX() + 3, getY() + 12, edge, getY() + 14, 0xFF6DC6B1);
-                            g.centeredText(font, getMessage(), getX() + getWidth() / 2, getY() + 3, 0xFFA2EAD8);
-                        }
-                    };
-                    slider.setMessage(Component.literal(label + " · " + settings().preferences().minimumSubjectPercent() + "%"));
-                    slider.setTooltip(Tooltip.create(Component.translatable("playerdex.ui.minimum_projected_fraction_of_frame_height_for_photo_credit")));
-                    addRenderableWidget(slider);
-                }
-                row += step;
-            }
-            case Scene -> {
-                option(Option.NAMETAGS);
-                row += step;
-                if (camera != null) item(com.playerdex.UiText.get("playerdex.ui.selfie"), on(camera.isSelfie(minecraft)), () -> camera.toggleSelfie(minecraft),
-                        com.playerdex.UiText.get("playerdex.ui.use_vanilla_front_facing_third_person"));
-                item(com.playerdex.UiText.get("playerdex.ui.playerdex_zoom"), on(settings().zoomEnabled()),
-                        () -> dex.updateViewfinder(!settings().zoomEnabled(), null, null, null),
-                        CameraSettings.DEFAULT.zoomEnabled() ? com.playerdex.UiText.get("playerdex.ui.use_the_built_in_zoom") : com.playerdex.UiText.get("playerdex.ui.external_zoom_mod_detected"));
-                item(com.playerdex.UiText.get("playerdex.ui.max_zoom"), settings().maxZoom() + "×", () -> capture(4), com.playerdex.UiText.get("playerdex.ui.maximum_playerdex_magnification"));
-                item(com.playerdex.UiText.get("playerdex.ui.scale_sensitivity"), on(settings().scaleSensitivity()),
-                        () -> dex.updateViewfinder(null, !settings().scaleSensitivity(), null, null),
-                        com.playerdex.UiText.get("playerdex.ui.reduce_mouse_sensitivity_while_zoomed"));
-            }
-            case Data -> item(com.playerdex.UiText.get("playerdex.ui.data_and_privacy"), "", () -> minecraft.setScreenAndShow(new com.playerdex.screen.DataScreen(this, dex)), com.playerdex.UiText.get("playerdex.ui.manage_local_data"));
-            case Controls -> {
-                item(com.playerdex.UiText.get("playerdex.ui.minecraft_controls"), "", () -> minecraft.setScreenAndShow(new ControlsScreen(this, minecraft.options)),
-                        com.playerdex.UiText.get("playerdex.ui.open_vanilla_controls_to_rebind_the_keys"));
-                for (var binding : controls.bindings()) {
-                    item(Component.translatable(binding.getName()).getString(), binding.getTranslatedKeyMessage().getString(),
-                            null, com.playerdex.UiText.get("playerdex.ui.change_this_binding_in_minecraft_controls"));
-                }
-            }
-        }
-        button(com.playerdex.UiText.get("playerdex.ui.done"), panel - 37, height - 22, 38, this::onClose, com.playerdex.UiText.get("playerdex.ui.close_this_menu"));
-        if (page != Page.Controls) button(com.playerdex.UiText.get("playerdex.ui.reset_category"), 11, height - 22, 85, this::reset, com.playerdex.UiText.get("playerdex.ui.restore_this_category_s_defaults"));
-        if (scroll > 0) button("↑", panel - 79, height - 22, 18, () -> scroll--, com.playerdex.UiText.get("playerdex.ui.previous_settings"));
-        if (row > height - 27) button("↓", panel - 58, height - 22, 18, () -> scroll++, com.playerdex.UiText.get("playerdex.ui.more_settings"));
+    static int panelWidth(int width, boolean live) {
+        return Math.max(64, Math.min(PANEL_MAX, live ? width / 2 - 12 : width - 20));
     }
 
-    private void styleCard(String label, String style, int index) {
-        int w = (panel - 10) / 3;
-        var card = button(label, 11 + index * w, row + 15, w - 2,
-                () -> dex.updateCameraPreferences(settings().preferences().with(Option.STYLE, style)),
-                com.playerdex.UiText.get("playerdex.ui.preview") + label);
+    int previewStart(int width) {
+        return camera == null ? 0 : Math.min(width - 24, panelWidth(width, true) + 12);
+    }
+
+    @Override protected void init() {
+        notes.clear();
+        panelWidth = panelWidth(width, camera != null);
+        panelX = camera == null ? (width - panelWidth) / 2 : 6;
+        var items = rows();
+        int visible = Math.clamp((height - 60) / STEP, 1, Math.max(1, items.size()));
+        panelHeight = 53 + visible * STEP;
+        panelY = Math.max(3, (height - panelHeight) / 2);
+        limit = Math.max(0, items.size() - visible);
+        scroll = Math.clamp(scroll, 0, limit);
+        addTabs();
+
+        int rowY = panelY + 38;
+        for (int i = scroll; i < Math.min(scroll + visible, items.size()); i++) {
+            var row = items.get(i);
+            if (row.style()) {
+                style("playerdex.ui.full_body", "camera_body", 0, rowY);
+                style("playerdex.ui.compact", "compact", 1, rowY);
+                style("playerdex.ui.minimal", "minimal", 2, rowY);
+            } else if (row.action() == null) {
+                notes.add(new Note(row.label(), rowY));
+            } else {
+                button(row.label(), panelX + 5, rowY, panelWidth - 10, row.action(), row.tip());
+            }
+            rowY += STEP;
+        }
+        int foot = panelY + panelHeight - 15;
+        button(Component.translatable("gui.done"), panelX + panelWidth - 42, foot, 37,
+                this::onClose, Component.translatable("playerdex.ui.close_this_menu"));
+        if (limit > 0) {
+            button(Component.literal("↑"), panelX + 5, foot, 17, () -> scroll--,
+                    Component.translatable("playerdex.ui.previous_settings")).active = scroll > 0;
+            button(Component.literal("↓"), panelX + 24, foot, 17, () -> scroll++,
+                    Component.translatable("playerdex.ui.more_settings")).active = scroll < limit;
+        }
+    }
+
+    private void addTabs() {
+        var pages = Page.values();
+        int available = panelWidth - 10;
+        int[] widths = new int[pages.length];
+        int wanted = 0;
+        for (var tab : pages) {
+            int w = font.width(Component.translatable("playerdex.camera.page." + tab.name())) + 6;
+            widths[tab.ordinal()] = w;
+            wanted += w;
+        }
+        int at = panelX + 5;
+        int leftover = available - wanted;
+        for (var tab : pages) {
+            int i = tab.ordinal();
+            int w = leftover >= 0
+                    ? widths[i] + (leftover * (i + 1) / pages.length - leftover * i / pages.length)
+                    : available * (i + 1) / pages.length - available * i / pages.length;
+            var label = Component.translatable("playerdex.camera.page." + tab.name());
+            var button = (MenuButton) button(label, at, panelY + 20, w - 1,
+                    () -> { page = tab; scroll = 0; status = Component.empty(); }, label);
+            if (leftover < 0 && tab == Page.Camera) button.shortName = Component.translatable("playerdex.camera.page.short_camera");
+            if (leftover < 0 && tab == Page.Subjects) button.shortName = Component.translatable("playerdex.camera.page.short_subjects");
+            button.active = tab != page;
+            at += w;
+        }
+    }
+
+    private List<Row> rows() {
+        var rows = new ArrayList<Row>();
+        var settings = settings();
+        switch (page) {
+            case Photo -> {
+                rows.add(option(Option.ASPECT, true));
+                rows.add(option(Option.QUALITY, true));
+                rows.add(option(Option.FLASH, false));
+                rows.add(toggle("playerdex.ui.shutter_sound", settings.shutterSound(), () -> capture(0)));
+                rows.add(new Row(Component.translatable("playerdex.ui.view_last_photo"), () -> {
+                    if (camera != null) {
+                        onClose();
+                        camera.perform(minecraft, CameraAction.PLAYBACK);
+                    } else {
+                        var photo = new com.playerdex.data.PhotoStore(dex.folder().resolve("photos"), dex).latest();
+                        if (photo != null) com.playerdex.PlayerDexClient.showPhoto(minecraft, photo);
+                        else status = Component.translatable("playerdex.camera.no_saved_photo");
+                    }
+                }, Component.translatable("playerdex.ui.open_the_latest_local_photo_in_playback"), false));
+            }
+            case Camera -> {
+                rows.add(new Row(Component.empty(), null, null, true));
+                rows.add(option(Option.GRID, false));
+                if (settings.viewfinderStyle().equals("compact")) rows.add(option(Option.COMPACT_SIZE, false));
+            }
+            case Scene -> {
+                rows.add(option(Option.NAMETAGS, false));
+                rows.add(note("playerdex.camera.nametag_note"));
+                if (camera != null) rows.add(toggle("playerdex.ui.selfie", camera.isSelfie(minecraft), () -> camera.toggleSelfie(minecraft)));
+                if (camera == null) rows.add(note("playerdex.camera.selfie_live"));
+                rows.add(toggle("playerdex.ui.playerdex_zoom", settings.zoomEnabled(),
+                        () -> dex.updateViewfinder(!settings().zoomEnabled(), null, null, null)));
+                if (!CameraSettings.DEFAULT.zoomEnabled()) rows.add(note("playerdex.ui.external_zoom_mod_detected"));
+            }
+            case Subjects -> {
+                rows.add(value(Option.MARKERS.title(), settings.preferences().label(Option.MARKERS), this::cycleMarkers, null));
+                rows.add(option(Option.MAIN_ONLY, false));
+            }
+            case More -> {
+                rows.add(toggle("playerdex.ui.freeze_frame", settings.freezeFrame(), () -> capture(1)));
+                rows.add(toggle("playerdex.ui.develop_preview", settings.developPreview(), () -> capture(2)));
+                rows.add(value(UiText.get("playerdex.ui.max_subjects"), UiText.number(settings.maxSubjects()), () -> capture(3), null));
+                rows.add(option(Option.MARKER_NAMES, false));
+                rows.add(note("playerdex.camera.marker_accent"));
+                rows.add(toggle("playerdex.camera.dot_markers", settings.preferences().get(Option.MARKERS).equals("dot"),
+                        () -> dex.updateCameraPreferences(settings().preferences().with(Option.MARKERS,
+                                settings().preferences().get(Option.MARKERS).equals("dot") ? "brackets" : "dot"))));
+                rows.add(value(UiText.get("playerdex.ui.minimum_size_suffix"), UiText.number(settings.preferences().minimumSubjectPercent()) + "%",
+                        () -> {
+                            var pref = settings().preferences();
+                            int current = pref.minimumSubjectPercent();
+                            dex.updateCameraPreferences(pref.withMinimum(current >= 50 ? 0 : current + 1 + (current % 2 == 0 ? 1 : 0)));
+                        }, Component.translatable("playerdex.ui.minimum_projected_fraction_of_frame_height_for_photo_credit")));
+                rows.add(value(UiText.get("playerdex.ui.max_zoom"), settings.maxZoom() + "×", () -> capture(4), null));
+                rows.add(toggle("playerdex.ui.scale_sensitivity", settings.scaleSensitivity(),
+                        () -> dex.updateViewfinder(null, !settings().scaleSensitivity(), null, null)));
+                rows.add(option(Option.SCALE, false));
+                rows.add(option(Option.DIMMING, false));
+                rows.add(option(Option.HOOKS, false));
+            }
+        }
+        return rows;
+    }
+
+    private void cycleMarkers() {
+        var preferences = settings().preferences();
+        String next = switch (preferences.get(Option.MARKERS)) {
+            case "brackets" -> "name_only";
+            case "name_only" -> "off";
+            default -> "brackets";
+        };
+        dex.updateCameraPreferences(preferences.with(Option.MARKERS, next));
+    }
+
+    private void style(String key, String style, int index, int y) {
+        int w = (panelWidth - 10) / 3;
+        var label = Component.translatable(key);
+        var card = (MenuButton) button(label, panelX + 5 + index * w, y, w - 2,
+                () -> dex.updateCameraPreferences(settings().preferences().with(Option.STYLE, style)), label);
+        card.styleIcon = index;
         card.active = !settings().viewfinderStyle().equals(style);
     }
 
-    private void reset() {
-        var s = settings();
-        var defaults = CameraSettings.DEFAULT;
-        var preferences = s.preferences();
-        for (var option : page.options) preferences = preferences.with(option, defaults.preferences().get(option));
-        if (page == Page.Camera) preferences = preferences.with(Option.STYLE, "camera_body");
-        if (page == Page.Subjects) preferences = preferences.withMinimum(6);
-        dex.updateCameraPreferences(preferences);
-        if (page == Page.Photo) dex.updateCameraSettings(settings().withCapture(true, true, true, 3, s.maxZoom()));
-        if (page == Page.Scene) {
-            dex.resetCameraZoom();
-            if (camera != null && camera.isSelfie(minecraft)) camera.toggleSelfie(minecraft);
-        }
-    }
-
     private CameraSettings settings() { return dex.cameraSettings(); }
-    private static String on(boolean enabled) { return enabled ? com.playerdex.UiText.get("playerdex.ui.on_suffix") : com.playerdex.UiText.get("playerdex.ui.off_suffix"); }
 
     private void capture(int field) {
         var s = settings();
@@ -158,65 +208,76 @@ public final class CameraMenuScreen extends Screen {
                 field == 4 ? (s.maxZoom() >= 8 ? 1 : Math.min(8, s.maxZoom() + 1)) : s.maxZoom()));
     }
 
-    private void option(Option option) {
-        item(option.title(), settings().preferences().label(option), () -> dex.cycleCameraOption(option),
-                switch (option) {
-                    case QUALITY -> settings().preferences().quality().estimate();
-                    case NAMETAGS -> com.playerdex.UiText.get("playerdex.ui.only_affects_label_rendering_while_camera_mode_is_open");
-                    case COMPACT_SIZE -> com.playerdex.UiText.get("playerdex.ui.compact_only_a_smaller_window_captures_fewer_source_pixels_at_1_photos_never_upscale");
-                    default -> com.playerdex.UiText.get("playerdex.ui.change") + option.title();
-                });
+    private Row option(Option option, boolean advanced) {
+        var pref = settings().preferences();
+        var tip = option == Option.QUALITY ? Component.literal(pref.quality().estimate()) : null;
+        return value(option.title(), pref.label(option),
+                () -> dex.updateCameraPreferences(settings().preferences().cycle(option, advanced)), tip);
     }
 
-    private void item(String label, String value, Runnable change, String tooltip) {
-        if (row >= 43 && row + 15 < height - 27) {
-            button(value.isEmpty() ? label : label + " · " + value, 11, row, panel - 10, change, tooltip);
-        }
-        row += step;
+    private static Row toggle(String key, boolean enabled, Runnable action) {
+        return value(UiText.get(key), UiText.get(enabled ? "playerdex.ui.on_suffix" : "playerdex.ui.off_suffix"), action, null);
     }
+    private static Row value(String label, String value, Runnable action, Component tip) {
+        return new Row(Component.translatable("playerdex.settings.value", label, value), action, tip, false);
+    }
+    private static Row note(String key) { return new Row(Component.translatable(key), null, null, false); }
 
-    private Button button(String label, int x, int y, int width, Runnable change, String tooltip) {
+    private Button button(Component label, int x, int y, int width, Runnable change, Component tip) {
         var button = new MenuButton(label, x, y, width, ignored -> {
-            if (change != null) change.run();
+            change.run();
             if (minecraft.gui.screen() == this) rebuildWidgets();
         });
-        button.setTooltip(Tooltip.create(Component.literal(tooltip)));
+        button.setTooltip(Tooltip.create(tip == null ? label : tip));
         return addRenderableWidget(button);
     }
 
     private final class MenuButton extends Button {
-        MenuButton(String label, int x, int y, int width, OnPress press) {
-            super(x, y, width, 15, Component.literal(label), press, DEFAULT_NARRATION);
+        private int styleIcon = -1;
+        private Component shortName;
+        MenuButton(Component label, int x, int y, int width, OnPress press) {
+            super(x, y, width, STEP - 2, label, press, DEFAULT_NARRATION);
         }
-        @Override protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-            PlayerDexArt.panel(g, isHoveredOrFocused() ? PlayerDexArt.CAMERA_LCD : PlayerDexArt.CAMERA_CONTROL,
-                    getX(), getY(), getWidth(), getHeight());
+        @Override protected void extractContents(GuiGraphicsExtractor g, int x, int y, float delta) {
+            g.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), isHoveredOrFocused() ? 0xFF355058 : 0xFF27383F);
             if (!active) g.outline(getX(), getY(), getWidth(), getHeight(), 0xFF6DC6B1);
-            String label = getMessage().getString();
-            int textWidth = font.width(label);
-            float scale = Math.min(1, (getWidth() - 4) / (float) Math.max(1, textWidth));
-            var pose = g.pose();
-            pose.pushMatrix().translate(getX() + getWidth() / 2f, getY() + (getHeight() - 8 * scale) / 2f).scale(scale);
-            g.text(font, label, -textWidth / 2, 0, active ? 0xFFA2EAD8 : 0xFFFFFFFF, false);
-            pose.popMatrix();
+            int icon = styleIcon >= 0 && getWidth() >= 24 ? 14 : 0;
+            if (icon > 0) {
+                int xx = getX() + 3, yy = getY() + 4;
+                if (styleIcon == 0) g.blit(PlayerDexArt.CAMERA_BACK, xx, yy - 1, xx + 11, yy + 7, 0, 1, 0, 1);
+                else g.outline(xx, yy, 10, 6, styleIcon == 1 ? INK : 0x89D3F4E9);
+            }
+            String label = (shortName == null ? getMessage() : shortName).getString();
+            String shortLabel = TextFit.ellipsis(font, label, getWidth() - 4 - icon);
+            g.text(font, shortLabel, getX() + icon + (getWidth() - icon - font.width(shortLabel)) / 2, getY() + 3, INK, false);
+            if (!shortLabel.equals(label) && isHoveredOrFocused()) g.setTooltipForNextFrame(getMessage(), x, y);
         }
     }
 
     @Override public void extractRenderState(GuiGraphicsExtractor g, int x, int y, float delta) {
-        PlayerDexArt.panel(g, PlayerDexArt.CAMERA_LCD, 6, 5, panel, height - 10);
-        g.text(font, title, 14, 12, 0xFFA2EAD8, false);
-        if (page == Page.Camera && scroll == 0 && height > 104) {
-            int w = (panel - 10) / 3;
-            g.blit(PlayerDexArt.CAMERA_BACK, 11 + w / 2 - 12, 41, 11 + w / 2 + 12, 56, 0, 1, 0, 1);
-            g.outline(11 + w + w / 2 - 10, 44, 20, 12, 0xFFBCCBCC);
-            g.outline(11 + w * 2 + w / 2 - 7, 45, 14, 10, 0x809FEADB);
-        }
-        if (page == Page.Scene && scroll <= 1) {
-            int noteY = 46 + (1 - scroll) * step;
-            if (noteY < height - 34) g.text(font, com.playerdex.UiText.get("playerdex.camera.nametag_note"),
-                    13, noteY, 0xFFA2EAD8, false);
+        // Draw the opaque panel as one fill instead of a scaled 9-slice. A
+        // uniform inset avoids sampling adjacent slices against the live scene.
+        g.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, 0xF0152429);
+        g.outline(panelX, panelY, panelWidth, panelHeight, 0xFF536A6C);
+        String heading = TextFit.ellipsis(font, status.getString().isEmpty() ? title.getString() : status.getString(), panelWidth - 12);
+        g.text(font, heading, panelX + 6, panelY + 7, INK, false);
+        for (var note : notes) {
+            String text = note.message().getString();
+            var shortText = TextFit.ellipsis(font, text, panelWidth - 12);
+            g.text(font, shortText, panelX + 6, note.y() + 3, INK, false);
+            if (!shortText.equals(text) && x >= panelX && x < panelX + panelWidth && y >= note.y() && y < note.y() + STEP)
+                g.setTooltipForNextFrame(note.message(), x, y);
         }
         super.extractRenderState(g, x, y, delta);
+    }
+
+    @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
+        if (vertical != 0 && x >= panelX && x < panelX + panelWidth && limit > 0) {
+            scroll = Math.clamp(scroll + (vertical < 0 ? 1 : -1), 0, limit);
+            rebuildWidgets();
+            return true;
+        }
+        return super.mouseScrolled(x, y, horizontal, vertical);
     }
 
     @Override public boolean isPauseScreen() { return false; }
@@ -229,19 +290,11 @@ public final class CameraMenuScreen extends Screen {
             com.playerdex.PlayerDexClient.showBook(minecraft);
             return true;
         }
-        if (controls.actions().get(CameraAction.MENU).matches(event)) {
-            onClose();
-            return true;
-        }
+        if (controls.actions().get(CameraAction.MENU).matches(event)) { onClose(); return true; }
         return super.keyPressed(event);
     }
 
-    private enum Page {
-        Photo(Option.ASPECT, Option.QUALITY, Option.FLASH),
-        Camera(Option.ASPECT, Option.GRID, Option.COMPACT_SIZE, Option.SCALE, Option.DIMMING),
-        Subjects(Option.MARKERS, Option.MARKER_NAMES, Option.MAIN_ONLY),
-        Scene(Option.NAMETAGS), Controls, Data;
-        final Option[] options;
-        Page(Option... options) { this.options = options; }
-    }
+    private enum Page { Photo, Camera, Scene, Subjects, More }
+    private record Row(Component label, Runnable action, Component tip, boolean style) {}
+    private record Note(Component message, int y) {}
 }

@@ -164,7 +164,7 @@ public final class PlayerCamera {
         updateCursor(client);
         for (CameraAction action : CameraAction.values()) {
             var binding = controls.actions().get(action);
-            while (binding.consumeClick()) {
+            while (binding != null && binding.consumeClick()) {
                 if (!controls.viewfinder().same(binding)) {
                     perform(client, action);
                 }
@@ -195,7 +195,8 @@ public final class PlayerCamera {
             return true;
         }
         for (CameraAction bound : CameraAction.values()) {
-            if (controls.actions().get(bound).matches(key)) {
+            var binding = controls.actions().get(bound);
+            if (binding != null && binding.matches(key)) {
                 if (action == GLFW.GLFW_PRESS) {
                     perform(client, bound);
                 }
@@ -472,10 +473,14 @@ public final class PlayerCamera {
         double ratio = frameAspect(aspect.ratio(), System.nanoTime());
         var preferences = settings.preferences();
         boolean pocket = settings.viewfinderStyle().equals("compact");
-        var compact = pocket ? CompactCameraLayout.fit(target.width, target.height, guiScale, ratio,
+        int shift = client.gui.screen() instanceof CameraMenuScreen menu ? menu.previewStart(target.width / guiScale) : 0;
+        int previewWidth = target.width - shift * guiScale;
+        var compact = pocket ? CompactCameraLayout.fit(previewWidth, target.height, guiScale, ratio,
                 preferences.uiScale(), preferences.compactSize()) : null;
+        if (compact != null && shift > 0) compact = compact.shifted(shift);
         var frame = pocket ? compact == null ? null : compact.frame()
-                : ViewfinderFrame.fit(target.width, target.height, guiScale, ratio, true, preferences.uiScale());
+                : ViewfinderFrame.fit(previewWidth, target.height, guiScale, ratio, settings.hasCameraBody(), preferences.uiScale());
+        if (!pocket && frame != null && shift > 0) frame = frame.shifted(shift);
         var camera = state.levelRenderState.cameraRenderState;
         float verticalScale = camera.projectionMatrix.m11();
         if (frame == null || !camera.initialized || camera.isPanoramicMode || client.getConnection() == null
@@ -610,7 +615,7 @@ public final class PlayerCamera {
         if (frame != null && frame.matches(target.width, target.height, renderer.gameRenderState().windowRenderState.guiScale)) {
             lastFrame = frame;
             lastFrameLevel = client.level;
-            if (request != null && request.level == modeLevel) {
+            if (client.gui.screen() == null && request != null && request.level == modeLevel) {
                 photograph(client, renderer, frame);
             }
         } else {
@@ -633,7 +638,7 @@ public final class PlayerCamera {
             int slide = ViewfinderOverlay.slide(frame.compact, graphics.guiHeight(), transition);
             boolean interactive = client.gui.screen() == null;
             controlOverlay.draw(client, graphics, layout, controls, frame.settings,
-                    interactive && freeCursor && slide == 0, selfie, playback, confirmDelete, playbackMessage, playbackTextures, slide);
+                    interactive && freeCursor && slide == 0, selfie, playback, confirmDelete, playbackMessage, playbackTextures, slide, effects && now - shutterAt >= 0 && now - shutterAt < ViewfinderOverlay.IRIS);
         } else if (effects && lastFrame != null && lastFrameLevel == client.level
                 && now - lowered < ViewfinderOverlay.TRANSITION
                 && lastFrame.matches(target.width, target.height, renderer.gameRenderState().windowRenderState.guiScale)) {
@@ -642,7 +647,7 @@ public final class PlayerCamera {
                     lastFrame.settings, List.of(), lastFrame.zoom,
                     dex.lifetimePhotos(), transition, false, true, -1, now);
         }
-        if (playback == null && active(client)) {
+        if (playback == null && active(client) && client.gui.screen() == null) {
             feedback.draw(client, graphics, frame == null ? null : frame.frame, frame == null ? null : frame.compact,
                     dex.cameraSettings().hasCameraBody(), now);
         }
@@ -711,7 +716,7 @@ public final class PlayerCamera {
         boolean atLimit = limit > 1 && magnification >= limit - 0.006;
         com.playerdex.data.LocalFiles.submit(() -> {
             photos.add(exposure.subjects, exposure.time, magnification, atLimit, exposure.preview.visibleSubjects,
-                    exposure.preview.aspect, image.image());
+                    exposure.preview.aspect, image.image(), image.region(), exposure.preview.quality);
             return true;
         }).whenComplete((ok, failure) -> client.execute(() -> {
             if (client.level != exposure.level || !active(client)) return;
@@ -736,8 +741,7 @@ public final class PlayerCamera {
         }
         if (dex.notificationsEnabled()) {
             for (var subject : newcomers) {
-                client.gui.hud.getChat().addClientSystemMessage(
-                        Component.translatable("playerdex.new_entry", subject.name()));
+                com.playerdex.PlayerDexClient.newEntryToast(client, subject.name());
             }
         }
         if (dex.cameraSettings().shutterSound()) {

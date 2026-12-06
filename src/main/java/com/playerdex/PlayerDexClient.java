@@ -26,6 +26,14 @@ public final class PlayerDexClient implements ClientModInitializer {
     private static final long SAVE_INTERVAL = Duration.ofSeconds(30).toNanos();
     private static final net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId TIP =
             new net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId();
+    private static final net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId NEW_ENTRY =
+            new net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId();
+
+    public static void newEntryToast(Minecraft client, String username) {
+        net.minecraft.client.gui.components.toasts.SystemToast.addOrUpdate(client.gui.toastManager(), NEW_ENTRY,
+                Component.translatable("playerdex.settings.new_entry"), Component.literal(username));
+    }
+
     private static PlayerDexClient instance;
 
     private PlayerCamera camera;

@@ -66,6 +66,8 @@ public final class DexBookScreen extends Screen {
     private int top;
     private int bookWidth;
     private int bookHeight;
+    private BookLayout layout;
+    private Button deleteEntry;
     private int skinRefresh;
     private PlayerSkin selectedSkin;
     private String[] statLines;
@@ -98,19 +100,28 @@ public final class DexBookScreen extends Screen {
             catch (java.io.IOException failure) { return false; }
         }).thenAccept(full -> minecraft.execute(() -> fullStorage = full));
 
-        bookWidth = Math.min(442, width - 66);
-        bookHeight = Math.min(268, height - 38);
-        left = (width - bookWidth) / 2;
-        top = (height - bookHeight) / 2;
-        int pageWidth = bookWidth / 2 - 30;
-        int x = left + 14;
-        int footerY = top + bookHeight - 26;
-        int detailsX = left + bookWidth / 2 + 15;
+        layout = BookLayout.fit(width, height);
+        var cover = layout.cover();
+        bookWidth = cover.width();
+        bookHeight = cover.height();
+        left = cover.x();
+        top = cover.y();
+        var list = layout.left();
+        var detail = layout.right();
+        int pageWidth = list.width();
+        int x = list.x();
+        int footerY = list.bottom() - 14;
+        int detailsX = detail.x();
+        int detailsWidth = detail.width();
         int half = (pageWidth - 4) * 55 / 100;
+        int searchY = layout.body(false).y();
+        int sortY = searchY + 18;
+        int rowsY = sortY + 18;
+        int rowHeight = Math.clamp(footerY - rowsY, 12, ROW_HEIGHT);
 
         BookTheme.tabs(this::addRenderableWidget, left, top, bookWidth, BookTheme.Tab.DEX, this::openTab);
 
-        EditBox search = addRenderableWidget(new BookTheme.Field(font, x, top + 29, pageWidth, 16,
+        EditBox search = addRenderableWidget(new BookTheme.Field(font, x, searchY, pageWidth, 16,
                 Component.translatable("playerdex.ui.search_usernames"), false));
         search.setMaxLength(32);
         search.setValue(query);
@@ -121,14 +132,14 @@ public final class DexBookScreen extends Screen {
             button.setMessage(Component.literal(sort.label()));
             page = 0;
             applySearch();
-        }, x, top + 48, half, 15))
+        }, x, sortY, half, 15))
                 .setTooltip(Tooltip.create(Component.translatable("playerdex.ui.change_sort_order")));
         clearFilters = addRenderableWidget(BookTheme.button(Component.empty(), button -> ribbons.clear(),
-                x + half + 4, top + 48, pageWidth - half - 4, 15));
+                x + half + 4, sortY, pageWidth - half - 4, 15));
         clearFilters.setTooltip(Tooltip.create(Component.translatable("playerdex.ribbon.clear")));
-        rows = new EntryRow[Math.max(1, (bookHeight - 98) / ROW_HEIGHT)];
+        rows = new EntryRow[Math.max(1, (footerY - rowsY - 2) / rowHeight)];
         for (int i = 0; i < rows.length; i++) {
-            rows[i] = addRenderableWidget(new EntryRow(x, top + 70 + i * ROW_HEIGHT, pageWidth));
+            rows[i] = addRenderableWidget(new EntryRow(x, Math.min(footerY - rowHeight, rowsY) + i * rowHeight, pageWidth, rowHeight - 1));
         }
 
         previousPage = addRenderableWidget(BookTheme.button(Component.literal("‹"), button -> changePage(-1),
@@ -137,9 +148,9 @@ public final class DexBookScreen extends Screen {
         nextPage = addRenderableWidget(BookTheme.button(Component.literal("›"), button -> changePage(1),
                 x + pageWidth - 20, footerY, 20, 14));
         nextPage.setTooltip(Tooltip.create(Component.translatable("playerdex.ui.next_page")));
-        favorite = addRenderableWidget(new FavoriteBookmark(detailsX + pageWidth - 15, top + 11));
+        favorite = addRenderableWidget(new FavoriteBookmark(detail.right() - 17, detail.y()));
         favorite.setTooltip(Tooltip.create(Component.translatable("playerdex.ui.toggle_favorite")));
-        note = addRenderableWidget(new BookTheme.Field(font, detailsX, footerY - 18, pageWidth, 15,
+        note = addRenderableWidget(new BookTheme.Field(font, detailsX, footerY - 18, detailsWidth, 15,
                 Component.translatable("playerdex.ui.write_a_note"), true));
         note.setMaxLength(store.collectionSettings().noteMaxLength());
         note.setResponder(this::updateNote);
@@ -147,20 +158,20 @@ public final class DexBookScreen extends Screen {
             if (selected != null) {
                 minecraft.setScreenAndShow(new PhotoGalleryScreen(this, store, photos, selected));
             }
-        }, detailsX, footerY, pageWidth / 2 - 1, 14, BookTheme.GALLERY));
-        addRenderableWidget(BookTheme.button(Component.translatable("playerdex.data.entry"), button -> {
+        }, detailsX, footerY, detailsWidth / 2 - 1, 14, BookTheme.GALLERY));
+        deleteEntry = addRenderableWidget(BookTheme.button(Component.translatable("playerdex.data.entry"), button -> {
             if (selected != null) DataScreen.confirm(minecraft, this, store, photos, selected, true);
-        }, detailsX + pageWidth / 2, footerY, pageWidth / 2, 14));
+        }, detailsX + detailsWidth / 2, footerY, detailsWidth / 2, 14));
         setRarity = store.editorMode() ? addRenderableWidget(BookTheme.button(Component.translatable("playerdex.rarity.set"),
-                button -> cycleRarity(button), detailsX + pageWidth / 2, footerY - 36, pageWidth / 2, 14)) : null;
-        var camera = addRenderableWidget(new CameraBookmark(left + bookWidth - 25, Math.max(top + 30, footerY - 86)));
+                button -> cycleRarity(button), detailsX + detailsWidth / 2, footerY - 36, detailsWidth / 2, 14)) : null;
+        var camera = addRenderableWidget(new CameraBookmark(Math.min(width - 34, cover.right() - 1), Math.max(top + 18, Math.min(height - 36, footerY - 64))));
         camera.setTooltip(Tooltip.create(Component.translatable("screen.playerdex.take_photos")));
         camera.active = minecraft.player != null && !minecraft.player.isSpectator();
 
-        ribbons = new BookRibbons(filter, this::addRenderableWidget, this::removeWidget, () -> {
+        ribbons = new BookRibbons(filter, this::addRenderableWidget, () -> {
             page = 0;
             applySearch();
-        }, store.collectionSettings().uiEffects(), left, top + 24, top + bookHeight - 10, List.of(
+        }, store.collectionSettings().uiEffects(), highContrast(), layout, List.of(
                 new BookRibbons.Spec("favorite", "♥", null), new BookRibbons.Spec("photo", "▣", null),
                 new BookRibbons.Spec("note", "✎", null), new BookRibbons.Spec("rarity", "◆", this::rarityChoices),
                 new BookRibbons.Spec("tags", "#", this::tagChoices), new BookRibbons.Spec("length", "Aa", this::lengthChoices),
@@ -196,7 +207,7 @@ public final class DexBookScreen extends Screen {
             labels.put(tag.id(), tag.label());
         }
         return tags.entrySet().stream().map(item -> new BookRibbons.Choice(item.getKey(),
-                Component.translatable("playerdex.ribbon.tag_count", labels.get(item.getKey()), item.getValue()))).toList();
+                Component.translatable("playerdex.ribbon.tag_count", labels.get(item.getKey()), com.playerdex.UiText.number(item.getValue())))).toList();
     }
 
     private void cycleRarity(Button button) {
@@ -230,8 +241,8 @@ public final class DexBookScreen extends Screen {
             for (int i = 0; i < matches.size(); i++) if (matches.get(i).uuid().equals(revealEntry)) { page = i / rows.length; break; }
             revealEntry = null;
         }
-        clearFilters.setMessage(Component.translatable("playerdex.ribbon.count", filter.count()));
-        clearFilters.active = filter.count() != 0;
+        clearFilters.setMessage(Component.translatable("playerdex.ribbon.count", com.playerdex.UiText.number(filter.count())));
+        clearFilters.active = clearFilters.visible = filter.count() != 0;
         page = Math.min(page, pageCount() - 1);
         updateRows();
     }
@@ -260,7 +271,7 @@ public final class DexBookScreen extends Screen {
 
     private void updateSelection() {
         DexEntry entry = selected == null ? null : store.get(selected);
-        gallery.active = entry != null;
+        gallery.active = deleteEntry.active = entry != null;
         if (setRarity != null) {
             setRarity.active = entry != null;
             var pin = entry == null ? null : store.rarityList().rules().pin(entry.uuid());
@@ -275,7 +286,7 @@ public final class DexBookScreen extends Screen {
             rarityTitle = result.tier().nameText();
             chips = result.tags().stream().map(com.playerdex.collection.IdentityRarity.Tag::label).toList();
             refreshSelectedSkin(entry);
-            entryName = font.plainSubstrByWidth(entry.username(), bookWidth / 2 - 55);
+            entryName = entry.username();
             statLines = new String[]{com.playerdex.UiText.get("playerdex.ui.first") + formatDate(entry.firstSeen()), com.playerdex.UiText.get("playerdex.ui.last") + formatDate(entry.lastSeen()),
                     com.playerdex.UiText.get("playerdex.ui.seen") + com.playerdex.UiText.number(entry.timesSeen())};
         }
@@ -334,7 +345,6 @@ public final class DexBookScreen extends Screen {
 
     @Override
     public void tick() {
-        ribbons.tick();
         if (store.collectionRevision() != seenRevision) { seenRevision = store.collectionRevision(); applySearch(); }
         if (++skinRefresh >= 20) {
             skinRefresh = 0;
@@ -367,24 +377,24 @@ public final class DexBookScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        int center = left + bookWidth / 2;
-        int right = left + bookWidth;
-        int bottom = top + bookHeight;
-        BookTheme.book(graphics, left, top, bookWidth, bookHeight);
-        text(graphics, fullStorage ? com.playerdex.UiText.get("playerdex.storage.book_full")
-                : title.getString(), left + 14, top + 13, fullStorage ? 0xFF962D18 : INK);
-        if (matches.isEmpty()) {
-            int lineY = top + 74;
-            for (var line : font.split(Component.translatable("playerdex.ribbon.no_matches"), bookWidth / 2 - 25)) {
-                graphics.text(font, line, left + 16, lineY, MUTED_INK, false);
-                lineY += 11;
-            }
-        }
-        String pageText = com.playerdex.UiText.get("playerdex.ui.page_count", com.playerdex.UiText.number(page + 1), com.playerdex.UiText.number(pageCount()));
-        text(graphics, pageText, left + bookWidth / 4 - font.width(pageText) / 2, bottom - 22, MUTED_INK);
-        extractDetails(graphics, center + 15, right - center - 30, mouseX, mouseY);
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        effects.draw(graphics, left + 7, top + 7, right - 7, bottom - 12);
+        var list = layout.left();
+        BookTheme.book(graphics, layout);
+        TextFit.draw(graphics, font, fullStorage ? Component.translatable("playerdex.storage.book_full") : title,
+                list.line(list.y(), 12), false, fullStorage ? 0xFF962D18 : INK, mouseX, mouseY);
+        if (matches.isEmpty()) TextFit.draw(graphics, font, Component.translatable("playerdex.ribbon.no_matches"),
+                list.line(layout.body(false).y() + 40, 12), false, MUTED_INK, mouseX, mouseY);
+        int footer = list.bottom() - 14;
+        var pager = new BookLayout.Rect(list.x() + 22, footer, list.width() - 44, 14);
+        TextFit.draw(graphics, font, Component.translatable("playerdex.ui.page_count",
+                com.playerdex.UiText.number(page + 1), com.playerdex.UiText.number(pageCount())),
+                pager, true, MUTED_INK, mouseX, mouseY);
+        var detail = layout.right();
+        graphics.enableScissor(detail.x(), detail.y(), detail.right(), detail.bottom());
+        extractDetails(graphics, detail.x(), detail.width(), mouseX, mouseY);
+        graphics.disableScissor();
+        super.extractRenderState(graphics, ribbons.modal() ? -1 : mouseX, ribbons.modal() ? -1 : mouseY, partialTick);
+        effects.draw(graphics, layout);
+        ribbons.drawPanel(graphics, mouseX, mouseY, partialTick);
     }
 
     private void extractDetails(GuiGraphicsExtractor graphics, int x, int pageWidth, int mouseX, int mouseY) {
@@ -392,11 +402,13 @@ public final class DexBookScreen extends Screen {
         if (entry == null) {
             return;
         }
-        int visualY = top + 29;
-        int visualH = Math.max(18, Math.min(78, bookHeight - 153));
+        var area = layout.right();
+        TextFit.draw(graphics, font, entryName, new BookLayout.Rect(x, area.y(), pageWidth - 19, 13), false, INK, mouseX, mouseY);
+        int visualY = layout.body(true).y() + 3;
+        int visualH = Math.min(78, (setRarity == null ? note.getY() : setRarity.getY()) - visualY - 42);
+        if (visualH < 18 || pageWidth < 34) return;
         int modelWidth = Math.min((pageWidth - 11) / 2, visualH * 3 / 4);
-        int offset = effects.selectionOffset();
-        x += offset;
+
         Rarity rarity = store.rarity(entry);
         PlayerDexArt.panel(graphics, BookTheme.PORTRAIT, x, visualY, modelWidth, visualH);
         portrait.draw(graphics, selectedSkin, x + 1, visualY + 1, modelWidth - 2, visualH - 2,
@@ -416,22 +428,19 @@ public final class DexBookScreen extends Screen {
         BookTheme.sprite(graphics, BookTheme.TAPE, photoX + (photoW - 22) / 2, photoY - 4, 22, 8);
         pose.popMatrix();
         if (entry.photos().isEmpty() && visualH > 43) {
-            String empty = font.plainSubstrByWidth(com.playerdex.UiText.get("playerdex.ui.no_photo_yet"), Math.max(1, pageWidth - modelWidth - 5));
-            text(graphics, empty, photoX + (photoW - font.width(empty)) / 2, visualY + visualH - 9, MUTED_INK);
+            TextFit.draw(graphics, font, Component.translatable("playerdex.ui.no_photo_yet"),
+                    new BookLayout.Rect(x + modelWidth + 4, visualY + visualH - 10, pageWidth - modelWidth - 4, 10),
+                    true, MUTED_INK, mouseX, mouseY);
         }
-        text(graphics, entryName, x, top + 13, INK);
         if (usingDefaultSkin && visualH > 30) {
-            String label = defaultSkinLabel;
-            int labelWidth = font.width(label);
-            float scale = Math.min(1f, (modelWidth - 4) / (float) Math.max(1, labelWidth));
             graphics.fill(x + 1, visualY + visualH - 11, x + modelWidth - 1, visualY + visualH - 1, 0xD9FAF2DD);
-            graphics.pose().pushMatrix().translate(x + (modelWidth - labelWidth * scale) / 2, visualY + visualH - 9).scale(scale);
-            text(graphics, label, 0, 0, INK);
-            graphics.pose().popMatrix();
+            TextFit.draw(graphics, font, defaultSkinLabel, new BookLayout.Rect(x + 2, visualY + visualH - 11, modelWidth - 4, 10),
+                    true, INK, mouseX, mouseY);
         }
         int stampY = visualY + visualH + 3;
         drawRarityBadge(graphics, rarity, x, stampY);
-        text(graphics, rarityTitle, x + 14, stampY + 2, store.rarityColor(rarity));
+        TextFit.draw(graphics, font, rarityTitle, new BookLayout.Rect(x + 14, stampY, pageWidth - 14, 11),
+                false, store.rarityColor(rarity), mouseX, mouseY);
         int chipsY = stampY + 13;
         int chipX = x;
         int chipRows = chips.isEmpty() ? 0 : 1;
@@ -443,7 +452,8 @@ public final class DexBookScreen extends Screen {
                 chipX = x;
                 chipsY += 12;
             }
-            drawChip(graphics, font.plainSubstrByWidth(chip, w - 6), chipX, chipsY, w);
+            if (chipsY + 11 >= (setRarity == null ? note.getY() : setRarity.getY()) - 3) break;
+            drawChip(graphics, chip, chipX, chipsY, w, mouseX, mouseY);
             chipX += w + 3;
         }
         for (int stat = 0; stat < statLines.length; stat++) {
@@ -452,14 +462,28 @@ public final class DexBookScreen extends Screen {
                 break;
             }
             BookTheme.sprite(graphics, stat == 2 ? BookTheme.EYE : BookTheme.CLOCK, x, y, 9, 9);
-            text(graphics, font.plainSubstrByWidth(statLines[stat], pageWidth - 13), x + 13, y + 1, MUTED_INK);
+            TextFit.draw(graphics, font, statLines[stat], new BookLayout.Rect(x + 13, y, pageWidth - 13, 10),
+                    false, MUTED_INK, mouseX, mouseY);
         }
     }
 
-    private void drawChip(GuiGraphicsExtractor graphics, String label, int x, int y, int width) {
+    private void drawChip(GuiGraphicsExtractor graphics, String label, int x, int y, int width, int mouseX, int mouseY) {
         boolean contrast = store.cameraSettings().preferences().enabled(com.playerdex.data.CameraPreferences.Option.HIGH_CONTRAST);
         graphics.fill(x, y, x + width, y + 11, contrast ? 0xFF282323 : 0xFFDED4BE);
-        text(graphics, label, x + 3, y + 2, contrast ? 0xFFFFFFFF : INK);
+        TextFit.draw(graphics, font, label, new BookLayout.Rect(x + 3, y, width - 6, 11), false,
+                contrast ? 0xFFFFFFFF : INK, mouseX, mouseY);
+    }
+
+    private boolean highContrast() {
+        return store.cameraSettings().preferences().enabled(com.playerdex.data.CameraPreferences.Option.HIGH_CONTRAST);
+    }
+
+    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        return ribbons.mouseClicked(event, doubleClick) || super.mouseClicked(event, doubleClick);
+    }
+
+    @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        return ribbons.keyPressed(event) || super.keyPressed(event);
     }
 
     private void drawRarityBadge(GuiGraphicsExtractor graphics, Rarity rarity, int x, int y) {
@@ -511,7 +535,7 @@ public final class DexBookScreen extends Screen {
 
     private final class CameraBookmark extends AbstractButton {
         CameraBookmark(int x, int y) {
-            super(x, y, 44, 35, Component.translatable("screen.playerdex.take_photos"));
+            super(x, y, 32, 29, Component.translatable("screen.playerdex.take_photos"));
         }
 
         @Override
@@ -526,11 +550,11 @@ public final class DexBookScreen extends Screen {
         protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
             int x = getX();
             int y = getY();
-            BookTheme.sprite(graphics, BookTheme.STRAP, x + 14, y - 12, 16, 26);
+            BookTheme.sprite(graphics, BookTheme.STRAP, x + 10, y - 10, 12, 21);
             float wiggle = isHoveredOrFocused() && store.collectionSettings().uiEffects()
                     ? (float) (0.10 * Math.sin(System.nanoTime() / 85_000_000.0)) : 0;
-            graphics.pose().pushMatrix().rotateAbout(wiggle, x + 22, y + 4);
-            BookTheme.sprite(graphics, PlayerDexArt.CAMERA, x, y - 4, 44, 44);
+            graphics.pose().pushMatrix().rotateAbout(wiggle, x + 16, y + 4);
+            BookTheme.sprite(graphics, PlayerDexArt.CAMERA, x, y - 3, 32, 32);
             graphics.pose().popMatrix();
         }
 
@@ -547,8 +571,8 @@ public final class DexBookScreen extends Screen {
         private String label;
         private boolean tagged;
 
-        EntryRow(int x, int y, int width) {
-            super(x, y, width, ROW_HEIGHT - 2, Component.empty());
+        EntryRow(int x, int y, int width, int height) {
+            super(x, y, width, height, Component.empty());
         }
 
         void setEntry(DexEntry entry) {
@@ -559,7 +583,7 @@ public final class DexBookScreen extends Screen {
             if (entry != null) {
                 skin = skin(entry);
                 rarity = store.rarity(entry);
-                label = font.plainSubstrByWidth(entry.username(), Math.max(1, getWidth() - 46));
+                label = entry.username();
                 var result = store.rarityDetails(entry);
                 tagged = !result.tags().isEmpty();
                 String tags = result.tags().stream().map(com.playerdex.collection.IdentityRarity.Tag::label)
@@ -588,7 +612,8 @@ public final class DexBookScreen extends Screen {
                     : BookTheme.CARD, x, y, getWidth(), getHeight());
             PlayerFaceExtractor.extractRenderState(graphics, skin, x + 4, y + 3, 15);
             int end = x + getWidth();
-            text(graphics, label, x + 23, y + 7, INK);
+            TextFit.draw(graphics, font, label, new BookLayout.Rect(x + 23, y, getWidth() - 59, getHeight()),
+                    false, INK, mouseX, mouseY);
             drawRarityBadge(graphics, rarity, end - 15, y + 5);
             if (tagged) text(graphics, "#", end - 24, y + 7, MUTED_INK);
             if (entry.favorite()) {

@@ -165,7 +165,7 @@ public final class DexStore {
                 var subjects = info.subjects().stream().filter(id -> !id.equals(owner)).toList();
                 if (subjects.isEmpty()) subjects = entries.values().stream().filter(e -> e.photos().contains(file)).map(DexEntry::uuid).toList();
                 return new PhotoMetadata(subjects, subjects.contains(info.mainSubject()) ? info.mainSubject() : subjects.getFirst(),
-                        info.zoom(), info.timestamp(), info.maxZoom(), info.visibleSubjects(), info.aspect());
+                        info.zoom(), info.timestamp(), info.maxZoom(), info.visibleSubjects(), info.aspect(), info.region(), info.quality());
             });
         }
         dirty = true;

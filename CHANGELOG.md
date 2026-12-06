@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-beta.4
+
+- Gave every Book tab separate page bounds, spine clearance, fitted labels and locale-formatted counts.
+- Fixed ribbon attachment and click handling. Gallery thumbnails show the scene crop when known and the viewer uses both pages.
+- Kept six default keybinds, put playback actions on buttons, and moved camera options into the five-tab Camera Menu.
+- Fixed camera control art and spacing, kept dimming off by default in Compact and Minimal, and placed live preview beside the menu.
+
 ## 0.1.0-beta.3
 
 - Simplified rarity to username length and built-in pins. Added tags and hid rank, cape, and legacy shiny features while preserving saved data.

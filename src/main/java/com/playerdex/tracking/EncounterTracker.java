@@ -8,7 +8,6 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.resources.DefaultPlayerSkin;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.PlayerSkin;
 
 import java.util.HashMap;
@@ -112,7 +111,7 @@ public final class EncounterTracker {
         if (previous == null) {
             entry = new DexEntry(id, name, now, now, 1, "unknown", List.of());
             if (store.notificationsEnabled()) {
-                client.gui.hud.getChat().addClientSystemMessage(Component.translatable("playerdex.new_entry", name));
+                com.playerdex.PlayerDexClient.newEntryToast(client, name);
             }
         } else {
             long count = previous.timesSeen();

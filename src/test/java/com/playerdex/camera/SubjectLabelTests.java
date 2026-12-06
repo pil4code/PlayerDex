@@ -22,8 +22,8 @@ final class SubjectLabelTests {
         var credited = TargetSelection.markers(ordered, 10);
         var defaults = new CameraPreferences(null, null);
         var primary = SubjectLabelLayout.place(frame, credited, defaults.enabled(Option.MARKER_NAMES), 9, 12, i -> 26);
-        expect(defaults.get(Option.MARKERS).equals("ticks") && names(primary, credited).equals(List.of("Main")),
-                "The default shows the main label only and uses secondary ticks");
+        expect(defaults.get(Option.MARKERS).equals("brackets") && names(primary, credited).equals(List.of("Main")),
+                "The default uses brackets and shows the main label only");
         var extended = SubjectLabelLayout.place(frame, credited, true, 9, 12, i -> 26);
         expect(names(extended, credited).equals(List.of("Main", "Near", "Edge")),
                 "Additional labels avoid the top edge, tiny subjects, and existing vanilla names");

@@ -38,8 +38,7 @@ final class ViewfinderOverlay {
         int cy = y + f.height() / 2;
         int slide = slide(pocket, h, transition);
         String dimming = settings.preferences().get(Option.DIMMING);
-        int opacity = dimming.equals("auto") ? (body ? 196 : compact ? 0 : 95)
-                : Integer.parseInt(dimming) * 255 / 100;
+        int opacity = body ? 196 : dimming.equals("auto") ? 0 : Integer.parseInt(dimming) * 255 / 100;
         int shade = ((int) (opacity * transition) << 24) | 0x0A1117;
         if (slide == 0) {
             g.fill(0, 0, w, y, shade);
@@ -54,9 +53,7 @@ final class ViewfinderOverlay {
         if (body) {
             var camera = new HandheldCameraLayout(f);
             camera.draw(g);
-            if (shutterElapsed >= 0 && shutterElapsed < IRIS) {
-                g.fill(camera.x(813), camera.y(91), camera.x(830), camera.y(101), 0xFFFFBB84);
-            }
+
         } else if (compact) {
             compactBody(g, f, pocket, shutterElapsed);
         }
@@ -126,7 +123,7 @@ final class ViewfinderOverlay {
             int sy = (int) spot.y();
             int color = LOCKED;
             int radius = SubjectLabelLayout.markerRadius(i);
-            if (i == 0 || mode.equals("brackets") || mode.equals("corners_only")) {
+            if (!mode.equals("name_only") && (i == 0 || mode.equals("brackets") || mode.equals("corners_only"))) {
                 int length = mode.equals("corners_only") && i != 0 ? 1 : radius / 2;
                 for (int side = -1; side <= 1; side += 2) {
                     for (int edge = -1; edge <= 1; edge += 2) {
@@ -148,7 +145,7 @@ final class ViewfinderOverlay {
         float textScale = pixelHeight / (float) (font.lineHeight * f.guiScale());
         int padding = Math.max(1, Math.round(2f / f.guiScale()));
         int plateHeight = (int) Math.ceil(font.lineHeight * textScale) + padding * 2;
-        for (var label : SubjectLabelLayout.place(f, subjects.subList(0, count), settings.enabled(Option.MARKER_NAMES),
+        for (var label : SubjectLabelLayout.place(f, subjects.subList(0, count), mode.equals("name_only") || settings.enabled(Option.MARKER_NAMES),
                 plateHeight, Math.max(f.height() * 0.08, (pixelHeight + 8.0) / f.guiScale()),
                 i -> (int) Math.ceil(font.width(subjects.get(i).subject().name()) * textScale) + padding * 2)) {
             var area = label.bounds();
@@ -165,7 +162,7 @@ final class ViewfinderOverlay {
         var credit = layout.credit();
         if (!body && !compact && zoomArea != null) {
             PlayerDexArt.panel(g, PlayerDexArt.CAMERA_LCD, zoomArea.x(), zoomArea.y(),
-                    credit.right() - zoomArea.x(), zoomArea.height());
+                    count.right() - zoomArea.x(), zoomArea.height());
         }
         if (layout.iconReadout() && zoomArea != null) {
             CameraUi.icon(g, zoomArea, CameraUi.Icon.ZOOM, 1, DISPLAY);
@@ -177,7 +174,7 @@ final class ViewfinderOverlay {
             CameraUi.text(g, font, zoomArea, label, settings.zoomEnabled() ? DISPLAY : 0xFFA4B4B3,
                     readoutScale(font, zoomArea, compact ? 0.85f : 1), 1, false);
         }
-        String inFrame = subjects.size() + com.playerdex.UiText.get("playerdex.ui.in_frame");
+        String inFrame = com.playerdex.UiText.number(subjects.size()) + com.playerdex.UiText.get("playerdex.ui.in_frame");
         if (count != null && (compact || font.width(inFrame) * 0.85f + 2 > count.width())) {
             iconCount(g, font, count, CameraUi.Icon.PERSON, subjects.size(), layout.iconReadout());
         } else {
@@ -207,7 +204,7 @@ final class ViewfinderOverlay {
         int iconWidth = Math.min(10, area.width() / 2);
         CameraUi.icon(g, new CameraBounds(area.x(), area.y(), iconWidth, area.height()), icon, 1, DISPLAY);
         int textWidth = area.width() - iconWidth;
-        String number = Long.toString(count);
+        String number = com.playerdex.UiText.number(count);
         float scale = readoutScale(font, area, 0.8f);
         if (font.width(number) * scale + 2 > textWidth) number = "…";
         CameraUi.text(g, font, new CameraBounds(area.x() + iconWidth, area.y(), textWidth, area.height()),

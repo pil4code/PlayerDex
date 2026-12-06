@@ -47,6 +47,8 @@ record ViewfinderFrame(int left, int top, int width, int height, int guiScale) {
         return a;
     }
 
+    ViewfinderFrame shifted(int x) { return new ViewfinderFrame(left + x, top, width, height, guiScale); }
+
     int right() {
         return left + width;
     }

@@ -37,7 +37,7 @@ public final class TargetSelectionTests {
         expect(ViewfinderFrame.fit(0, 0, 1) == null, "Skip a minimized framebuffer");
         var wide = ViewfinderFrame.fit(1101, 701, 2, 1.5);
         var scene = PhotoFrame.layout(wide.width(), wide.height()).scene();
-        expect(Math.abs(scene.width / (double) scene.height - 1.5) < 0.02,
+        expect(Math.abs(scene.width() / (double) scene.height() - 1.5) < 0.02,
                 "A wider window keeps its composition inside the polaroid");
         expect(!wide.insideAperture(wide.left(), wide.top())
                 && wide.insideAperture(wide.left() + 10, wide.top() + 10), "Round aperture corners are excluded");
@@ -52,16 +52,16 @@ public final class TargetSelectionTests {
             expect(layout.x(0) >= 0 && layout.y(0) >= 0 && layout.x(880) * size[2] <= size[0]
                     && layout.y(555) * size[2] <= size[1], "The camera shell stays inside the viewport");
             var crop = PhotoFrame.layout(lcd.width(), lcd.height()).scene();
-            expect(Math.abs(crop.width / (double) crop.height - 16.0 / 9) < 0.02,
+            expect(Math.abs(crop.width() / (double) crop.height() - 16.0 / 9) < 0.02,
                     "An automatically sized LCD preserves its widescreen framing on the polaroid");
             for (var aspect : PhotoAspect.values()) {
                 for (int uiScale = 0; uiScale <= 5; uiScale++) {
                     var aperture = ViewfinderFrame.fit(size[0], size[1], size[2], aspect.ratio(), true, uiScale);
                     var pixels = aperture.framebufferRect();
                     var paper = PhotoFrame.layout(pixels.width, pixels.height);
-                    expect(paper.scene().width == pixels.width && paper.scene().height == pixels.height
-                            && paper.width() == pixels.width + 2 * paper.scene().x
-                            && paper.height() - pixels.height - paper.scene().y > paper.scene().y,
+                    expect(paper.scene().width() == pixels.width && paper.scene().height() == pixels.height
+                            && paper.width() == pixels.width + 2 * paper.scene().x()
+                            && paper.height() - pixels.height - paper.scene().y() > paper.scene().y(),
                             "Paper follows every scene ratio with a thicker caption edge");
                     
                     expect(Math.abs(aperture.width() - aperture.height() * aspect.ratio()) <= 2.5

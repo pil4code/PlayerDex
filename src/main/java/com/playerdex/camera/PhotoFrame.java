@@ -15,7 +15,6 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
 final class PhotoFrame {
-    static final int BORDER = 12;
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.SHORT);
 
     private PhotoFrame() {
@@ -26,7 +25,7 @@ final class PhotoFrame {
         var crop = frame.framebufferRect();
         var size = quality.sceneSize(crop.width, crop.height);
         var layout = layout(size.width, size.height);
-        int margin = layout.scene().x;
+        int margin = layout.scene().x();
         var photo = new BufferedImage(layout.width(), layout.height(), BufferedImage.TYPE_INT_RGB);
         var graphics = photo.createGraphics();
         try {
@@ -41,7 +40,8 @@ final class PhotoFrame {
                     margin, size.height + margin * 4 + Math.max(4, margin / 5));
         } finally { graphics.dispose(); }
 
-        var scene = layout.scene();
+        var picture = layout.scene();
+        var scene = new Rectangle(picture.x(), picture.y(), picture.width(), picture.height());
         int[] row = new int[scene.width];
         // An area box filter reads the original crop directly. Even over the
         // Native cap, we avoid a second framebuffer-sized allocation.
@@ -73,12 +73,13 @@ final class PhotoFrame {
         return new Composed(photo, scene);
     }
 
-    static Layout layout(int width, int height) {
-        int margin = Math.max(5, (int) Math.round(Math.min(width, height) * 0.05));
-        int caption = Math.max(26, margin * 4);
-        return new Layout(width + 2 * margin, height + margin + caption, new Rectangle(margin, margin, width, height));
+    static com.playerdex.data.PhotoPaper.Layout layout(int width, int height) {
+        return com.playerdex.data.PhotoPaper.fit(width, height);
     }
 
-    record Layout(int width, int height, Rectangle scene) {}
-    record Composed(BufferedImage image, Rectangle scene) {}
+    record Composed(BufferedImage image, Rectangle scene) {
+        com.playerdex.data.PhotoPaper.Region region() {
+            return new com.playerdex.data.PhotoPaper.Region(scene.x, scene.y, scene.width, scene.height);
+        }
+    }
 }

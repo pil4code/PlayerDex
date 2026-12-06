@@ -21,7 +21,7 @@ final class CameraControlsOverlay {
 
     void draw(Minecraft client, GuiGraphicsExtractor g, CameraControlLayout layout, DexControls controls, CameraSettings settings,
               boolean free, boolean selfie, SavedPhoto playback, boolean deletePending, String playbackMessage,
-              PhotoTextures previews, int slide) {
+              PhotoTextures previews, int slide, boolean shutterPressed) {
         clear();
         var font = client.font;
         var window = client.getWindow();
@@ -29,13 +29,6 @@ final class CameraControlsOverlay {
         int mouseY = (int) client.mouseHandler.getScaledYPos(window);
         int mid = g.guiWidth() / 2;
         boolean compact = settings.viewfinderStyle().equals("compact");
-        if (playback == null && slide == 0 && client.gui.screen() == null) {
-            String hint = free ? com.playerdex.UiText.get("playerdex.ui.click_controls") : com.playerdex.UiText.get("playerdex.ui.hold") + controls.cursor().getTranslatedKeyMessage().getString() + com.playerdex.UiText.get("playerdex.ui.to_use_controls");
-            var hintArea = new CameraBounds(6, 6, font.width(hint) + 2, font.lineHeight + 2);
-            if (layout.screen().contains(hintArea) && layout.occupied().stream().noneMatch(hintArea::overlaps)) {
-                CameraUi.text(g, font, hintArea, hint, LIGHT, 1, 1, true);
-            }
-        }
         var drawn = new ArrayList<Hit>();
         layout.controls().forEach((action, area) -> drawn.add(new Hit(action, area, false)));
 
@@ -91,15 +84,23 @@ final class CameraControlsOverlay {
             }
             int color = external ? 0xFF7D8C91 : lit || hover ? ACCENT
                     : hit.action == CameraAction.GRID || hit.action == CameraAction.FLASH ? 0xFF8A9C9D : LIGHT;
-            if (!raised) drawButton(g, font, hit, settings, color, selfie, playback != null, deletePending);
+            if (!raised) {
+                if (hit.action == CameraAction.SHUTTER && shutterPressed) {
+                    CameraUi.icon(g, area.inset(1), CameraUi.Icon.SHUTTER, 1, 0xFFFFBB84);
+                } else {
+                    drawButton(g, font, hit, settings, color, selfie, playback != null, deletePending);
+                }
+            }
         }
         g.pose().popMatrix();
         if (hovered != null) {
             var action = hovered.action;
-            String label = stateLabel(action, settings, selfie, playback != null, deletePending)
-                    + "  [" + controls.actions().get(action).getTranslatedKeyMessage().getString() + "]";
+            String label = stateLabel(action, settings, selfie, playback != null, deletePending);
+            var binding = controls.actions().get(action);
+            if (binding != null && !binding.isUnbound()) label += "  [" + binding.getTranslatedKeyMessage().getString() + "]";
             label = font.plainSubstrByWidth(label, g.guiWidth() - 12);
-            var occupied = playback == null ? layout.occupied() : drawn.stream().map(Hit::area).toList();
+            var occupied = new ArrayList<>(playback == null ? layout.occupied() : drawn.stream().map(Hit::area).toList());
+            if (playback == null) occupied.add(layout.aperture());
             var tip = CameraControlLayout.tooltip(layout.screen(), hovered.area, font.width(label) + 8, font.lineHeight + 8,
                     occupied);
             if (tip != null && !label.isEmpty()) {

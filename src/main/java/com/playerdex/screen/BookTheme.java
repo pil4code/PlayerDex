@@ -50,6 +50,11 @@ final class BookTheme {
         return GEMS[rarity.ordinal()];
     }
 
+    static void book(GuiGraphicsExtractor g, BookLayout layout) {
+        var cover = layout.cover();
+        book(g, cover.x(), cover.y(), cover.width(), cover.height());
+    }
+
     static void book(GuiGraphicsExtractor g, int x, int y, int w, int h) {
         g.fill(0, 0, g.guiWidth(), g.guiHeight(), 0xB0201513);
         PlayerDexArt.panel(g, SHADOW, x - 5, y + 1, w + 12, h + 12);
@@ -134,17 +139,26 @@ final class BookTheme {
             var font = Minecraft.getInstance().font;
             String label = getMessage().getString();
             boolean showIcon = icon != null && getWidth() >= font.width(label) + 15;
-            int labelSpace = getWidth() - (showIcon ? 16 : 5);
-            if (font.width(label) > labelSpace) {
-                label = font.plainSubstrByWidth(label, labelSpace);
+            int labelSpace = Math.max(0, getWidth() - (showIcon ? 16 : 5));
+            if (!tab && icon == null && getHeight() >= 22 && font.width(label) > labelSpace) {
+                var lines = font.split(getMessage(), Math.max(1, labelSpace));
+                int textY = getY() + (getHeight() - Math.min(lines.size(), 2) * 9) / 2;
+                for (int i = 0; i < Math.min(lines.size(), 2); i++) {
+                    var line = lines.get(i);
+                    g.text(font, line, getX() + (getWidth() - font.width(line)) / 2, textY + i * 9, INK, false);
+                }
+                if (lines.size() > 2 && isHoveredOrFocused()) g.setTooltipForNextFrame(getMessage(), mouseX, mouseY);
+                return;
             }
-            int x = getX() + (getWidth() - font.width(label) - (showIcon ? 12 : 0)) / 2;
+            String displayed = TextFit.ellipsis(font, label, labelSpace);
+            int iconSpace = showIcon ? 12 : 0;
+            int x = getX() + (getWidth() - font.width(displayed) - iconSpace) / 2;
             int y = getY() + (getHeight() - 8) / 2 + (pressed ? 1 : 0);
-            if (showIcon) {
-                sprite(g, icon, x, y - 1, 10, 10);
-            }
+            if (showIcon) sprite(g, icon, x, y - 1, 10, 10);
             int color = tab && active && !hover && !pressed ? 0xFFFFE8BF : active || tab ? INK : MUTED;
-            g.text(font, label, x + (showIcon ? 12 : 0), y, color, false);
+            g.text(font, displayed, x + iconSpace, y, color, false);
+            if (!displayed.equals(label) && isHoveredOrFocused()) g.setTooltipForNextFrame(getMessage(), mouseX, mouseY);
+
         }
     }
 
@@ -160,7 +174,7 @@ final class BookTheme {
             this.note = note;
             this.font = font;
             inset = (h - 8) / 2;
-            hint = font.plainSubstrByWidth(label.getString(), getWidth());
+            hint = TextFit.ellipsis(font, label.getString(), getWidth());
             setBordered(false);
             setTextColor(INK);
             setTextColorUneditable(MUTED);

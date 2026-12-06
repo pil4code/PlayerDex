@@ -4,10 +4,15 @@ import java.util.List;
 import java.util.UUID;
 
 public record PhotoMetadata(List<UUID> subjects, UUID mainSubject, double zoom, long timestamp, boolean maxZoom,
-                            int visibleSubjects, PhotoAspect aspect) {
+                            int visibleSubjects, PhotoAspect aspect, PhotoPaper.Region region, PhotoQuality quality) {
     public PhotoMetadata(List<UUID> subjects, UUID mainSubject, double zoom, long timestamp, boolean maxZoom,
                          int visibleSubjects) {
-        this(subjects, mainSubject, zoom, timestamp, maxZoom, visibleSubjects, null);
+        this(subjects, mainSubject, zoom, timestamp, maxZoom, visibleSubjects, null, null, null);
+    }
+
+    public PhotoMetadata(List<UUID> subjects, UUID mainSubject, double zoom, long timestamp, boolean maxZoom,
+                         int visibleSubjects, PhotoAspect aspect) {
+        this(subjects, mainSubject, zoom, timestamp, maxZoom, visibleSubjects, aspect, null, null);
     }
 
     public PhotoMetadata {

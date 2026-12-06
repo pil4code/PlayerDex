@@ -31,76 +31,21 @@ public final class BookStatsGameTest implements FabricClientGameTest {
     public void runTest(ClientGameTestContext context) {
         context.waitForScreen(TitleScreen.class);
         var title = context.computeOnClient(client -> client.gui.screen());
+        int originalScale = context.computeOnClient(client -> client.options.guiScale().get());
         try {
-            // Open the real book from the title screen so the client never grabs the mouse.
-            context.setScreen(this::bookWithSampleEntries);
-            context.waitForScreen(DexBookScreen.class);
-            context.runOnClient(client -> {
-                var row = client.gui.screen().children().stream()
-                        .filter(net.minecraft.client.gui.components.AbstractButton.class::isInstance)
-                        .map(net.minecraft.client.gui.components.AbstractButton.class::cast)
-                        .filter(button -> button.getMessage().getString().equals("IslandVisitor"))
-                        .findFirst().orElseThrow();
-                row.onPress(new KeyEvent(GLFW.GLFW_KEY_ENTER, 0, 0));
-            });
-            context.waitFor(client -> cachedBookTextures(client) == 1 && selectedSkinIsCached(client));
-            saveScreenshot(context, "playerdex-cached-skin");
-            context.runOnClient(client -> {
-                if (client.gui.screen().children().stream().anyMatch(child -> child instanceof Button button
-                        && button.getMessage().getString().equals(Component.translatable("playerdex.rarity.set").getString())))
-                    throw new AssertionError("Default Book exposes a rarity editor");
-                if (com.playerdex.PlayerDexClient.skinFetch().progress().state() != com.playerdex.skin.SkinFetchQueue.State.IDLE)
-                    throw new AssertionError("Skin lookup started before the button");
-            });
-            context.clickScreenButton("playerdex.ribbon.rarity");
-            context.waitTicks(5);
-            saveScreenshot(context, "playerdex-ribbons");
-            context.clickScreenButton("gui.done");
-            context.clickScreenButton("playerdex.ui.gallery");
-            context.waitForScreen(GlobalGalleryScreen.class);
-            context.waitFor(client -> photoTextures(client) > 0);
-            saveScreenshot(context, "playerdex-global-gallery");
-            context.clickScreenButton("IslandVisitor");
-            context.waitForScreen(PhotoGalleryScreen.class);
-            context.waitFor(client -> photoTextures(client) == 1);
-            saveScreenshot(context, "playerdex-photo-viewer");
-            context.clickScreenButton("gui.back");
-            context.waitForScreen(GlobalGalleryScreen.class);
-            context.clickScreenButton("playerdex.ui.dex");
-            context.waitForScreen(DexBookScreen.class);
-            saveScreenshot(context, "playerdex-book");
-            context.clickScreenButton("playerdex.gallery.player_button");
-            context.waitForScreen(PhotoGalleryScreen.class);
-            context.waitFor(client -> cachedBookTextures(client) == 0);
-            context.clickScreenButton("gui.back");
-            context.waitForScreen(DexBookScreen.class);
-            context.clickScreenButton(STATS_KEY);
-            context.waitForScreen(DexOverviewScreen.class);
-            context.waitFor(client -> client.gui.screen() instanceof DexOverviewScreen overview
-                    && overview.children().stream().anyMatch(child -> child instanceof Button button
-                            && !button.active && button.getMessage().getString()
-                                    .equals(Component.translatable(STATS_KEY).getString())));
-            context.waitTicks(10);
-            saveScreenshot(context, "playerdex-book-stats");
-            context.clickScreenButton("gui.back");
-            context.waitForScreen(DexBookScreen.class);
-            context.clickScreenButton("screen.playerdex.settings");
-            context.waitForScreen(DexSettingsScreen.class);
-            changeViewfinderKey(context);
-            checkUiEffectsToggle(context);
-            toggleAndRestore(context, "PlayerDex zoom: On", "PlayerDex zoom: Off");
-            context.clickScreenButton("Style: Full body");
-            context.clickScreenButton("Style: Compact");
-            context.clickScreenButton("Style: Minimal");
-            toggleAndRestore(context, "Thirds grid: Off", "Thirds grid: On");
-            context.waitTicks(10);
-            saveScreenshot(context, "playerdex-book-settings");
+            assertKeyDefaults(context);
+            for (int scale : List.of(1, 2)) {
+                context.runOnClient(client -> setScale(client, scale));
+                checkSpread(context, scale);
+            }
+            context.runOnClient(client -> setScale(client, 1));
             context.setScreen(this::editorBook);
             context.waitForScreen(DexBookScreen.class);
             context.clickScreenButton("playerdex.rarity.set");
             context.waitFor(client -> fixtureContains("rarity_list.json", "\"tier\": \"COMMON\""));
             context.clickScreenButton("screen.playerdex.settings");
             context.waitForScreen(DexSettingsScreen.class);
+            context.runOnClient(client -> client.gui.screen().keyPressed(new KeyEvent(GLFW.GLFW_KEY_PAGE_DOWN, 0, 0)));
             context.clickScreenButton("playerdex.rarity.list");
             context.waitForScreen(RaritySettingsScreen.class);
             context.clickScreenButton("playerdex.rarity.export");
@@ -112,9 +57,111 @@ public final class BookStatsGameTest implements FabricClientGameTest {
                     .getEntrypoint().getModConfigScreenFactory().create(title));
             context.waitForScreen(DexSettingsScreen.class);
         } finally {
+            context.runOnClient(client -> setScale(client, originalScale));
             context.setScreen(() -> title);
             context.waitForScreen(TitleScreen.class);
         }
+    }
+
+    public static void setScale(net.minecraft.client.Minecraft client, int scale) {
+        client.options.guiScale().set(scale);
+        client.resizeGui();
+    }
+
+    private void checkSpread(ClientGameTestContext context, int scale) {
+        String suffix = "-gui-" + scale;
+        context.setScreen(this::bookWithSampleEntries);
+        context.waitForScreen(DexBookScreen.class);
+        context.waitFor(client -> cachedBookTextures(client) == 1 && selectedSkinIsCached(client));
+        saveScreenshot(context, "phase71-dex" + suffix);
+        assertInsidePages(context);
+        context.runOnClient(client -> {
+            if (client.gui.screen().children().stream().anyMatch(child -> child instanceof Button button
+                    && button.getMessage().getString().equals(Component.translatable("playerdex.rarity.set").getString())))
+                throw new AssertionError("Default Book exposes a rarity editor");
+            if (com.playerdex.PlayerDexClient.skinFetch().progress().state() != com.playerdex.skin.SkinFetchQueue.State.IDLE)
+                throw new AssertionError("Skin lookup started before the button");
+        });
+        context.clickScreenButton("playerdex.ribbon.recent");
+        context.waitTicks(5);
+        saveScreenshot(context, "phase71-ribbons" + suffix);
+        context.runOnClient(client -> {
+            var screen = (DexBookScreen) client.gui.screen();
+            try {
+                var holder = DexBookScreen.class.getDeclaredField("ribbons");
+                holder.setAccessible(true);
+                var rail = (BookRibbons) holder.get(screen);
+                var layout = BookLayout.fit(screen.width, screen.height);
+                var right = layout.right();
+                var left = layout.left();
+                var mouse = new net.minecraft.client.input.MouseButtonInfo(GLFW.GLFW_MOUSE_BUTTON_LEFT, 0);
+                var panelField = BookRibbons.class.getDeclaredField("panel");
+                panelField.setAccessible(true);
+                var panel = (BookLayout.Rect) panelField.get(rail);
+                var inside = new net.minecraft.client.input.MouseButtonEvent(panel.x() + 1, panel.y() + 1, mouse);
+                if (!screen.mouseClicked(inside, false) || !rail.modal()) throw new AssertionError("Ribbon panel click leaked");
+                var outside = new net.minecraft.client.input.MouseButtonEvent(right.x() + 1, right.y() + 1, mouse);
+                if (!screen.mouseClicked(outside, false) || rail.modal()) throw new AssertionError("Outside click was not consumed");
+            } catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
+        });
+
+        context.clickScreenButton("playerdex.ui.gallery");
+        context.waitForScreen(GlobalGalleryScreen.class);
+        context.waitFor(client -> photoTextures(client) > 0);
+        saveScreenshot(context, "phase71-gallery" + suffix);
+        assertInsidePages(context);
+        context.clickScreenButton("IslandVisitor");
+        context.waitForScreen(PhotoGalleryScreen.class);
+        context.waitFor(client -> photoTextures(client) == 1);
+        saveScreenshot(context, "phase71-viewer" + suffix);
+        assertInsidePages(context);
+        context.clickScreenButton("gui.back");
+        context.waitForScreen(GlobalGalleryScreen.class);
+        context.clickScreenButton(STATS_KEY);
+        context.waitForScreen(DexOverviewScreen.class);
+        saveScreenshot(context, "phase71-stats" + suffix);
+        assertInsidePages(context);
+        context.clickScreenButton("playerdex.ui.awards");
+        context.waitForScreen(DexOverviewScreen.class);
+        saveScreenshot(context, "phase71-awards" + suffix);
+        assertInsidePages(context);
+        context.clickScreenButton("screen.playerdex.settings");
+        context.waitForScreen(DexSettingsScreen.class);
+        if (scale == 1) changeViewfinderKey(context);
+        checkUiEffectsToggle(context);
+        saveScreenshot(context, "phase71-settings" + suffix);
+        assertInsidePages(context);
+    }
+
+    private static void assertInsidePages(ClientGameTestContext context) {
+        context.runOnClient(client -> {
+            var screen = client.gui.screen();
+            var bounds = BookLayout.fit(screen.width, screen.height);
+            for (var child : screen.children()) {
+                if (!(child instanceof net.minecraft.client.gui.components.AbstractWidget widget) || !widget.visible) continue;
+                if (widget.getY() < bounds.cover().y() || widget.getX() < bounds.left().x()
+                        || widget.getX() >= bounds.cover().right() - 1) continue; // Tabs, ribbons and the camera mount.
+                var item = new BookLayout.Rect(widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight());
+                if (!bounds.left().contains(item) && !bounds.right().contains(item))
+                    throw new AssertionError("Widget outside its page: " + widget.getMessage().getString() + " " + item + " in " + bounds);
+                if (bounds.spine().overlaps(item)) throw new AssertionError("Spine overlaps widget: " + item);
+            }
+        });
+    }
+
+    private static void assertKeyDefaults(ClientGameTestContext context) {
+        context.runOnClient(client -> {
+            var vanilla = new java.util.HashSet<InputConstants.Key>();
+            var defaults = new java.util.HashSet<InputConstants.Key>();
+            for (var binding : client.options.keyMappings)
+                if (!binding.getName().startsWith("key.playerdex.")) vanilla.add(binding.getDefaultKey());
+            for (var binding : client.options.keyMappings) {
+                if (!binding.getName().startsWith("key.playerdex.") || binding.getDefaultKey().equals(InputConstants.UNKNOWN)) continue;
+                if (!defaults.add(binding.getDefaultKey()) || vanilla.contains(binding.getDefaultKey()))
+                    throw new AssertionError("Default key conflicts: " + binding.getName());
+            }
+            if (defaults.size() != 6) throw new AssertionError("Expected six PlayerDex defaults");
+        });
     }
 
     private static boolean selectedSkinIsCached(net.minecraft.client.Minecraft client) {
@@ -245,7 +292,8 @@ public final class BookStatsGameTest implements FabricClientGameTest {
                 graphics.drawString("IslandVisitor", 20, 521);
             } finally { graphics.dispose(); }
             photos.add(List.of(new PhotoStore.Subject(visitor, "IslandVisitor")), last + 1, 2, false, 1,
-                    com.playerdex.data.PhotoAspect.WIDE, image);
+                    com.playerdex.data.PhotoAspect.WIDE, image,
+                    new com.playerdex.data.PhotoPaper.Region(8, 8, 904, 482), com.playerdex.data.PhotoQuality.HIGH);
             store.rarityList().reload();
         } catch (java.io.IOException e) {
             throw new AssertionError(e);

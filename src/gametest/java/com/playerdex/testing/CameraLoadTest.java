@@ -75,9 +75,72 @@ public final class CameraLoadTest implements FabricClientGameTest {
 
                 });
                 verifyPhotoViews(test, dex);
+                verifyFreshCapture(test, dex);
+                verifyCameraStyles(test, dex);
             } finally { test.runOnClient(client -> dex.updateCameraSettings(old)); }
         }
     }
+    private static void verifyFreshCapture(ClientGameTestContext test, DexStore dex) {
+        var photos = new com.playerdex.data.PhotoStore(dex.folder().resolve("photos"), dex);
+        var capture = photos.latest();
+        if (capture == null || capture.metadata().region() == null || capture.metadata().quality() == null)
+            throw new AssertionError("Fresh capture is missing picture geometry or quality");
+        try {
+            var image = javax.imageio.ImageIO.read(photos.path(capture.owner(), capture.filename()).toFile());
+            var area = capture.metadata().region();
+            if (!area.fits(image.getWidth(), image.getHeight())
+                    || area.x() * 2 + area.width() != image.getWidth()
+                    || image.getHeight() - area.y() - area.height() <= area.y()
+                    || (image.getRGB(area.x() - 1, image.getHeight() - 1) & 0xFFFFFF) != 0xFFF9EE)
+                throw new AssertionError("Fresh picture or polaroid dimensions are wrong");
+            var dest = test.computeOnClient(client -> client.gameDirectory.toPath().resolve("screenshots/phase71-fresh-photo.png"));
+            java.nio.file.Files.copy(photos.path(capture.owner(), capture.filename()), dest, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (java.io.IOException ex) { throw new AssertionError(ex); }
+    }
+
+    private static void verifyCameraStyles(ClientGameTestContext test, DexStore dex) {
+        var camera = PlayerDexClient.camera();
+        int oldScale = test.computeOnClient(client -> client.options.guiScale().get());
+        try {
+            for (int scale : List.of(1, 2)) {
+                test.runOnClient(client -> com.playerdex.screen.BookStatsGameTest.setScale(client, scale));
+                for (String style : List.of("camera_body", "compact", "minimal")) {
+                    test.runOnClient(client -> {
+                        camera.close(client);
+                        dex.updateCameraPreferences(dex.cameraSettings().preferences()
+                                .with(com.playerdex.data.CameraPreferences.Option.STYLE, style));
+                        camera.toggleViewfinder(client);
+                    });
+                    test.waitTicks(9);
+                    test.takeScreenshot(TestScreenshotOptions.of("phase71-camera-" + style + "-gui-" + scale).disableCounterPrefix());
+                }
+                test.runOnClient(client -> {
+                    camera.close(client);
+                    dex.updateCameraPreferences(dex.cameraSettings().preferences()
+                            .with(com.playerdex.data.CameraPreferences.Option.STYLE, "compact"));
+                    camera.toggleViewfinder(client);
+                    try {
+                        var method = camera.getClass().getDeclaredMethod("perform", Minecraft.class, com.playerdex.camera.CameraAction.class);
+                        method.setAccessible(true);
+                        method.invoke(camera, client, com.playerdex.camera.CameraAction.MENU);
+                    } catch (ReflectiveOperationException ex) { throw new AssertionError(ex); }
+                });
+                test.waitForScreen(com.playerdex.camera.CameraMenuScreen.class);
+                for (String tab : List.of("Photo", "Camera", "Scene", "Subjects", "More")) {
+                    if (!tab.equals("Photo")) test.clickScreenButton("playerdex.camera.page." + tab);
+                    test.waitTicks(5);
+                    test.takeScreenshot(TestScreenshotOptions.of("phase71-menu-" + tab + "-gui-" + scale).disableCounterPrefix());
+                }
+                test.clickScreenButton("gui.done");
+            }
+        } finally {
+            test.runOnClient(client -> {
+                com.playerdex.screen.BookStatsGameTest.setScale(client, oldScale);
+                camera.close(client);
+            });
+        }
+    }
+
     private static void verifyPhotoViews(ClientGameTestContext test, DexStore dex) {
         try {
             var directory = test.computeOnClient(client -> client.gameDirectory.toPath());

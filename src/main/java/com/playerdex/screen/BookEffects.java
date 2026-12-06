@@ -32,7 +32,7 @@ public final class BookEffects {
         }
     }
 
-    void draw(GuiGraphicsExtractor graphics, int left, int top, int right, int bottom) {
+    void draw(GuiGraphicsExtractor graphics, BookLayout layout) {
         if (!dex.collectionSettings().uiEffects() || direction == 0) {
             return;
         }
@@ -41,9 +41,12 @@ public final class BookEffects {
             direction = 0;
             return;
         }
-        int spine = (left + right) / 2;
         double angle = Math.PI * progress;
-        int extent = (int) ((right - left) * 0.5 * Math.cos(angle)) * direction;
+        double fraction = Math.cos(angle) * direction;
+        var area = layout.page(fraction > 0);
+        int left = area.x(), right = area.right(), top = area.y(), bottom = area.bottom();
+        int spine = fraction > 0 ? left : right;
+        int extent = (int)(area.width() * fraction);
         int edge = spine + extent;
         int from = Math.min(edge, spine);
         int to = Math.max(edge, spine);

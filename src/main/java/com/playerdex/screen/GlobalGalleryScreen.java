@@ -29,7 +29,8 @@ final class GlobalGalleryScreen extends Screen {
     private Button previous;
     private Button next;
     private Button clear;
-    private int left, top, panelWidth, panelHeight, page;
+    private BookLayout layout;
+    private int page;
     private long revision;
     private String query = "";
     private Component pageLabel = Component.empty();
@@ -43,46 +44,66 @@ final class GlobalGalleryScreen extends Screen {
     }
 
     @Override protected void init() {
-        panelWidth = Math.min(442, width - 66);
-        panelHeight = Math.min(268, height - 38);
-        left = (width - panelWidth) / 2;
-        top = (height - panelHeight) / 2;
-        BookTheme.tabs(this::addRenderableWidget, left, top, panelWidth, BookTheme.Tab.GALLERY, book::openTab);
-        int control = Math.max(38, (panelWidth - 30) / 3);
-        var search = addRenderableWidget(new BookTheme.Field(font, left + 13, top + 14,
-                panelWidth - control * 2 - 32, 15, Component.translatable("playerdex.gallery.search"), false));
+        layout = BookLayout.fit(width, height);
+        var cover = layout.cover();
+        var left = layout.left();
+        var right = layout.right();
+        BookTheme.tabs(this::addRenderableWidget, cover.x(), cover.y(), cover.width(), BookTheme.Tab.GALLERY, book::openTab);
+        var search = addRenderableWidget(new BookTheme.Field(font, left.x(), layout.body(false).y(),
+                left.width(), 15, Component.translatable("playerdex.gallery.search"), false));
         search.setMaxLength(32);
         search.setValue(query);
+        var sortArea = layout.body(true).column(0, 2, 4);
+        var clearArea = layout.body(true).column(1, 2, 4);
         var sortButton = addRenderableWidget(BookTheme.button(Component.literal(sort.label()), b -> {
             sort = GalleryQuery.Sort.values()[(sort.ordinal() + 1) % GalleryQuery.Sort.values().length];
             b.setMessage(Component.literal(sort.label()));
             page = 0;
             apply();
-        }, left + panelWidth - control * 2 - 14, top + 14, control - 2, 15));
+        }, sortArea.x(), sortArea.y(), sortArea.width(), 15));
         sortButton.setTooltip(Tooltip.create(Component.translatable("playerdex.ui.change_sort_order")));
         clear = addRenderableWidget(BookTheme.button(Component.empty(), b -> ribbons.clear(),
-                left + panelWidth - control - 13, top + 14, control, 15));
+                clearArea.x(), clearArea.y(), clearArea.width(), 15));
         clear.setTooltip(Tooltip.create(Component.translatable("playerdex.ribbon.clear")));
 
-        int columns = Math.clamp((panelWidth - 26) / 82, 1, 4);
-        int rows = Math.clamp((panelHeight - 66) / 61, 1, 3);
-        int tileW = (panelWidth - 26) / columns;
-        int tileH = Math.max(19, (panelHeight - 65) / rows);
         cells.clear();
-        for (int row = 0; row < rows; row++) for (int column = 0; column < columns; column++) {
-            cells.add(addRenderableWidget(new Cell(left + 13 + column * tileW, top + 35 + row * tileH, tileW - 3, tileH - 3)));
+        for (boolean rightPage : new boolean[]{false, true}) {
+            for (var cell : grid(layout.body(rightPage))) {
+                cells.add(addRenderableWidget(new Cell(cell.x(), cell.y(), cell.width(), cell.height())));
+            }
         }
-        int footer = top + panelHeight - 24;
-        previous = addRenderableWidget(BookTheme.button(Component.literal("‹"), b -> { page--; updateCells(); }, left + 12, footer, 24, 14));
-        next = addRenderableWidget(BookTheme.button(Component.literal("›"), b -> { page++; updateCells(); }, left + panelWidth - 36, footer, 24, 14));
+        int footer = right.bottom() - 14;
+        int nav = Math.min(24, right.width() / 4);
+        previous = addRenderableWidget(BookTheme.button(Component.literal("‹"), b -> { page--; updateCells(); }, right.x(), footer, nav, 14));
+        next = addRenderableWidget(BookTheme.button(Component.literal("›"), b -> { page++; updateCells(); }, right.right() - nav, footer, nav, 14));
 
-        ribbons = new BookRibbons(filters, this::addRenderableWidget, this::removeWidget, () -> { page = 0; apply(); },
-                dex.collectionSettings().uiEffects(), left, top + 34, top + panelHeight - 10, List.of(
+        ribbons = new BookRibbons(filters, this::addRenderableWidget, () -> { page = 0; apply(); },
+                dex.collectionSettings().uiEffects(), dex.cameraSettings().preferences()
+                        .enabled(com.playerdex.data.CameraPreferences.Option.HIGH_CONTRAST), layout, List.of(
                 new BookRibbons.Spec("selfies", "☺", null), new BookRibbons.Spec("group", "♟", null),
                 new BookRibbons.Spec("aspect", "↔", this::aspects), new BookRibbons.Spec("zoomed", "+", null),
                 new BookRibbons.Spec("recent", "◷", BookRibbons::recentChoices)));
         search.setResponder(text -> { query = text; page = 0; apply(); });
         apply();
+    }
+
+    static List<BookLayout.Rect> grid(BookLayout.Rect body) {
+        var area = new BookLayout.Rect(body.x(), body.y() + 19, body.width(), body.height() - 35);
+        if (area.height() < 15) return List.of();
+        int columns = area.width() >= 189 ? 3 : area.width() >= 116 ? 2 : 1;
+        int cellWidth = area.column(0, columns, 4).width();
+        int preferred = cellWidth * 2 / 3 + 23;
+        int rows = Math.clamp((area.height() + 4) / Math.max(1, preferred + 4), 1, 3);
+        var result = new ArrayList<BookLayout.Rect>();
+        for (int row = 0; row < rows; row++) {
+            int y = area.y() + area.height() * row / rows;
+            int h = area.y() + area.height() * (row + 1) / rows - y - 4;
+            for (int column = 0; column < columns; column++) {
+                var cell = area.column(column, columns, 4);
+                result.add(new BookLayout.Rect(cell.x(), y, cell.width(), h));
+            }
+        }
+        return result;
     }
 
     private List<BookRibbons.Choice> aspects() {
@@ -100,27 +121,45 @@ final class GlobalGalleryScreen extends Screen {
     }
 
     private void updateCells() {
-        int pages = Math.max(1, Math.ceilDiv(matches.size(), cells.size()));
+        int pages = Math.max(1, Math.ceilDiv(matches.size(), Math.max(1, cells.size())));
         page = Math.clamp(page, 0, pages - 1);
         for (int i = 0; i < cells.size(); i++) {
             int index = page * cells.size() + i;
             cells.get(i).setPhoto(index < matches.size() ? matches.get(index) : null);
         }
-        clear.setMessage(Component.translatable("playerdex.ribbon.count", filters.count()));
-        clear.active = filters.count() > 0;
-        pageLabel = Component.translatable("playerdex.ui.page_count", page + 1, pages);
+        clear.setMessage(Component.translatable("playerdex.ribbon.count", com.playerdex.UiText.number(filters.count())));
+        clear.active = clear.visible = filters.count() > 0;
+        pageLabel = Component.translatable("playerdex.ui.page_count", com.playerdex.UiText.number(page + 1), com.playerdex.UiText.number(pages));
         previous.active = page > 0;
         next.active = page + 1 < pages;
     }
 
-    @Override public void tick() { ribbons.tick(); if (revision != dex.collectionRevision()) apply(); }
+    @Override public void tick() { if (revision != dex.collectionRevision()) apply(); }
+
+    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        return ribbons.mouseClicked(event, doubleClick) || super.mouseClicked(event, doubleClick);
+    }
+
+    @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        return ribbons.keyPressed(event) || super.keyPressed(event);
+    }
 
     @Override public void extractRenderState(GuiGraphicsExtractor g, int x, int y, float delta) {
-        BookTheme.book(g, left, top, panelWidth, panelHeight);
-        if (matches.isEmpty()) BookTheme.centered(g, font, Component.translatable(filters.count() == 0
-                ? "playerdex.ui.no_photos_yet" : "playerdex.ribbon.no_matches"), width / 2, height / 2, BookTheme.INK);
-        BookTheme.centered(g, font, pageLabel, width / 2, top + panelHeight - 20, BookTheme.MUTED);
-        super.extractRenderState(g, x, y, delta);
+        BookTheme.book(g, layout);
+        var left = layout.left();
+        var right = layout.right();
+        TextFit.draw(g, font, title, left.line(left.y(), 12), false, BookTheme.INK, x, y);
+        TextFit.draw(g, font, Component.translatable(matches.size() == 1 ? "playerdex.gallery.one_result" : "playerdex.gallery.results",
+                        com.playerdex.UiText.number(matches.size())),
+                right.line(right.y(), 12), false, BookTheme.MUTED, x, y);
+        if (matches.isEmpty()) TextFit.draw(g, font, Component.translatable(filters.count() == 0
+                ? "playerdex.ui.no_photos_yet" : "playerdex.ribbon.no_matches"),
+                left.line(layout.body(false).y() + 25, 12), false, BookTheme.INK, x, y);
+        int nav = Math.min(26, right.width() / 4 + 2);
+        TextFit.draw(g, font, pageLabel, new BookLayout.Rect(right.x() + nav, right.bottom() - 14,
+                right.width() - nav * 2, 14), true, BookTheme.MUTED, x, y);
+        super.extractRenderState(g, ribbons.modal() ? -1 : x, ribbons.modal() ? -1 : y, delta);
+        ribbons.drawPanel(g, x, y, delta);
     }
 
     @Override public void removed() { textures.close(); }
@@ -129,6 +168,8 @@ final class GlobalGalleryScreen extends Screen {
 
     private final class Cell extends Button {
         private PhotoStore.SavedPhoto photo;
+        private Component caption = Component.empty();
+        private String date = "";
 
         Cell(int x, int y, int w, int h) { super(x, y, w, h, Component.empty(), ignored -> {}, DEFAULT_NARRATION); }
 
@@ -138,7 +179,10 @@ final class GlobalGalleryScreen extends Screen {
             if (photo == null) return;
             String name = subjectName(photo.metadata().mainSubject());
             setMessage(Component.literal(name));
-            setTooltip(Tooltip.create(Component.translatable("playerdex.gallery.open_photo", name)));
+            int additional = photo.metadata().subjects().size() - 1;
+            caption = additional == 0 ? getMessage() : Component.translatable("playerdex.gallery.extra_subjects", name, com.playerdex.UiText.number(additional));
+            date = photoDate(photo.metadata().timestamp(), false);
+            setTooltip(Tooltip.create(Component.translatable("playerdex.gallery.thumb_tooltip", caption, date)));
         }
         @Override public void onPress(net.minecraft.client.input.InputWithModifiers input) {
             if (photo != null) minecraft.setScreenAndShow(new PhotoGalleryScreen(GlobalGalleryScreen.this, book,
@@ -147,15 +191,34 @@ final class GlobalGalleryScreen extends Screen {
         @Override protected void extractContents(GuiGraphicsExtractor g, int x, int y, float delta) {
             var art = isHoveredOrFocused() ? BookTheme.CARD_SELECTED : BookTheme.CARD;
             PlayerDexArt.panel(g, art, getX(), getY(), getWidth(), getHeight());
-            if (!textures.draw(g, photo.owner(), photo.filename(), getX() + 3, getY() + 2, getWidth() - 6, getHeight() - 13)) {
+            int imageHeight = getHeight() - 23;
+            int imageWidth = Math.min(getWidth() - 6, Math.max(0, imageHeight * 3 / 2));
+            imageHeight = Math.min(imageHeight, imageWidth * 2 / 3);
+            int imageX = getX() + (getWidth() - imageWidth) / 2;
+            if (imageHeight >= 5 && !textures.thumbnail(g, photo, imageX, getY() + 3, imageWidth, imageHeight)) {
                 var message = Component.translatable(textures.failed(photo.owner(), photo.filename())
                         ? "playerdex.photo.unavailable" : "playerdex.photo.loading");
-                BookTheme.centered(g, font, font.plainSubstrByWidth(message.getString(), getWidth() - 6),
-                        getX() + getWidth() / 2, getY() + Math.max(1, getHeight() / 2 - 7), BookTheme.MUTED);
+                TextFit.draw(g, font, message, new BookLayout.Rect(imageX, getY() + 3, imageWidth, imageHeight), true, BookTheme.MUTED, x, y);
             }
-            BookTheme.centered(g, font, font.plainSubstrByWidth(getMessage().getString(), getWidth() - 4),
-                    getX() + getWidth() / 2, getY() + getHeight() - 10, BookTheme.INK);
+            int bottom = getY() + getHeight();
+            TextFit.draw(g, font, caption, new BookLayout.Rect(getX() + 3, Math.max(getY(), bottom - 21), getWidth() - 6, 10),
+                    true, BookTheme.INK, x, y);
+            if (getHeight() >= 22) {
+                int max = Math.max(0, Math.round((getWidth() - 6) / 0.84f));
+                String label = TextFit.ellipsis(font, date, max);
+                g.pose().pushMatrix().translate(getX() + getWidth() / 2f, bottom - 10).scale(0.84f);
+                g.text(font, label, -font.width(label) / 2, 0, BookTheme.MUTED, false);
+                g.pose().popMatrix();
+            }
         }
+    }
+
+    static String photoDate(long timestamp, boolean includeTime) {
+        var style = java.time.format.FormatStyle.SHORT;
+        var formatter = includeTime ? java.time.format.DateTimeFormatter.ofLocalizedDateTime(style)
+                : java.time.format.DateTimeFormatter.ofLocalizedDate(style);
+        return formatter.withLocale(com.playerdex.UiText.locale()).withZone(ZoneId.systemDefault())
+                .format(java.time.Instant.ofEpochMilli(timestamp));
     }
 
     private String subjectName(UUID id) {

@@ -40,7 +40,16 @@ public final class PhotoTextures implements AutoCloseable {
         return draw(graphics, owner, name, x, y, width, height, false);
     }
 
+    public boolean thumbnail(GuiGraphicsExtractor g, PhotoStore.SavedPhoto shot, int x, int y, int w, int h) {
+        return draw(g, shot.owner(), shot.filename(), x, y, w, h, false, shot.metadata());
+    }
+
     public boolean draw(GuiGraphicsExtractor graphics, UUID owner, String name, int x, int y, int width, int height, boolean large) {
+        return draw(graphics, owner, name, x, y, width, height, large, null);
+    }
+
+    private boolean draw(GuiGraphicsExtractor graphics, UUID owner, String name, int x, int y, int width, int height,
+                         boolean large, com.playerdex.data.PhotoMetadata thumbnail) {
         if (width < 1 || height < 1) return false;
         var client = Minecraft.getInstance();
         var next = photos.displayQuality();
@@ -48,7 +57,7 @@ public final class PhotoTextures implements AutoCloseable {
         int scale = Math.max(1, client.getWindow().getWidth() / Math.max(1, graphics.guiWidth()));
         // Bucket preview sizes to avoid making a new texture on every resize pixel.
         int edge = quality.edge(large, Math.ceilDiv(Math.max(width, height) * scale, 64) * 64);
-        var key = new Key(owner, name, edge, large);
+        var key = new Key(owner, name, edge, large, thumbnail == null ? 0 : (double) width / height);
         if (large && !key.equals(viewer)) {
             close();
             viewer = key;
@@ -57,7 +66,7 @@ public final class PhotoTextures implements AutoCloseable {
         if (texture == null) {
             if (pending.size() < MAX_PENDING && !missing.contains(key) && pending.add(key)) {
                 long token = generation;
-                DECODER.execute(() -> decode(client, key, token));
+                DECODER.execute(() -> decode(client, key, token, thumbnail));
             }
             return false;
         }
@@ -76,11 +85,12 @@ public final class PhotoTextures implements AutoCloseable {
         return false;
     }
 
-    private void decode(Minecraft client, Key key, long token) {
+    private void decode(Minecraft client, Key key, long token, com.playerdex.data.PhotoMetadata thumbnail) {
         if (generation != token) return;
         NativeImage image = null;
         try {
-            var photo = PhotoPng.read(photos.path(key.owner(), key.name()), key.edge());
+            var file = photos.path(key.owner(), key.name());
+            var photo = thumbnail == null ? PhotoPng.read(file, key.edge()) : loadThumbnail(file, key, thumbnail);
             try {
                 if (generation == token && textureBytes(photo.getWidth(), photo.getHeight()) <= BUDGET_BYTES) {
                     image = new NativeImage(photo.getWidth(), photo.getHeight(), false);
@@ -112,6 +122,15 @@ public final class PhotoTextures implements AutoCloseable {
         });
     }
 
+    private static java.awt.image.BufferedImage loadThumbnail(java.nio.file.Path file, Key key,
+                                                               com.playerdex.data.PhotoMetadata metadata) throws IOException {
+        var source = PhotoPng.readFull(file);
+        var area = com.playerdex.data.PhotoPaper.picture(source.getWidth(), source.getHeight(), metadata);
+        if (area == null) return PhotoPng.downscale(source, key.edge());
+        var crop = com.playerdex.data.PhotoPaper.cover(area, key.thumbnailAspect());
+        return PhotoPng.downscale(source.getSubimage(crop.x(), crop.y(), crop.width(), crop.height()), key.edge());
+    }
+
     private boolean upload(Minecraft client, Key key, NativeImage image) {
         int width = image.getWidth(), height = image.getHeight();
         long cost = textureBytes(width, height);
@@ -120,7 +139,7 @@ public final class PhotoTextures implements AutoCloseable {
         }
         DynamicTexture texture = null;
         try {
-            var id = Identifier.fromNamespaceAndPath("playerdex", "photo/" + namespace + "/" + key.owner() + "/" + key.name() + "/" + key.edge());
+            var id = Identifier.fromNamespaceAndPath("playerdex", "photo/" + namespace + "/" + key.owner() + "/" + key.name() + "/" + key.edge() + "/" + Integer.toUnsignedString(key.hashCode()));
             texture = new DynamicTexture(id::toString, image);
             client.getTextureManager().register(id, texture);
             loaded.put(key, new Texture(id, texture.getTextureView(), width, height, cost));
@@ -148,6 +167,6 @@ public final class PhotoTextures implements AutoCloseable {
         Minecraft.getInstance().getTextureManager().release(texture.id());
     }
 
-    private record Key(UUID owner, String name, int edge, boolean viewer) {}
+    private record Key(UUID owner, String name, int edge, boolean viewer, double thumbnailAspect) {}
     private record Texture(Identifier id, com.mojang.blaze3d.textures.GpuTextureView view, int width, int height, long bytes) {}
 }

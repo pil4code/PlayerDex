@@ -1,0 +1,95 @@
+package com.playerdex.screen;
+
+import com.playerdex.DexControls;
+import com.playerdex.UiText;
+import com.playerdex.camera.CameraAction;
+import com.playerdex.data.DexStore;
+import com.playerdex.data.PhotoAspect;
+import com.playerdex.data.PhotoMetadata;
+import com.playerdex.data.PhotoPaper;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.UUID;
+
+public final class BookLayoutTests {
+    public static void run() throws java.io.IOException {
+        for (int[] window : List.of(new int[]{854, 480}, new int[]{1920, 1080}, new int[]{3840, 2160}, new int[]{768, 1024})) {
+            for (int scale = 1; scale <= 6; scale++) {
+                var layout = BookLayout.fit(window[0] / scale, window[1] / scale);
+                var screen = new BookLayout.Rect(0, 0, window[0] / scale, window[1] / scale);
+                check(screen.contains(layout.cover()), "Book fits at GUI scale " + scale);
+                for (boolean right : new boolean[]{false, true}) {
+                    var page = layout.page(right);
+                    var body = layout.body(right);
+                    for (var element : List.of(page.line(page.y(), 12), body, page.line(page.bottom() - 14, 14))) {
+                        check(page.contains(element) && !layout.spine().overlaps(element), "Page content has no spine overlap");
+                    }
+                    // Gallery cells, viewer/detail content, and setting columns use these same page bounds.
+                    var tiles = GlobalGalleryScreen.grid(body);
+                    for (var tile : tiles) check(body.contains(tile) && !layout.spine().overlaps(tile), "Gallery tile inside one page");
+                    for (int i = 0; i < tiles.size(); i++) for (int k = i + 1; k < tiles.size(); k++)
+                        check(!tiles.get(i).overlaps(tiles.get(k)), "Gallery grid does not overlap");
+                }
+                var rail = BookRibbons.rail(layout, 7);
+                var modal = BookRibbons.panelBounds(layout.left(), rail.y() + rail.height() * 5, 114, 99);
+                check(layout.left().contains(modal) && modal.x() >= rail.right(), "Ribbon panel stays on page away from the anchors");
+                check(BookRibbons.route(modal, modal.midX(), modal.y()) == BookRibbons.Click.CAPTURE,
+                        "Modal consumes clicks over covered list rows");
+                check(BookRibbons.route(modal, layout.right().x(), modal.y()) == BookRibbons.Click.DISMISS,
+                        "Outside click is consumed while dismissing");
+                check(BookRibbons.route(null, 0, 0) == BookRibbons.Click.PASS, "Closed modal allows base input");
+            }
+        }
+
+        var measured = (java.util.function.ToIntFunction<String>) text -> text.codePointCount(0, text.length()) * 6;
+        for (int width = 0; width < 150; width++) {
+            var fit = TextFit.ellipsis("Long player name with emoji " + Character.toString(0x1F4F7), width, measured);
+            check(measured.applyAsInt(fit) <= width, "Truncated label stays within the content width");
+        }
+        check(UiText.number(2121, Locale.US).equals("2,121") && UiText.number(2121, Locale.GERMANY).equals("2.121"),
+                "All count formatting uses locale grouping");
+
+        // Minecraft 26.2's keyboard default codes, including debug chords.
+        var vanilla = Set.of(87,65,83,68,32,340,341,69,70,81,84,258,47,79,80,291,294,300,76,71,290,293,
+                49,50,51,52,53,54,55,56,57,67,88,292,66,72,73,78,295,86);
+        check(Set.copyOf(DexControls.ESSENTIAL_DEFAULTS).size() == 6 && DexControls.ESSENTIAL_DEFAULTS.stream().noneMatch(vanilla::contains),
+                "Exactly six unique, collision-free PlayerDex defaults");
+        check(List.of(CameraAction.DELETE, CameraAction.SHOW_IN_BOOK, CameraAction.COPY_IMAGE, CameraAction.SAVE_PNG)
+                .stream().allMatch(CameraAction::buttonOnly), "Playback file actions are button-only");
+
+        var id = UUID.randomUUID();
+        var layout = PhotoPaper.fit(704, 396);
+        var info = new PhotoMetadata(List.of(id), id, 1, 1, false, 1, PhotoAspect.WIDE);
+        check(PhotoPaper.picture(layout.width(), layout.height(), info).equals(layout.scene()),
+                "Prior adaptive paper can be reconstructed");
+        var old = PhotoPaper.picture(272, 340, info);
+        check(old != null && old.y() > old.x() && old.fits(272, 340), "Legacy fixed paper removes the gray margins");
+        check(PhotoPaper.picture(173, 400, info) == null, "Unrecognized paper remains uncropped");
+        var crop = PhotoPaper.cover(layout.scene(), 1.5);
+        check(crop.height() <= layout.scene().height() && Math.abs(crop.width() / (double) crop.height() - 1.5) < .02,
+                "Uniform cover crop follows the saved scene");
+
+        Path dir = Files.createTempDirectory("playerdex-settings-migration-");
+        Path path = dir.resolve("dex.json");
+        try {
+            Files.writeString(path, """
+                    {"formatVersion":6,"entries":{},"camera":{"preferences":{"choices":{"ASPECT":"portrait",
+                    "QUALITY":"ultra","DIMMING":"35","MARKERS":"dot","COMPACT_SIZE":"large","DISPLAY_QUALITY":"performance"}}}}
+                    """);
+            var prefs = DexStore.load(path).cameraSettings().preferences();
+            for (var value : java.util.Map.of("ASPECT","portrait","QUALITY","ultra","DIMMING","35","MARKERS","dot",
+                    "COMPACT_SIZE","large","DISPLAY_QUALITY","performance").entrySet()) {
+                check(prefs.get(com.playerdex.data.CameraPreferences.Option.valueOf(value.getKey())).equals(value.getValue()),
+                        "Moved camera preferences retain saved values");
+            }
+        } finally { Files.deleteIfExists(path); Files.deleteIfExists(dir); }
+    }
+
+    private static void check(boolean condition, String message) {
+        if (!condition) throw new AssertionError(message);
+    }
+}

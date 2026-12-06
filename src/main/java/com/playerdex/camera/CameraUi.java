@@ -12,7 +12,7 @@ final class CameraUi {
         if (area == null || font.lineHeight * scale + padding * 2 > area.height()) return;
         int room = (int) Math.floor((area.width() - padding * 2) / (double) scale + 0.00001);
         if (room < 1) return;
-        String label = font.plainSubstrByWidth(text, room);
+        String label = com.playerdex.screen.TextFit.ellipsis(font, text, room);
         if (label.isEmpty()) return;
         float x = leftAligned ? area.x() + padding : area.x() + (area.width() - font.width(label) * scale) / 2;
         float y = area.y() + (area.height() - font.lineHeight * scale) / 2;
@@ -56,16 +56,20 @@ final class CameraUi {
                 if (icon == Icon.PLUS) g.fill(4, 1, 5, 8, color);
             }
             case MENU -> {
-                g.outline(1, 1, 7, 7, color);
-                g.fill(3, 3, 6, 6, color);
-                g.fill(4, 0, 5, 2, color);
-                g.fill(4, 7, 5, 9, color);
-                g.fill(0, 4, 2, 5, color);
-                g.fill(7, 4, 9, 5, color);
+                for (int y = 2; y <= 6; y += 2) g.fill(1, y, 8, y + 1, color);
+                g.fill(2, 1, 3, 4, color);
+                g.fill(6, 3, 7, 6, color);
+                g.fill(4, 5, 5, 8, color);
             }
             case SHUTTER -> {
-                g.fill(3, 1, 6, 8, color);
-                g.fill(1, 3, 8, 6, color);
+                g.fill(3, 0, 6, 1, color);
+                g.fill(3, 8, 6, 9, color);
+                g.fill(0, 3, 1, 6, color);
+                g.fill(8, 3, 9, 6, color);
+                g.fill(1, 1, 3, 3, color);
+                g.fill(6, 1, 8, 3, color);
+                g.fill(1, 6, 3, 8, color);
+                g.fill(6, 6, 8, 8, color);
             }
             case PERSON -> {
                 g.fill(3, 0, 6, 3, color);

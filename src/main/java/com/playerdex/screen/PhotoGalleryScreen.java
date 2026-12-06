@@ -27,7 +27,7 @@ final class PhotoGalleryScreen extends Screen {
     private String selectedKey;
     private int index;
     private int namesPage;
-    private int left, top, panelWidth, panelHeight;
+    private BookLayout layout;
     private long revision;
     private Button previous;
     private Button next;
@@ -69,28 +69,30 @@ final class PhotoGalleryScreen extends Screen {
     }
 
     @Override protected void init() {
-        panelWidth = Math.min(430, width - 20);
-        panelHeight = Math.min(288, height - 18);
-        left = (width - panelWidth) / 2;
-        top = (height - panelHeight) / 2;
+        layout = BookLayout.fit(width, height);
+        var left = layout.left();
+        var right = layout.right();
         reload();
-        int footer = top + panelHeight - 24;
-        int middle = width / 2;
-        previous = button(Component.literal("‹"), middle - 45, footer, 18, () -> turn(-1));
-        next = button(Component.literal("›"), middle + 27, footer, 18, () -> turn(1));
+        int footer = right.bottom() - 14;
+        int nav = Math.min(20, right.width() / 4);
+        previous = button(Component.literal("‹"), right.x(), footer, nav, () -> turn(-1));
+        next = button(Component.literal("›"), right.right() - nav, footer, nav, () -> turn(1));
         previous.active = index > 0;
         next.active = index + 1 < shots.size();
         previous.setTooltip(Tooltip.create(Component.translatable("playerdex.ui.previous_photo")));
         next.setTooltip(Tooltip.create(Component.translatable("playerdex.ui.next_photo")));
-        delete = button(Component.translatable("playerdex.ui.delete"), left + panelWidth - 66, footer, 56, this::confirmDelete);
-        button(Component.translatable("gui.back"), left + 10, footer, 46, this::onClose);
-        int actionWidth = Math.min(74, (panelWidth - 18) / 2);
-        copy = button(PhotoActions.Action.COPY.label(), middle - actionWidth - 3, footer - 46, actionWidth, () -> export(PhotoActions.Action.COPY));
-        save = button(PhotoActions.Action.SAVE.label(), middle + 3, footer - 46, actionWidth, () -> export(PhotoActions.Action.SAVE));
+        button(Component.translatable("gui.back"), left.x(), left.bottom() - 14, Math.min(54, left.width()), this::onClose);
+        var actions = right.line(footer - 34, 14);
+        var column0 = actions.column(0, 2, 3);
+        var column1 = actions.column(1, 2, 3);
+        var column2 = right.line(footer - 17, 14);
+        copy = button(PhotoActions.Action.COPY.label(), column0.x(), column0.y(), column0.width(), () -> export(PhotoActions.Action.COPY));
+        save = button(PhotoActions.Action.SAVE.label(), column1.x(), column1.y(), column1.width(), () -> export(PhotoActions.Action.SAVE));
+        delete = button(Component.translatable("playerdex.ui.delete"), column2.x(), column2.y(), column2.width(), this::confirmDelete);
         save.setTooltip(Tooltip.create(Component.translatable("playerdex.photo.save_folder")));
         delete.active = !shots.isEmpty();
         copy.active = save.active = !exporting && !shots.isEmpty();
-        placeSubjects(footer - 27);
+        placeSubjects(layout.body(true));
     }
 
     private void reload() {
@@ -113,26 +115,36 @@ final class PhotoGalleryScreen extends Screen {
         revision = dex.collectionRevision();
     }
 
-    private void placeSubjects(int y) {
+    private void placeSubjects(BookLayout.Rect area) {
         if (shots.isEmpty()) return;
         var ids = shots.get(index).metadata().subjects();
-        int columns = Math.max(1, (panelWidth - 50) / 62);
-        int pages = Math.ceilDiv(ids.size(), columns);
+        int startY = area.y() + detailsHeight(area);
+        int room = area.bottom() - 51 - startY;
+        if (room < 14) return;
+        int columns = area.width() >= 125 ? 2 : 1;
+        int rows = Math.max(1, Math.min(3, (room - (ids.size() > columns ? 14 : 0)) / 15));
+        int perPage = rows * columns;
+        int pages = Math.ceilDiv(ids.size(), perPage);
         namesPage = Math.min(namesPage, pages - 1);
-        int buttonWidth = (panelWidth - 48) / columns;
-        for (int i = namesPage * columns; i < Math.min((namesPage + 1) * columns, ids.size()); i++) {
+        for (int i = namesPage * perPage; i < Math.min((namesPage + 1) * perPage, ids.size()); i++) {
             var id = ids.get(i);
             var entry = dex.get(id);
             var label = DexStore.ME.equals(id) ? Component.translatable("screen.playerdex.me")
                     : entry == null ? Component.translatable("playerdex.gallery.removed_subject") : Component.literal(entry.username());
-            var button = button(label, left + 24 + (i % columns) * buttonWidth, y, buttonWidth - 2, () -> book.focusEntry(id));
+            var rect = area.column(i % columns, columns, 3);
+            var button = button(label, rect.x(), startY + (i % perPage) / columns * 15, rect.width(), () -> book.focusEntry(id));
             button.active = entry != null && !DexStore.ME.equals(id);
             button.setTooltip(Tooltip.create(label));
         }
-        if (pages > 1) {
-            button(Component.literal("‹"), left + 9, y, 13, () -> { namesPage--; rebuildWidgets(); }).active = namesPage > 0;
-            button(Component.literal("›"), left + panelWidth - 22, y, 13, () -> { namesPage++; rebuildWidgets(); }).active = namesPage + 1 < pages;
+        if (pages > 1 && room >= rows * 15 + 14) {
+            int y = startY + rows * 15;
+            button(Component.literal("‹"), area.x(), y, 16, () -> { namesPage--; rebuildWidgets(); }).active = namesPage > 0;
+            button(Component.literal("›"), area.right() - 16, y, 16, () -> { namesPage++; rebuildWidgets(); }).active = namesPage + 1 < pages;
         }
+    }
+
+    private static int detailsHeight(BookLayout.Rect area) {
+        return area.height() < 113 ? 34 : 57;
     }
 
     private Button button(Component label, int x, int y, int width, Runnable action) {
@@ -182,28 +194,54 @@ final class PhotoGalleryScreen extends Screen {
     @Override public void tick() { if (revision != dex.collectionRevision()) rebuildWidgets(); }
 
     @Override public void extractRenderState(GuiGraphicsExtractor g, int x, int y, float delta) {
-        BookTheme.book(g, left, top, panelWidth, panelHeight);
-        BookTheme.centered(g, font, title, width / 2, top + 11, BookTheme.INK);
+        BookTheme.book(g, layout);
+        var left = layout.left();
+        var right = layout.right();
+        TextFit.draw(g, font, title, left.line(left.y(), 12), false, BookTheme.INK, x, y);
+        TextFit.draw(g, font, Component.translatable("playerdex.gallery.details"), right.line(right.y(), 12), false, BookTheme.INK, x, y);
         if (shots.isEmpty()) {
-            BookTheme.centered(g, font, Component.translatable("playerdex.ui.no_photos_yet"), width / 2, height / 2, BookTheme.INK);
+            TextFit.draw(g, font, Component.translatable("playerdex.ui.no_photos_yet"), layout.body(false).line(left.y() + 25, 12),
+                    true, BookTheme.INK, x, y);
         } else {
             var shot = shots.get(index);
-            if (!textures.draw(g, shot.owner(), shot.filename(), left + 14, top + 25, panelWidth - 28,
-                    Math.max(10, panelHeight - 110), true)) {
-                BookTheme.centered(g, font, Component.translatable(textures.failed(shot.owner(), shot.filename())
-                        ? "playerdex.gallery.cleanup" : "playerdex.photo.loading"), width / 2, height / 2 - 13, BookTheme.MUTED);
+            var image = layout.body(false).after(3);
+            if (!textures.draw(g, shot.owner(), shot.filename(), image.x(), image.y(), image.width(), image.height() - 20, true)) {
+                TextFit.draw(g, font, Component.translatable(textures.failed(shot.owner(), shot.filename())
+                        ? "playerdex.gallery.cleanup" : "playerdex.photo.loading"), image.line(image.y() + 13, 12), true, BookTheme.MUTED, x, y);
             }
-            var metadata = shot.metadata();
-            int count = metadata.subjects().size();
-            var information = Component.translatable("playerdex.gallery.metadata",
-                    String.format(com.playerdex.UiText.locale(), "%.1f×", metadata.zoom()), metadata.aspect().label(),
-                    Component.translatable(count == 1 ? "playerdex.gallery.subject" : "playerdex.gallery.subjects", count));
-            var caption = message.getString().isEmpty() ? information : message;
-            int footer = top + panelHeight - 24;
-            BookTheme.centered(g, font, font.plainSubstrByWidth(caption.getString(), panelWidth - 16), width / 2, footer - 58, BookTheme.MUTED);
-            BookTheme.centered(g, font, Component.translatable("playerdex.ui.page_count", index + 1, shots.size()), width / 2, footer + 4, BookTheme.MUTED);
+            drawDetails(g, shot, x, y);
         }
         super.extractRenderState(g, x, y, delta);
+    }
+
+    private void drawDetails(GuiGraphicsExtractor g, SavedPhoto shot, int mouseX, int mouseY) {
+        var area = layout.body(true);
+        var photo = shot.metadata();
+        var zoom = String.format(com.playerdex.UiText.locale(), "%.1f×", photo.zoom());
+        var quality = photo.quality() == null ? Component.translatable("playerdex.gallery.quality_unknown").getString() : photo.quality().label();
+        boolean compact = detailsHeight(area) == 34;
+        int y = area.y();
+        var lines = compact ? List.of(
+                Component.literal(GlobalGalleryScreen.photoDate(photo.timestamp(), true)),
+                Component.translatable("playerdex.gallery.photo_settings", zoom, photo.aspect().label(), quality)
+        ) : List.of(
+                Component.literal(GlobalGalleryScreen.photoDate(photo.timestamp(), true)),
+                Component.translatable("playerdex.gallery.detail_zoom", zoom),
+                Component.translatable("playerdex.gallery.detail_aspect", photo.aspect().label()),
+                Component.translatable("playerdex.gallery.detail_quality", quality)
+        );
+        for (var line : lines) {
+            TextFit.draw(g, font, line, area.line(y, 11), false, BookTheme.MUTED, mouseX, mouseY);
+            y += 11;
+        }
+        TextFit.draw(g, font, Component.translatable("playerdex.gallery.subject_list",
+                com.playerdex.UiText.number(photo.subjects().size())), area.line(y, 10), false, BookTheme.INK, mouseX, mouseY);
+        if (!message.getString().isEmpty()) TextFit.draw(g, font, message, area.line(area.bottom() - 59, 10),
+                true, BookTheme.MUTED, mouseX, mouseY);
+        int nav = Math.min(22, area.width() / 4 + 2);
+        TextFit.draw(g, font, Component.translatable("playerdex.ui.page_count", com.playerdex.UiText.number(index + 1),
+                com.playerdex.UiText.number(shots.size())), new BookLayout.Rect(area.x() + nav, area.bottom() - 14,
+                area.width() - nav * 2, 14), true, BookTheme.MUTED, mouseX, mouseY);
     }
 
     @Override public void onClose() { minecraft.setScreenAndShow(parent); }

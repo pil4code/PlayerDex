@@ -14,21 +14,25 @@ import java.util.Locale;
 
 public record DexControls(KeyMapping book, KeyMapping shutter, KeyMapping viewfinder,
                           KeyMapping zoomIn, KeyMapping zoomOut, KeyMapping cursor, KeyMapping pause, Map<CameraAction, KeyMapping> actions) {
+    public static final List<Integer> ESSENTIAL_DEFAULTS = List.of(GLFW.GLFW_KEY_LEFT_BRACKET, GLFW.GLFW_KEY_K,
+            GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_EQUAL, GLFW.GLFW_KEY_MINUS, GLFW.GLFW_KEY_LEFT_ALT);
+
     static DexControls register() {
         var category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("playerdex", "controls"));
-        KeyMapping book = register("open", GLFW.GLFW_KEY_P, category);
-        KeyMapping shutter = register("camera", GLFW.GLFW_KEY_ENTER, category);
-        KeyMapping viewfinder = register("viewfinder", GLFW.GLFW_KEY_K, category);
-        KeyMapping zoomIn = register("zoom_in", GLFW.GLFW_KEY_EQUAL, category);
-        KeyMapping zoomOut = register("zoom_out", GLFW.GLFW_KEY_MINUS, category);
-        KeyMapping cursor = register("free_cursor", GLFW.GLFW_KEY_LEFT_ALT, category);
+        KeyMapping book = register("open", ESSENTIAL_DEFAULTS.get(0), category);
+        KeyMapping shutter = register("camera", ESSENTIAL_DEFAULTS.get(2), category);
+        KeyMapping viewfinder = register("viewfinder", ESSENTIAL_DEFAULTS.get(1), category);
+        KeyMapping zoomIn = register("zoom_in", ESSENTIAL_DEFAULTS.get(3), category);
+        KeyMapping zoomOut = register("zoom_out", ESSENTIAL_DEFAULTS.get(4), category);
+        KeyMapping cursor = register("free_cursor", ESSENTIAL_DEFAULTS.get(5), category);
         var actions = new EnumMap<CameraAction, KeyMapping>(CameraAction.class);
         for (var action : CameraAction.values()) {
+            if (action.buttonOnly()) continue;
             var key = switch (action) {
                 case SHUTTER -> shutter;
                 case ZOOM_IN -> zoomIn;
                 case ZOOM_OUT -> zoomOut;
-                default -> register("camera_" + action.name().toLowerCase(Locale.ROOT), action.defaultKey(), category);
+                default -> register("camera_" + action.name().toLowerCase(Locale.ROOT), GLFW.GLFW_KEY_UNKNOWN, category);
             };
             actions.put(action, key);
         }
@@ -39,11 +43,15 @@ public record DexControls(KeyMapping book, KeyMapping shutter, KeyMapping viewfi
         return KeyMappingHelper.registerKeyMapping(new KeyMapping("key.playerdex." + name, key, category));
     }
 
+    public List<KeyMapping> essential() {
+        return List.of(book, viewfinder, shutter, zoomIn, zoomOut, cursor);
+    }
+
     public List<KeyMapping> bindings() {
         var bindings = new ArrayList<>(List.of(book, shutter, viewfinder, zoomIn, zoomOut, cursor, pause));
         for (var action : CameraAction.values()) {
             var key = actions.get(action);
-            if (!bindings.contains(key)) {
+            if (key != null && !bindings.contains(key)) {
                 bindings.add(key);
             }
         }

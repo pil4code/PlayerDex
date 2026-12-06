@@ -7,7 +7,6 @@ public final class PlayerDexArt {
     public static final Identifier CAMERA = texture("camera");
     public static final Identifier POLAROID = texture("polaroid");
     public static final Identifier CAMERA_BACK = texture("camera_back");
-    public static final Identifier CAMERA_GLARE = texture("camera_glare");
     public static final Identifier CAMERA_CORNER = texture("camera_corner");
     public static final Identifier CAMERA_LCD = texture("camera_lcd");
     public static final Identifier CAMERA_CONTROL = texture("camera_control");

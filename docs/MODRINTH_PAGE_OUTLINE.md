@@ -10,11 +10,11 @@ TODO — Describe the Book, search, name-length rarity, tags, filter bookmarks, 
 
 ## Controls
 
-TODO — Summarize P or /playerdex for the Book, K for the camera, left click or Enter for the shutter, wheel for built-in zoom, and O for the Camera Menu. Controls are rebindable.
+TODO — Summarize [ or /playerdex for the Book, K for the camera, left click or Enter for the shutter, wheel for built-in zoom, and hold Left Alt to open the Camera Menu using its sliders icon. Controls are rebindable.
 
 ## Installation
 
-TODO — Write setup instructions for Minecraft 26.2, Java 25, Fabric Loader 0.20.1, and Fabric API 0.161.0+26.2. Mod Menu 20.0.3 was the optional integration version used in development. Label the file 0.1.0-beta.3 as a beta.
+TODO — Write setup instructions for Minecraft 26.2, Java 25, Fabric Loader 0.20.1, and Fabric API 0.161.0+26.2. Mod Menu 20.0.3 was the optional integration version used in development. Label the file 0.1.0-beta.4 as a beta.
 
 ## Privacy and server scope
 
