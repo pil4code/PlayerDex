@@ -19,3 +19,27 @@
 .env
 .env.*
 /local.properties
+
+# PlayerDex runtime data and generated screenshots
+/playerdex/
+/tour/
+**/config/playerdex/
+**/playerdex/tour/
+dex.json
+dex.broken-*.json
+achievements.json
+achievements.broken-*.json
+rarity_list.json
+rarity_list_export.json
+skin-fetch.json
+*.log
+*.log.gz
+hs_err_pid*.log
+
+# Editor and machine-specific data
+/.settings/
+/.classpath
+/.project
+/.fleet/
+.DS_Store
+Thumbs.db
