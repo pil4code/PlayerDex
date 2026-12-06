@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "playerdex",
+  "version": "${version}",
+  "name": "PlayerDex",
+  "description": "A local Hypixel SkyBlock encounter book with a viewfinder, shared group photos, and player collections.",
+  "authors": [
+    "TODO: author name"
+  ],
+  "license": "MIT",
+  "icon": "assets/playerdex/textures/gui/playerdex/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.playerdex.PlayerDexClient"
+    ],
+    "modmenu": [
+      "com.playerdex.PlayerDexModMenu"
+    ]
+  },
+  "mixins": [
+    "playerdex.client.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "fabric-api": ">=0.161.0+26.2",
+    "minecraft": "26.2",
+    "java": ">=25"
+  },
+  "suggests": {
+    "modmenu": ">=20.0.3"
+  },
+  "custom": {
+    "playerdex:release_todos": {
+      "sources": "TODO: source repository URL",
+      "issues": "TODO: issue tracker URL",
+      "contact": "TODO: author contact URL"
+    }
+  }
+}

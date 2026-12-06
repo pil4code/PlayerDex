@@ -1,0 +1,187 @@
+package com.playerdex.screen;
+
+import com.playerdex.collection.Rarity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+
+import java.util.function.Consumer;
+
+final class BookTheme {
+    static final int INK = 0xFF472D22;
+    static final int MUTED = 0xFF755638;
+    static final Identifier PORTRAIT = PlayerDexArt.texture("portrait");
+    static final Identifier CARD = PlayerDexArt.texture("card");
+    static final Identifier CARD_SELECTED = PlayerDexArt.texture("card_selected");
+    static final Identifier HOVER = PlayerDexArt.texture("widget_hover");
+    static final Identifier BOOKMARK = PlayerDexArt.texture("bookmark");
+    static final Identifier FAVORITE = PlayerDexArt.texture("bookmark_gold");
+    static final Identifier GALLERY = PlayerDexArt.texture("gallery");
+    static final Identifier CLOCK = PlayerDexArt.texture("clock");
+    static final Identifier EYE = PlayerDexArt.texture("sightings");
+    static final Identifier TAPE = PlayerDexArt.texture("tape");
+    static final Identifier STRAP = PlayerDexArt.texture("strap");
+    static final Identifier PAGE_TURN = PlayerDexArt.texture("page_turn");
+    private static final Identifier COVER = PlayerDexArt.texture("cover");
+    private static final Identifier SHADOW = PlayerDexArt.texture("shadow");
+    private static final Identifier PAGES = PlayerDexArt.texture("pages");
+    private static final Identifier SPINE = PlayerDexArt.texture("spine");
+    private static final Identifier STACK = PlayerDexArt.texture("page_stack");
+    private static final Identifier TAB = PlayerDexArt.texture("tab");
+    private static final Identifier TAB_OPEN = PlayerDexArt.texture("tab_selected");
+    private static final Identifier BUTTON = PlayerDexArt.texture("widget");
+    private static final Identifier PRESSED = PlayerDexArt.texture("widget_pressed");
+    private static final Identifier NOTE = PlayerDexArt.texture("note");
+    private static final Identifier SETTINGS = PlayerDexArt.texture("settings");
+    private static final Identifier[] GEMS = {
+            PlayerDexArt.texture("gem_0"), PlayerDexArt.texture("gem_1"), PlayerDexArt.texture("gem_2"),
+            PlayerDexArt.texture("gem_3"), PlayerDexArt.texture("gem_4")
+    };
+
+    private BookTheme() {
+    }
+
+    static Identifier gem(Rarity rarity) {
+        return GEMS[rarity.ordinal()];
+    }
+
+    static void book(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+        g.fill(0, 0, g.guiWidth(), g.guiHeight(), 0xB0201513);
+        PlayerDexArt.panel(g, SHADOW, x - 5, y + 1, w + 12, h + 12);
+        PlayerDexArt.panel(g, COVER, x, y, w, h);
+        int half = w / 2;
+        sprite(g, STACK, x + 7, y + h - 13, w - 14, 8);
+        PlayerDexArt.panel(g, PAGES, x + 6, y + 4, half - 6, h - 15);
+        PlayerDexArt.panel(g, PAGES, x + half, y + 4, w - half - 6, h - 15);
+        sprite(g, SPINE, x + half - 10, y + 4, 20, h - 10);
+    }
+
+    static void sprite(GuiGraphicsExtractor g, Identifier art, int x, int y, int w, int h) {
+        g.blit(art, x, y, x + w, y + h, 0, 1, 0, 1);
+    }
+
+    static void centered(GuiGraphicsExtractor g, Font font, Component label, int x, int y, int color) {
+        g.text(font, label, x - font.width(label) / 2, y, color, false);
+    }
+
+    static void centered(GuiGraphicsExtractor g, Font font, String label, int x, int y, int color) {
+        g.text(font, label, x - font.width(label) / 2, y, color, false);
+    }
+
+    static void tabs(Consumer<Button> register, int left, int top, int width, Tab selected, Consumer<Tab> change) {
+        int tabs = Tab.values().length;
+        int tabWidth = Math.min(61, (width - 22) / tabs);
+        int start = left + (width - tabs * tabWidth) / 2;
+        for (Tab tab : Tab.values()) {
+            var button = new PaperButton(tab.label, ignored -> change.accept(tab), start + tab.ordinal() * tabWidth,
+                    top - 16, tabWidth - 2, 18, tab == Tab.SETTINGS ? SETTINGS : null, true);
+            button.active = tab != selected;
+            register.accept(button);
+        }
+    }
+
+    static Button button(Component label, Button.OnPress press, int x, int y, int w, int h) {
+        return button(label, press, x, y, w, h, null);
+    }
+
+    static Button button(Component label, Button.OnPress press, int x, int y, int w, int h, Identifier icon) {
+        return new PaperButton(label, press, x, y, w, h, icon, false);
+    }
+
+    enum Tab {
+        DEX(Component.translatable("playerdex.ui.dex")),
+        GALLERY(Component.translatable("playerdex.ui.gallery")),
+        STATS(Component.translatable("screen.playerdex.stats")),
+        AWARDS(Component.translatable("playerdex.ui.awards")),
+        SETTINGS(Component.translatable("screen.playerdex.settings"));
+
+        private final Component label;
+
+        Tab(Component label) {
+            this.label = label;
+        }
+    }
+
+    private static final class PaperButton extends Button {
+        private final Identifier icon;
+        private final boolean tab;
+        private long pressedAt;
+
+        private PaperButton(Component label, OnPress action, int x, int y, int w, int h, Identifier icon, boolean tab) {
+            super(x, y, w, h, label, action, DEFAULT_NARRATION);
+            this.icon = icon;
+            this.tab = tab;
+        }
+
+        @Override
+        public void onPress(net.minecraft.client.input.InputWithModifiers input) {
+            pressedAt = System.nanoTime();
+            super.onPress(input);
+        }
+
+        @Override
+        protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+            boolean pressed = System.nanoTime() - pressedAt < 105_000_000;
+            boolean hover = isHoveredOrFocused() && active;
+            Identifier art = tab ? (!active ? TAB_OPEN : hover || pressed ? PRESSED : TAB)
+                    : pressed ? PRESSED : hover ? HOVER : BUTTON;
+            PlayerDexArt.panel(g, art, getX(), getY(), getWidth(), getHeight());
+            var font = Minecraft.getInstance().font;
+            String label = getMessage().getString();
+            boolean showIcon = icon != null && getWidth() >= font.width(label) + 15;
+            int labelSpace = getWidth() - (showIcon ? 16 : 5);
+            if (font.width(label) > labelSpace) {
+                label = font.plainSubstrByWidth(label, labelSpace);
+            }
+            int x = getX() + (getWidth() - font.width(label) - (showIcon ? 12 : 0)) / 2;
+            int y = getY() + (getHeight() - 8) / 2 + (pressed ? 1 : 0);
+            if (showIcon) {
+                sprite(g, icon, x, y - 1, 10, 10);
+            }
+            int color = tab && active && !hover && !pressed ? 0xFFFFE8BF : active || tab ? INK : MUTED;
+            g.text(font, label, x + (showIcon ? 12 : 0), y, color, false);
+        }
+    }
+
+    static final class Field extends EditBox {
+        private final boolean note;
+        private final int inset;
+        private final Font font;
+        private final String hint;
+        private long pressedAt;
+
+        Field(Font font, int x, int y, int w, int h, Component label, boolean note) {
+            super(font, x + 5, y + (h - 8) / 2, Math.max(3, w - 10), h - (h - 8) / 2, label);
+            this.note = note;
+            this.font = font;
+            inset = (h - 8) / 2;
+            hint = font.plainSubstrByWidth(label.getString(), getWidth());
+            setBordered(false);
+            setTextColor(INK);
+            setTextColorUneditable(MUTED);
+            setTextShadow(false);
+        }
+
+        @Override
+        public void onClick(MouseButtonEvent input, boolean doubleClick) {
+            pressedAt = System.nanoTime();
+            super.onClick(input, doubleClick);
+        }
+
+        @Override
+        public void extractWidgetRenderState(GuiGraphicsExtractor g, int x, int y, float partialTick) {
+            var art = note ? NOTE : System.nanoTime() - pressedAt < 105_000_000 ? PRESSED
+                    : isHoveredOrFocused() ? HOVER : BUTTON;
+            PlayerDexArt.panel(g, art, getX() - 5, getY() - inset, getWidth() + 10, getHeight() + inset);
+            super.extractWidgetRenderState(g, x, y, partialTick);
+            if (getValue().isEmpty() && !isFocused()) {
+                g.text(font, hint, getX(), getY(), MUTED, false);
+            }
+        }
+    }
+}

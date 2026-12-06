@@ -1,0 +1,19 @@
+# PlayerDex 0.1.0-beta.3 compliance audit
+
+PlayerDex observes loaded, visible entities using the client player list, frustum and line of sight. The camera uses the same rendered avatar states, projected aperture, distance, and visibility checks. Camera input comes from the player's keyboard and mouse. There is no auto-aim, packet sender, simulated input, Hypixel API call, or third-party player lookup. Fabric's world-join callback has an unused sender argument.
+
+PlayerDex does not read ranks or capes. Old identity fields remain opaque in migrated saves and are excluded from rarity, filters, rendering and awards. Name length and built-in pins determine rarity. Rarity and tags appear in the Book only. They trigger no alerts, sounds, or marker changes. The editor's export notification reports a user-initiated file operation.
+
+## Button-triggered skin lookup
+
+PlayerDex does not request skins when starting, joining, recording a sighting, or opening the Book. Pressing **Fetch missing skins now** starts a job for existing entries missing a saved skin. HTTPS GET is limited to `sessionserver.mojang.com` for UUID lookup and `textures.minecraft.net` for the returned texture hash. The code validates scheme, host and path, disables redirects, sends no account credentials, and rejects other destinations. Skin lookup is the only PlayerDex HTTP client.
+
+The job starts with four parallel lookups under a six-worker cap. Errors reduce parallelism and delay retries, honoring a valid Retry-After header for throttling and availability responses. Repeated failures return a try-again-later state. A missing skin is counted as unavailable once per run. The next attempt requires another button press. Cancellation interrupts pending work and blocks late results from modifying the Dex.
+
+Tests use a fake transport. The allowlist test rejects unrelated hosts, spoofed suffixes, non-HTTPS URLs, and unexpected ports. Offline client tests verified the queue stays idle before a button press. The game and optional mods have separate networking code outside PlayerDex.
+
+## Capture
+
+A shot is read from the world render target immediately before the vanilla GUI renderer submits. Vanilla HUD and hand extraction are suppressed while camera framing is active. PlayerDex camera guides, labels, and controls are extracted for the separate GUI render and do not enter the saved crop. World effects, including visible particles or text displays, may be part of the scene. A paired isolated test confirmed that a world text display can appear in the PNG independently of the camera overlay. The specific live-server artifacts were not reproduced.
+
+Hypixel has not approved or endorsed PlayerDex. Use it at your own risk.

@@ -1,0 +1,71 @@
+# Changelog
+
+## 0.1.0-beta.3
+
+- Simplified rarity to username length and built-in pins. Added tags and hid rank, cape, and legacy shiny features while preserving saved data.
+- Added a global photo Gallery, a full viewer, and combinable filter bookmarks. Selfies appear in the global Gallery.
+- Improved photo scaling and texture sampling, added three display quality levels, and made new polaroid frames follow the capture dimensions.
+- Changed Mojang skin lookup to a cancellable, button-triggered job with parallel requests and rate-limit backoff.
+
+## 0.1.0-beta.2
+
+- Replaced sighting-based rarity with name length, displayed Hypixel rank, recognized cape history, and UUID pins.
+- Added an editable rarity list with live reload, rarity reasons and combinable Book filters.
+- Added equipped cape history and silent cape awards. Removed shiny visuals and kept legacy data.
+- Added UUID-keyed local skins and optional throttled Mojang skin lookup with progress, cancellation and retry limits.
+
+## 0.1.0-beta.1
+
+- Ranked rarity by collection percentile, with ties, a small-collection Unranked state, distinct gem shapes, and high-contrast controls.
+- Added Hypixel-only tracking by default, server scope, a pause binding, local data controls, and a global photo storage limit.
+- Moved secondary camera options into a collapsed Advanced section and added the Scene page label-rendering note.
+- Added camera focus and world-change cleanup, local write handling, and an optional rendering hooks switch.
+- Added first-world key tips, English translation resources, and an optional Mod Menu configure entry.
+- Packaged the beta with original placeholder art, the MIT license, and release documentation.
+
+## 0.0.10
+
+- Resized Compact and added Small, Medium, and Large window settings. The capture uses the exact smaller aperture, and the control strip reflows on narrow windows.
+- Replaced long control labels with fitted icons and quality codes. Tooltips sit clear of buttons and readouts.
+- Reduced subject label size and added collision-aware placement. Only the main subject is labelled by default, and PlayerDex skips its overlay name when Minecraft already shows the player's world nametag.
+
+## 0.0.9
+
+- Simplified the camera buttons and moved advanced settings into a tabbed Camera Menu with a live viewfinder.
+- Gave Compact a slim camera body and persistent quick controls with a clear surround by default.
+
+## 0.0.8
+
+- Added **Copy image** and **Save PNG** to Book galleries and camera playback.
+- PNG exports preserve the original image bytes under `screenshots/playerdex/`.
+
+## 0.0.7
+
+- Added five photo formats, three camera styles, five quality presets, camera scale controls, and aspect metadata.
+- Added configurable subject markers and a minimum projected subject size for credits.
+- Added camera-only nametag controls, vanilla front-facing selfies, the Me gallery, and two selfie achievements.
+- Added hold-to-click camera controls, rebindable shortcuts, and local playback with Delete and Show in book.
+
+## 0.0.6
+
+- Replaced the full-screen camera panel with a handheld camera back, complete with an eyecup, dials, textured grip, and film slot.
+- The main LCD shows a 16:9 live view, corner guides, a focus square, and subject marks. Zoom and shot status sit on the body.
+
+## 0.0.5
+
+- Fixed split camera zoom with Sodium. The world, player models, viewfinder markers, and saved photo now use the same camera FOV.
+
+## 0.0.4
+
+- The camera now defaults to K. PlayerDex zoom is optional and defers to detected zoom mods by default. The viewfinder and photo metadata report effective magnification.
+- Added an opaque camera body, a minimal viewfinder option, a thirds grid, focus brackets, and one marker per credited subject. The LCD shows zoom, frame count, and lifetime photos.
+- Added shutter blades, slide transitions, and photo ejection. Photos keep the viewfinder composition, including after a resize or aspect change.
+- Redesigned the Book with ribbon tabs, textured controls, visible-entry cards, a default-skin fallback, a cursor-following player portrait, and taped polaroids.
+
+## 0.0.3
+
+- Added a manual camera mode with a fixed viewfinder, smooth FOV zoom, a book camera bookmark, and left-click or Enter shutter.
+- Photos save the viewfinder scene before GUI is drawn. Group shots appear in each credited player's gallery and share a single PNG.
+- Added local zoom and group metadata, Group Photo and Zoom Lens achievements, and migration for existing books and photos.
+- Added optional shutter feedback, animated page turns, UI sounds, and a master UI effects toggle.
+- Added retextureable placeholder artwork, a mod icon, and MIT licensing.

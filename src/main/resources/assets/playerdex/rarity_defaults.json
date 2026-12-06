@@ -1,0 +1,22 @@
+{
+  "_help": "Each player supports uuid and/or name, tier (COMMON, UNCOMMON, RARE, EPIC, LEGENDARY), optional note and tags, and optional disabled. Prefer UUIDs for permanent matches. tiers.nameLength holds the default tiers for each length band.",
+  "players": [
+    {
+      "name": "ExampleOnly",
+      "tier": "COMMON",
+      "note": "Disabled example. Replace with your own entry.",
+      "disabled": true,
+      "tags": [
+        "Example tag"
+      ]
+    }
+  ],
+  "tiers": {
+    "nameLength": {
+      "1-2": "EPIC",
+      "3": "RARE",
+      "4": "UNCOMMON",
+      "5+": "COMMON"
+    }
+  }
+}

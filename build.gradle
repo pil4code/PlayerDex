@@ -1,0 +1,74 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.17-SNAPSHOT'
+}
+
+group = 'com.playerdex'
+version = project.mod_version
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+}
+
+repositories {
+    maven {
+        url = 'https://maven.terraformersmc.com/releases/'
+        content { includeGroup 'com.terraformersmc' }
+    }
+}
+
+dependencies {
+    // Minecraft 26.2 ships with Mojang's names. Loom needs no mappings dependency.
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    // Mod Menu is available in runClient. It remains optional for the shipped mod.
+    compileOnly("com.terraformersmc:modmenu:${project.modmenu_version}") { transitive = false }
+    if (!providers.gradleProperty('withoutModMenu').isPresent()) {
+        runtimeOnly("com.terraformersmc:modmenu:${project.modmenu_version}") { transitive = false }
+    }
+}
+
+// Use Loom's isolated gametest source set with the normal runClient entry point.
+fabricApi.configureTests {
+    createSourceSet = true
+    modId = 'playerdex-client-test'
+    enableGameTests = false
+    enableClientGameTests = false
+}
+
+dependencies {
+    gametestCompileOnly("com.terraformersmc:modmenu:${project.modmenu_version}") { transitive = false }
+}
+if (providers.gradleProperty('playerdexClientTest').isPresent()) {
+    loom.runs.named('client') {
+        source 'gametest'
+        runDir 'build/run/clientGameTest'
+        property 'fabric.client.gametest'
+        property 'fabric.client.gametest.modid', 'playerdex-client-test'
+    }
+}
+
+processResources {
+    def modVersion = project.version
+    inputs.property 'version', modVersion
+    filesMatching('fabric.mod.json') {
+        expand version: modVersion
+    }
+}
+
+jar {
+    from('LICENSE')
+}
+
+// The small, plain Java unit suite needs no additional test dependencies.
+def unitTest = tasks.register('unitTest', JavaExec) {
+    group = 'verification'
+    description = 'Runs PlayerDex unit tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.playerdex.tracking.TrackingTests'
+}
+
+tasks.named('test') {
+    dependsOn unitTest
+    exclude '**/*'
+}

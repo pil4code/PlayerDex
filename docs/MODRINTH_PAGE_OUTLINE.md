@@ -1,0 +1,29 @@
+# Modrinth page outline
+
+## Summary
+
+TODO — Write a short description in your own words. Facts to cover include a client-side encounter book and manual camera for Minecraft.
+
+## Features
+
+TODO — Describe the Book, search, name-length rarity, tags, filter bookmarks, a global Gallery, notes, favorites, awards, group photo galleries, three camera styles, and vanilla selfie mode. Mention the local data controls and optional Mod Menu integration.
+
+## Controls
+
+TODO — Summarize P or /playerdex for the Book, K for the camera, left click or Enter for the shutter, wheel for built-in zoom, and O for the Camera Menu. Controls are rebindable.
+
+## Installation
+
+TODO — Write setup instructions for Minecraft 26.2, Java 25, Fabric Loader 0.20.1, and Fabric API 0.161.0+26.2. Mod Menu 20.0.3 was the optional integration version used in development. Label the file 0.1.0-beta.3 as a beta.
+
+## Privacy and server scope
+
+TODO — Say what goes in config/playerdex, where exported PNGs go, what Reset dex does, and how to pause tracking. Hypixel only is the default scope. The global photo limit skips new saves that would exceed it. Cover the absence of live rarity or tag alerts. Disclose that skin fetching runs only after the button is pressed, sending missing-skin UUIDs to Mojang and requesting the returned texture by hash.
+
+## Hypixel
+
+TODO — Describe passive, cosmetic behavior, actual visible subjects, manual camera use, and local-only storage. Say that Hypixel has not approved or endorsed it and players use it at their own risk.
+
+## Credits, disclosure, and metadata
+
+TODO — Fill in the author, source repository, issue tracker, and contact. Replace the placeholder icon if desired. Check Modrinth's current disclosure options for network use and telemetry, and review its AI-generated content disclosure requirements before uploading and disclose AI-assisted code as applicable.

@@ -1,0 +1,21 @@
+# Gradle and Fabric development output
+/.gradle/
+/build/
+/out/
+/logs/
+/run/
+/runs/
+
+# Local Minecraft data
+/config/
+/saves/
+/screenshots/
+/options.txt
+
+# Local tooling and secrets
+/.idea/
+/.vscode/
+*.iml
+.env
+.env.*
+/local.properties
