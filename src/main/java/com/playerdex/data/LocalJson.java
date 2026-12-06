@@ -24,12 +24,18 @@ final class LocalJson {
     }
 
     static void write(Path path, Object value) throws IOException {
-        Files.createDirectories(path.getParent());
-        Path temporary = Files.createTempFile(path.getParent(), "playerdex-", ".tmp");
-        try {
+        replace(path, temporary -> {
             try (var writer = Files.newBufferedWriter(temporary)) {
                 GSON.toJson(value, writer);
             }
+        });
+    }
+
+    static void replace(Path path, TempWriter write) throws IOException {
+        Files.createDirectories(path.getParent());
+        Path temporary = Files.createTempFile(path.getParent(), "playerdex-", ".tmp");
+        try {
+            write.write(temporary);
             try {
                 Files.move(temporary, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             } catch (AtomicMoveNotSupportedException ignored) {
@@ -38,6 +44,11 @@ final class LocalJson {
         } finally {
             Files.deleteIfExists(temporary);
         }
+    }
+
+    @FunctionalInterface
+    interface TempWriter {
+        void write(Path path) throws IOException;
     }
 
     static Path backup(Path path) throws IOException {

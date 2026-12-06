@@ -7,7 +7,6 @@ import com.playerdex.data.PhotoStore.SavedPhoto;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -35,6 +34,9 @@ final class PhotoGalleryScreen extends Screen {
     private Button copy;
     private Button save;
     private boolean exporting;
+    private boolean checkingFile;
+    private String missingFile;
+    private int fileCheckTicks;
     private Component message = Component.empty();
 
     PhotoGalleryScreen(DexBookScreen book, DexStore dex, PhotoStore photos, UUID player) {
@@ -200,10 +202,10 @@ final class PhotoGalleryScreen extends Screen {
         rebuildWidgets();
     }
 
-    private void confirmDelete() {
+    void confirmDelete() {
         if (shots.isEmpty()) return;
         var shot = shots.get(index);
-        minecraft.setScreenAndShow(new ConfirmScreen(confirmed -> {
+        minecraft.setScreenAndShow(new SafeConfirmation(confirmed -> {
             minecraft.setScreenAndShow(this);
             if (confirmed) LocalFiles.submit(() -> {
                 synchronized (dex) {
@@ -214,10 +216,29 @@ final class PhotoGalleryScreen extends Screen {
                 if (minecraft.gui.screen() == this) rebuildWidgets();
             }));
         }, Component.translatable("playerdex.ui.remove_this_photo"), Component.translatable(player == null
-                ? "playerdex.gallery.delete_capture" : "playerdex.ui.this_removes_the_photo_from_this_gallery")));
+                ? "playerdex.gallery.delete_capture" : "playerdex.ui.this_removes_the_photo_from_this_gallery"),
+                Component.translatable("playerdex.ui.delete")));
     }
 
-    @Override public void tick() { if (revision != dex.collectionRevision()) rebuildWidgets(); }
+    @Override public void tick() {
+        if (revision != dex.collectionRevision()) rebuildWidgets();
+        if (++fileCheckTicks < 20 || checkingFile || shots.isEmpty()) return;
+        fileCheckTicks = 0;
+        var shot = shots.get(index);
+        var path = photos.path(shot.owner(), shot.filename());
+        checkingFile = true;
+        // An open viewer can outlive a file removed outside Minecraft. Probe it off the render thread.
+        java.util.concurrent.CompletableFuture.supplyAsync(() -> java.nio.file.Files.isRegularFile(path))
+                .whenComplete((exists, failure) -> minecraft.execute(() -> {
+                    checkingFile = false;
+                    if (minecraft.gui.screen() != this || !shot.key().equals(selectedKey) || failure != null) return;
+                    String next = Boolean.TRUE.equals(exists) ? null : shot.key();
+                    if (!Objects.equals(missingFile, next)) {
+                        missingFile = next;
+                        textures.close();
+                    }
+                }));
+    }
 
     @Override public void extractRenderState(GuiGraphicsExtractor g, int x, int y, float delta) {
         BookTheme.book(g, layout);
@@ -231,8 +252,9 @@ final class PhotoGalleryScreen extends Screen {
         } else {
             var shot = shots.get(index);
             var image = layout.body(false).after(3);
-            if (!textures.draw(g, shot.owner(), shot.filename(), image.x(), image.y(), image.width(), image.height() - 20, true)) {
-                TextFit.draw(g, font, Component.translatable(textures.failed(shot.owner(), shot.filename())
+            boolean missing = shot.key().equals(missingFile);
+            if (missing || !textures.draw(g, shot.owner(), shot.filename(), image.x(), image.y(), image.width(), image.height() - 20, true)) {
+                TextFit.draw(g, font, Component.translatable(missing || textures.failed(shot.owner(), shot.filename())
                         ? "playerdex.gallery.cleanup" : "playerdex.photo.loading"), image.line(image.y() + 13, 12), true, BookTheme.MUTED, x, y);
             }
             drawDetails(g, shot, x, y);
