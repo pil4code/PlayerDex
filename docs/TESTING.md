@@ -35,7 +35,7 @@ The tracking sample includes 400 tick calls. The overlay timing excludes vanilla
 
 | Scenario | Check |
 | --- | --- |
-| Fresh startup and skin button | Verify the skin job stays idle without a click. On an isolated profile, start it, observe done/total, speed and unavailable counts, then cancel. Test an offline click, a disconnect, and quitting during a fake or controlled request. |
+| Fresh startup and skin button | Verify the skin job stays idle without a click. On an isolated profile, start it, observe done/total and unavailable counts, then cancel. Test an offline click, a disconnect, and quitting during a fake or controlled request. |
 | Rate limits | Use the fake-service test for four concurrent jobs, 429, seconds/date Retry-After, exponential backoff, cancellation, and repeated failure. Avoid deliberately triggering Mojang production throttling. |
 | Rarity and tags | Check all name lengths. Verify tiers/chips appear only in the Book, large tag tooltips wrap, and photography and alerts stay independent of rarity. |
 | Rarity list tools | With editing disabled, check there is no list file I/O and no editing controls. With editing enabled, add a case-varied pending name, confirm its UUID lock, cycle a pin, reload a broken file, and export and inspect the merged JSON. See MAINTAINER.md. |
@@ -57,3 +57,17 @@ The isolated client captured the same subject setup before and after adding a cy
 - At GUI scales 1 and 2, compare all three styles and all five Camera Menu tabs. Check the live preview stays beside the panel, the Full body shutter is a ring, and Compact/Minimal open without surround dimming by default.
 
 The isolated Phase 7.1 client run exercised Book bounds and modal clicks with actual widgets, tested the six default mappings against the runtime vanilla defaults, and saved the Book views, three camera styles, and each Camera Menu tab at GUI scales 1 and 2. A fresh PNG checked the saved scene rectangle and wider paper. It contains the deliberately added in-world text and excludes the PlayerDex guides and camera body.
+
+## Phase 8 checks
+
+| Scenario | Check |
+| --- | --- |
+| Camera shortcut | Use Auto from a tall window down to a compact one and change GUI scale. Confirm bottom pocket, top pocket when it fits, and Mini fallback. Hover both pockets, click the visible camera, and click nearby empty pixels. Check the shortcut keeps clear of tabs and ribbons. Test the animation with UI effects on and off, plus Off with the camera key. |
+| Achievements | Hover an earned patch, a fresh patch, and a locked slot. Confirm the sparkle clears after hover, the unlock date stays, and the locked slot shows a requirement and progress. Toggle Earned, Locked, Category, and Recently earned, then Clear. Cycle sort and paginate at narrow widths. |
+| Skin background job | Use a fake service for repeated 429, temporary errors, both Retry-After formats, and a missing UUID. Start in Settings and close it. Confirm progress survives and Cancel stops the job. Start with auto-fetch off, cancel first-use consent, then enable and turn it off. Test the retry window without contacting Mojang. |
+| Maintainer capture | Review the full set across available GUI scales using the procedure in MAINTAINER.md. Check restored screen, GUI scale, camera mode, perspective and cursor state after completion or Escape. |
+
+The isolated Phase 8 client completed all four GUI scales at 1440 × 900 and saved 118 screenshots.
+The manifest records six pocket states skipped because the artwork could not fit at the higher
+scales. The client test also activated the actual shortcut widget and the skin consent controls,
+closed Settings while a fake request was running, and verified the saved client settings after the run.

@@ -20,6 +20,7 @@ Minecraft keeps existing bindings when you upgrade. The reset icon restores a co
 - Rarity has a shape and color. **High contrast rarity** adds a dark-on-light badge option. Short names and built-in labels appear as neutral tags in the details. Hover over a row to see the rarity reason and all tags.
 - Pull the bookmarks along the Book's left edge to filter by favorites, photos, notes, rarity, tags, name length, or recency. Different ribbons combine with AND. Picks within a ribbon combine with OR. **Clear (N)** appears when at least one filter is active. Filters reset when a new Book opens.
 - Sort by recent sighting, first sighting, encounters, rarity, name, name length, or photo count. Rarest sorts by highest tier, shortest name, fewest encounters, then name.
+- **Achievements** displays earned patches in two pages, with empty slots for locked achievements. Hover for requirements or the date earned. The Earned, Locked, Category, and Recently earned bookmarks can be combined, and the sort button switches between default order and newest earned first.
 - Notes and favorites follow the player's UUID. The **Gallery** tab shows all captures, including selfies, and the **Photos** button on an entry opens that player's gallery.
 
 ## Global Gallery
@@ -36,17 +37,19 @@ PlayerDex uses a live skin, then a saved local skin, then a labeled default. Alr
 
 **Fetch missing skins now** in Book Settings starts a one-off background job. Closing the Book or changing tabs leaves it running. Settings shows progress, and the Book footer shows a small activity indicator. **Cancel** stops the job and pauses automatic work for this session. Quit also stops it.
 
-**Auto-fetch missing skins in the background** is off by default. The first enable asks for consent. When enabled, it waits briefly for a world to settle and looks for missing skins, including entries added later. Turn it off in Settings to stop automatic work. A one-off fetch is available in either setting.
+**Auto-fetch missing skins** is off by default. The first enable asks for consent. When enabled, it waits briefly for a world to settle and looks for missing skins, including entries added later. Turn it off in Settings to stop automatic work. A one-off fetch is available in either setting.
 
 Both modes send only UUIDs for entries without saved skins to `sessionserver.mojang.com` and request the returned skin by hash from `textures.minecraft.net`. With auto-fetch off and no manual fetch started, PlayerDex makes no requests. Rate limits and temporary failures reduce parallelism and retry with backoff. An unavailable entry waits seven days before another automatic attempt. A manual fetch can retry it immediately.
 
 ## Camera
 
-1. Press **K** or click the camera strapped to the Book. **K**, **Escape**, or opening another screen exits camera mode.
+1. Press **K** or click the camera shortcut on the Book. **K**, **Escape**, or opening another screen exits camera mode.
 2. Move and aim manually. With **PlayerDex zoom** on, scroll or use **=** and **−** to zoom from **1× to 4×** by default. **Scale sensitivity** slows mouse turns while using that zoom. With PlayerDex zoom off, the wheel and zoom keys are available to Minecraft or your zoom mod. Zoomify, Ok Zoomer, and Logical Zoom are detected by their Fabric IDs.
 3. Aim with the LCD's corner guides and center focus box. Ticks mark credited players, and the main subject's name appears below the LCD. The smaller status display on the camera body shows effective zoom and the credited count. The exposure counter includes shots later removed from the gallery.
 4. Press **left click** or **Enter** to shoot. The shutter can skip the raise animation and has a one-second cooldown. The PNG shows the visible scene inside the aperture, including terrain and visible nametags. Camera controls, glare, markers, and the vanilla HUD stay out of the PNG. A successful shot can close and open the shutter blades, flash, freeze the scene, and eject a developing polaroid. With nobody eligible, it shows **No one in frame**.
 5. Open the **Gallery** of any credited player to see the shot. One PNG can appear in several galleries. The closest subject to the center is the main subject, and up to three visible players receive credit by default.
+
+**Settings → Display → Camera shortcut** offers **Auto**, **Pocket**, **Mini**, and **Off**. Auto places the leather pocket below the Book when it fits, tries the top edge next, and falls back to the anchored Mini. Hover to see the bound camera key. On a pocket, click to lift the camera into view. With UI effects off the camera opens immediately. Off hides the shortcut and keeps the camera key available.
 
 **Full body** brings a handheld camera close to the viewer. **Compact** uses a thin bezel, a raised shutter, and a slim strip below a smaller window. **Minimal** uses translucent guides. Choose Wide 16:9, Classic 3:2, Square 1:1, or Portrait 3:4 in the Camera Menu or cycle through the format control on the viewfinder. Standard 4:3 and all quality presets are in **Camera Menu → Photo**. Find Dot markers in **More**. Saved selections of these options still work. **UI effects** controls resizing, camera animations, and book motion.
 
@@ -74,7 +77,7 @@ Left click takes a photo within camera mode and scrolling adjusts built-in zoom.
 
 ### Screenshots
 
-<!-- Add a screenshot of the book with its camera bookmark here. -->
+<!-- Add a screenshot of the Book with its camera pocket here. -->
 <!-- Add a screenshot of the in-game viewfinder and the resulting polaroid here. -->
 <!-- Add a screenshot of a shared photo in the gallery here. -->
 
@@ -100,6 +103,8 @@ Close Minecraft before editing `dex.json`, then restart to apply changes. Keep t
 | `camera.maxZoom` | `4` | Maximum viewfinder zoom, from 1× to 8× |
 | `camera.playerDexZoom` | automatic | On in a clean client, off when Fabric detects a known zoom mod. Set `true` or `false` to override |
 | `camera.scaleSensitivity` | `true` | Divide mouse turn deltas by PlayerDex's zoom while active |
+| `camera.preferences.choices.SHORTCUT` | `"auto"` | Choose `"auto"`, `"pocket"`, `"mini"`, or `"off"` |
+| `skinFetch.automatic` | `false` | Enable in Settings to see and accept the disclosure |
 | `camera.preferences.choices.STYLE` | `"camera_body"` | Full body, `"compact"`, or `"minimal"` |
 | `camera.preferences.choices.COMPACT_SIZE` | `"medium"` | Compact window size. Use `"small"`, `"medium"`, or `"large"` |
 | `camera.preferences.choices.ASPECT` | `"wide"` | Wide, Classic, Standard, Square, or Portrait |
@@ -120,7 +125,7 @@ Close Minecraft before editing `dex.json`, then restart to apply changes. Keep t
 | `collection.achievementToasts` | `true` | Show a toast when an achievement unlocks |
 | `collection.uiEffects` | `true` | Enable book motion, UI sounds and camera animations |
 | `collection.noteMaxLength` | `200` | Limit new note edits to 1–200 characters |
-| `notifications` | `true` | Show a chat message for new entries |
+| `notifications` | `true` | Show encounter and achievement notifications |
 
 Older style, grid, flash, and ratio settings migrate on load. The old default switches to Wide, and custom ratios map to the closest preset. Photos saved before aspect metadata keep their original PNGs and show **Original** in Gallery. Photo sizes depend on the crop and compression. Settings shows an estimated bound for each quality, and galleries use small GPU thumbnails.
 

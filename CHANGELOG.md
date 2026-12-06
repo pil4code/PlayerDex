@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Added the camera pocket, an anchored Mini shortcut, and a display setting to choose between them.
+- Reworked Achievements into embroidered patches with locked slots, progress tooltips, and filter ribbons.
+- Kept skin lookups running after Settings closes. Added throttled retries and opt-in automatic fetching with a first-use disclosure.
+
 ## 0.1.0-beta.4
 
 - Gave every Book tab separate page bounds, spine clearance, fitted labels and locale-formatted counts.
