@@ -14,7 +14,7 @@ import java.util.Locale;
 
 public record DexControls(KeyMapping book, KeyMapping shutter, KeyMapping viewfinder,
                           KeyMapping zoomIn, KeyMapping zoomOut, KeyMapping cursor, KeyMapping pause, Map<CameraAction, KeyMapping> actions) {
-    public static final List<Integer> ESSENTIAL_DEFAULTS = List.of(GLFW.GLFW_KEY_LEFT_BRACKET, GLFW.GLFW_KEY_K,
+    public static final List<Integer> ESSENTIAL_DEFAULTS = List.of(GLFW.GLFW_KEY_LEFT_BRACKET, GLFW.GLFW_KEY_SEMICOLON,
             GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_RIGHT_BRACKET, GLFW.GLFW_KEY_APOSTROPHE, GLFW.GLFW_KEY_RIGHT_CONTROL);
 
     static DexControls register() {
