@@ -9,7 +9,8 @@
       "com.playerdex.screen.BookStatsGameTest",
       "com.playerdex.testing.CameraLoadTest",
       "com.playerdex.skin.SkinScreenGameTest",
-      "com.playerdex.testing.TourGameTest"
+      "com.playerdex.testing.TourGameTest",
+      "com.playerdex.screen.Phase9PerformanceTest"
     ]
   },
   "depends": {

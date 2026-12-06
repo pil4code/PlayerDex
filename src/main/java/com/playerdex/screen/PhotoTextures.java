@@ -68,6 +68,7 @@ public final class PhotoTextures implements AutoCloseable {
                 long token = generation;
                 DECODER.execute(() -> decode(client, key, token, thumbnail));
             }
+            if (!missing.contains(key)) placeholder(graphics, x, y, width, height, 255);
             return false;
         }
         float factor = Math.min(width / (float) texture.width(), height / (float) texture.height());
@@ -77,7 +78,19 @@ public final class PhotoTextures implements AutoCloseable {
         int fittedY = y + (height - h) / 2;
         graphics.blit(texture.view(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR),
                 fittedX, fittedY, fittedX + w, fittedY + h, 0, 1, 0, 1);
+        if (photos.uiEffects()) {
+            long age = System.nanoTime() - texture.loadedAt();
+            int alpha = Math.clamp((int) (255 - age * 255 / 180_000_000), 0, 255);
+            if (alpha > 0) placeholder(graphics, fittedX, fittedY, w, h, alpha);
+        }
         return true;
+    }
+
+    private static void placeholder(GuiGraphicsExtractor g, int x, int y, int w, int h, int alpha) {
+        g.fill(x, y, x + w, y + h, (alpha << 24) | 0xF6E9CF);
+        if (w < 8 || h < 10) return;
+        int margin = Math.max(2, Math.min(w, h) / 13);
+        g.fill(x + margin, y + margin, x + w - margin, y + h - margin * 2, (alpha << 24) | 0xBEB4A2);
     }
 
     public boolean failed(UUID owner, String filename) {
@@ -142,7 +155,7 @@ public final class PhotoTextures implements AutoCloseable {
             var id = Identifier.fromNamespaceAndPath("playerdex", "photo/" + namespace + "/" + key.owner() + "/" + key.name() + "/" + key.edge() + "/" + Integer.toUnsignedString(key.hashCode()));
             texture = new DynamicTexture(id::toString, image);
             client.getTextureManager().register(id, texture);
-            loaded.put(key, new Texture(id, texture.getTextureView(), width, height, cost));
+            loaded.put(key, new Texture(id, texture.getTextureView(), width, height, cost, System.nanoTime()));
             bytes += cost;
             return true;
         } catch (RuntimeException failure) {
@@ -168,5 +181,5 @@ public final class PhotoTextures implements AutoCloseable {
     }
 
     private record Key(UUID owner, String name, int edge, boolean viewer, double thumbnailAspect) {}
-    private record Texture(Identifier id, com.mojang.blaze3d.textures.GpuTextureView view, int width, int height, long bytes) {}
+    private record Texture(Identifier id, com.mojang.blaze3d.textures.GpuTextureView view, int width, int height, long bytes, long loadedAt) {}
 }

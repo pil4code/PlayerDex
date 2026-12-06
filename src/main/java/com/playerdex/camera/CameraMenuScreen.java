@@ -18,7 +18,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class CameraMenuScreen extends Screen {
-    private static final int STEP = 16;
+    private int step;
+    private float textScale;
     private static final int PANEL_MAX = 246;
     private static final int INK = 0xFFD3F4E9;
     private final PlayerCamera camera;
@@ -60,17 +61,19 @@ public final class CameraMenuScreen extends Screen {
 
     @Override protected void init() {
         notes.clear();
+        textScale = menuScale(settings().preferences().uiScale());
+        step = Math.max(16, Math.round(15 * textScale));
         panelWidth = panelWidth(width, camera != null);
         panelX = camera == null ? (width - panelWidth) / 2 : 6;
         var items = rows();
-        int visible = Math.clamp((height - 60) / STEP, 1, Math.max(1, items.size()));
-        panelHeight = 53 + visible * STEP;
+        int visible = Math.clamp((height - 3 * step - 14) / step, 1, Math.max(1, items.size()));
+        panelHeight = 3 * step + 5 + visible * step;
         panelY = Math.max(3, (height - panelHeight) / 2);
         limit = Math.max(0, items.size() - visible);
         scroll = Math.clamp(scroll, 0, limit);
         addTabs();
 
-        int rowY = panelY + 38;
+        int rowY = panelY + 2 * step + 6;
         for (int i = scroll; i < Math.min(scroll + visible, items.size()); i++) {
             var row = items.get(i);
             if (row.style()) {
@@ -82,9 +85,9 @@ public final class CameraMenuScreen extends Screen {
             } else {
                 button(row.label(), panelX + 5, rowY, panelWidth - 10, row.action(), row.tip());
             }
-            rowY += STEP;
+            rowY += step;
         }
-        int foot = panelY + panelHeight - 15;
+        int foot = panelY + panelHeight - step;
         button(Component.translatable("gui.done"), panelX + panelWidth - 42, foot, 37,
                 this::onClose, Component.translatable("playerdex.ui.close_this_menu"));
         if (limit > 0) {
@@ -101,7 +104,7 @@ public final class CameraMenuScreen extends Screen {
         int[] widths = new int[pages.length];
         int wanted = 0;
         for (var tab : pages) {
-            int w = font.width(Component.translatable("playerdex.camera.page." + tab.name())) + 6;
+            int w = Math.round(textScale * font.width(Component.translatable("playerdex.camera.page." + tab.name()))) + 6;
             widths[tab.ordinal()] = w;
             wanted += w;
         }
@@ -113,7 +116,7 @@ public final class CameraMenuScreen extends Screen {
                     ? widths[i] + (leftover * (i + 1) / pages.length - leftover * i / pages.length)
                     : available * (i + 1) / pages.length - available * i / pages.length;
             var label = Component.translatable("playerdex.camera.page." + tab.name());
-            var button = (MenuButton) button(label, at, panelY + 20, w - 1,
+            var button = (MenuButton) button(label, at, panelY + step + 4, w - 1,
                     () -> { page = tab; scroll = 0; status = Component.empty(); }, label);
             if (leftover < 0 && tab == Page.Camera) button.shortName = Component.translatable("playerdex.camera.page.short_camera");
             if (leftover < 0 && tab == Page.Subjects) button.shortName = Component.translatable("playerdex.camera.page.short_subjects");
@@ -242,7 +245,7 @@ public final class CameraMenuScreen extends Screen {
         private int styleIcon = -1;
         private Component shortName;
         MenuButton(Component label, int x, int y, int width, OnPress press) {
-            super(x, y, width, STEP - 2, label, press, DEFAULT_NARRATION);
+            super(x, y, width, step - 2, label, press, DEFAULT_NARRATION);
         }
         @Override protected void extractContents(GuiGraphicsExtractor g, int x, int y, float delta) {
             g.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), isHoveredOrFocused() ? 0xFF355058 : 0xFF27383F);
@@ -254,27 +257,50 @@ public final class CameraMenuScreen extends Screen {
                 else g.outline(xx, yy, 10, 6, styleIcon == 1 ? INK : 0x89D3F4E9);
             }
             String label = (shortName == null ? getMessage() : shortName).getString();
-            String shortLabel = TextFit.ellipsis(font, label, getWidth() - 4 - icon);
-            g.text(font, shortLabel, getX() + icon + (getWidth() - icon - font.width(shortLabel)) / 2, getY() + 3, INK, false);
+            String shortLabel = cut(label, getWidth() - 4 - icon);
+            int textWidth = Math.round(textScale * font.width(shortLabel));
+            scaledText(g, shortLabel, getX() + icon + (getWidth() - icon - textWidth) / 2,
+                    getY() + (getHeight() - Math.round(textScale * font.lineHeight)) / 2);
             if (!shortLabel.equals(label) && isHoveredOrFocused()) g.setTooltipForNextFrame(getMessage(), x, y);
         }
     }
 
     @Override public void extractRenderState(GuiGraphicsExtractor g, int x, int y, float delta) {
-        // Draw the opaque panel as one fill instead of a scaled 9-slice. A
-        // uniform inset avoids sampling adjacent slices against the live scene.
-        g.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, 0xF0152429);
-        g.outline(panelX, panelY, panelWidth, panelHeight, 0xFF536A6C);
-        String heading = TextFit.ellipsis(font, status.getString().isEmpty() ? title.getString() : status.getString(), panelWidth - 12);
-        g.text(font, heading, panelX + 6, panelY + 7, INK, false);
+        int right = panelX + panelWidth;
+        int bottom = panelY + panelHeight;
+        g.fill(panelX, panelY, right, bottom, 0xFF171C20);
+        g.outline(panelX + 1, panelY + 1, panelWidth - 2, panelHeight - 2, 0xFF4E565E);
+        g.fill(panelX + 4, panelY + 4, right - 4, bottom - 4, 0xFF2C3138);
+        g.fill(panelX + 4, panelY + 4, right - 4, panelY + 5, 0xFF58616A);
+        for (int fastenerX : new int[]{panelX + 8, right - 9}) {
+            g.fill(fastenerX - 2, panelY + 7, fastenerX + 2, panelY + 11, 0xFF13191D);
+            g.fill(fastenerX - 1, panelY + 8, fastenerX + 1, panelY + 10, 0xFF697179);
+        }
+        PlayerDexArt.panel(g, PlayerDexArt.CAMERA_LCD, panelX + 13, panelY + 4, panelWidth - 26, step - 1);
+        String heading = cut(status.getString().isEmpty() ? title.getString() : status.getString(), panelWidth - 34);
+        scaledText(g, heading, panelX + 17, panelY + 4 + (step - Math.round(textScale * font.lineHeight)) / 2);
         for (var note : notes) {
             String text = note.message().getString();
-            var shortText = TextFit.ellipsis(font, text, panelWidth - 12);
-            g.text(font, shortText, panelX + 6, note.y() + 3, INK, false);
-            if (!shortText.equals(text) && x >= panelX && x < panelX + panelWidth && y >= note.y() && y < note.y() + STEP)
+            var shortText = cut(text, panelWidth - 12);
+            scaledText(g, shortText, panelX + 6, note.y() + 3);
+            if (!shortText.equals(text) && x >= panelX && x < right && y >= note.y() && y < note.y() + step)
                 g.setTooltipForNextFrame(note.message(), x, y);
         }
         super.extractRenderState(g, x, y, delta);
+    }
+
+    static float menuScale(int requested) {
+        return requested == 0 ? 1.15f : Math.clamp(0.9f + requested * 0.15f, 1f, 1.65f);
+    }
+
+    private String cut(String label, int available) {
+        return TextFit.ellipsis(font, label, (int) (Math.max(0, available) / textScale));
+    }
+
+    private void scaledText(GuiGraphicsExtractor g, String label, int x, int y) {
+        g.pose().pushMatrix().translate(x, y).scale(textScale);
+        g.text(font, label, 0, 0, INK, false);
+        g.pose().popMatrix();
     }
 
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {

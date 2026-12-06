@@ -30,17 +30,12 @@ public final class DataScreen extends Screen {
 
     @Override protected void init() {
         row = Math.max(21, height / 2 - 90);
-        for (var option : new Option[]{Option.SCOPE, Option.PAUSED, Option.STORAGE_CAP, Option.TIPS}) {
+        for (var option : new Option[]{Option.SCOPE, Option.PAUSED, Option.STORAGE_CAP}) {
             add(tr(option.name(), dex.cameraSettings().preferences().label(option)), () -> {
                 dex.cycleCameraOption(option);
                 rebuildWidgets();
             });
         }
-        add(tr("tips_again"), () -> {
-            var pref = dex.cameraSettings().preferences();
-            dex.updateCameraPreferences(pref.with(Option.TIPS,"on").with(Option.TIP_SEEN,"off"));
-            status = tr("tips_ready");
-        });
         add(tr("folder"), () -> {
             try { Util.getPlatform().openPath(dex.folder()); }
             catch (RuntimeException failure) { status = tr("error"); }

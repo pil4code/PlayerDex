@@ -44,7 +44,8 @@ import java.util.List;
 
 public final class PlayerCamera {
     private static final Logger LOGGER = LoggerFactory.getLogger("PlayerDex");
-    private static final long COOLDOWN = Duration.ofSeconds(1).toNanos();
+    private static final long COOLDOWN = Duration.ofMillis(750).toNanos();
+    private static final long FOCUS = Duration.ofMillis(75).toNanos();
     private static final long REQUEST_TIMEOUT = Duration.ofMillis(350).toNanos();
     private static final long READBACK_TIMEOUT = Duration.ofSeconds(5).toNanos();
     private static final double[] SIGHT_POINTS = {0.55, 0.85, 0.23};
@@ -452,8 +453,10 @@ public final class PlayerCamera {
         long now = System.nanoTime();
         if (active(client) && client.gui.screen() == null && playback == null && now - nextRequest >= 0 && pending == null && request == null) {
             entered = now - ViewfinderOverlay.TRANSITION;
-            shutterAt = now;
             request = new Request(modeLevel, now);
+            if (dex.collectionSettings().uiEffects() && settings().shutterSound() && preview != null && !preview.subjects.isEmpty()) {
+                client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.65f, 0.12f));
+            }
             nextRequest = now + COOLDOWN;
         }
     }
@@ -642,7 +645,8 @@ public final class PlayerCamera {
         if (frame != null && frame.matches(target.width, target.height, renderer.gameRenderState().windowRenderState.guiScale)) {
             lastFrame = frame;
             lastFrameLevel = client.level;
-            if (client.gui.screen() == null && request != null && request.level == modeLevel) {
+            if (client.gui.screen() == null && request != null && request.level == modeLevel
+                    && (!dex.collectionSettings().uiEffects() || System.nanoTime() - request.started >= FOCUS)) {
                 photograph(client, renderer, frame);
             }
         } else {
@@ -740,7 +744,11 @@ public final class PlayerCamera {
             feedback.status(client, "playerdex.camera.no_target", System.nanoTime());
             return;
         }
-        var exposure = new Exposure(modeLevel, shutter, frame, subjects, System.currentTimeMillis());
+        shutterAt = System.nanoTime();
+        var exposure = new Exposure(modeLevel, shutter, frame, subjects, System.currentTimeMillis(), shutterAt);
+        if (dex.collectionSettings().uiEffects() && frame.settings.shutterSound()) {
+            client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.SPYGLASS_USE, 1.45f, 0.24f));
+        }
         pending = exposure;
         try {
             // Read the completed world target immediately before vanilla submits
@@ -805,11 +813,10 @@ public final class PlayerCamera {
                 com.playerdex.PlayerDexClient.newEntryToast(client, subject.name());
             }
         }
-        if (settings().shutterSound()) {
-            client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.SPYGLASS_USE, 1.2f, 0.25f));
+        if (exposure.shutterAt == shutterAt) {
+            feedback.saved(client, image, exposure.subjects.getFirst().name(), settings(),
+                    dex.collectionSettings().uiEffects(), exposure.shutterAt, System.nanoTime());
         }
-        feedback.saved(client, image, exposure.subjects.getFirst().name(), settings(),
-                dex.collectionSettings().uiEffects(), shutterAt, System.nanoTime());
     }
 
     private void fail(Minecraft client, Exposure exposure, Exception failure) {
@@ -838,6 +845,6 @@ public final class PlayerCamera {
     }
 
     private record Exposure(ClientLevel level, Request request, Preview preview, List<PhotoStore.Subject> subjects,
-                            long time) {
+                            long time, long shutterAt) {
     }
 }

@@ -24,8 +24,6 @@ import java.time.Duration;
 
 public final class PlayerDexClient implements ClientModInitializer {
     private static final long SAVE_INTERVAL = Duration.ofSeconds(30).toNanos();
-    private static final net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId TIP =
-            new net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId();
     private static final net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId NEW_ENTRY =
             new net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId();
 
@@ -111,15 +109,6 @@ public final class PlayerDexClient implements ClientModInitializer {
                 client.gui.hud.setOverlayMessage(Component.translatable(store.cameraSettings().preferences().enabled(
                         com.playerdex.data.CameraPreferences.Option.PAUSED) ? "playerdex.pause.on" : "playerdex.pause.off"), false);
             }
-            if (client.player != null && EncounterTracker.allowed(client, store)) {
-                var pref = store.cameraSettings().preferences();
-                if (pref.enabled(com.playerdex.data.CameraPreferences.Option.TIPS) && !pref.enabled(com.playerdex.data.CameraPreferences.Option.TIP_SEEN)) {
-                    net.minecraft.client.gui.components.toasts.SystemToast.add(client.gui.toastManager(), TIP,
-                            Component.translatable("playerdex.ui.playerdex"), Component.translatable("playerdex.tip",
-                                    controls.book().getTranslatedKeyMessage(), controls.viewfinder().getTranslatedKeyMessage()));
-                    store.cycleCameraOption(com.playerdex.data.CameraPreferences.Option.TIP_SEEN);
-                }
-            }
             if (camera.isSelfie(client)) {
                 while (client.options.keyTogglePerspective.consumeClick()) {
                     // The vanilla setting beneath the temporary view stays intact.
@@ -128,7 +117,7 @@ public final class PlayerDexClient implements ClientModInitializer {
             if (openFromCommand && !(client.gui.screen() instanceof ChatScreen)) {
                 openFromCommand = false;
                 if (client.player != null) {
-                    client.setScreenAndShow(book(client.gui.screen()));
+                    client.setScreenAndShow(bookOpening(client.gui.screen()));
                 }
             }
             while (openBook.consumeClick()) {
@@ -140,7 +129,7 @@ public final class PlayerDexClient implements ClientModInitializer {
                             // Consume the duplicate for this physical key press.
                         }
                     }
-                    client.setScreenAndShow(book(null));
+                    client.setScreenAndShow(bookOpening(null));
                 }
             }
             while (controls.viewfinder().consumeClick()) {
@@ -219,16 +208,23 @@ public final class PlayerDexClient implements ClientModInitializer {
     }
 
     public static Screen settings(Screen parent, DexStore store) {
-        return new DexSettingsScreen(parent, store, instance.controls, instance::book);
+        return new DexSettingsScreen(parent, store, instance.controls, instance::bookOpening);
     }
 
     public static void showBook(Minecraft client) {
-        client.setScreenAndShow(instance.book(null));
+        client.setScreenAndShow(instance.bookOpening(null));
     }
 
     public static void showPhoto(Minecraft client, PhotoStore.SavedPhoto photo) {
         var book = instance.book(null);
         client.setScreenAndShow(book.photoGallery(photo.owner(), photo.filename()));
+    }
+
+    private Screen bookOpening(Screen parent) {
+        var book = book(parent);
+        var option = com.playerdex.data.CameraPreferences.Option.WELCOME_SEEN;
+        return store.cameraSettings().preferences().enabled(option)
+                ? book : new com.playerdex.screen.WelcomeScreen(parent, book, store, controls);
     }
 
     private DexBookScreen book(Screen parent) {

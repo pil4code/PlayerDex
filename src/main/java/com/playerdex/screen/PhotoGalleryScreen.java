@@ -85,7 +85,14 @@ final class PhotoGalleryScreen extends Screen {
         var actions = right.line(footer - 34, 14);
         var column0 = actions.column(0, 2, 3);
         var column1 = actions.column(1, 2, 3);
-        var column2 = right.line(footer - 17, 14);
+        var lower = right.line(footer - 17, 14);
+        var portraitArea = lower.column(0, 2, 3);
+        var column2 = lower.column(1, 2, 3);
+        var entry = portraitEntry();
+        var portrait = button(Component.translatable("playerdex.photo.use_portrait"), portraitArea.x(), portraitArea.y(),
+                portraitArea.width(), this::setPortrait);
+        portrait.setTooltip(Tooltip.create(Component.translatable("playerdex.photo.use_portrait")));
+        portrait.active = entry != null && !shots.get(index).filename().equals(entry.featuredPhoto());
         copy = button(PhotoActions.Action.COPY.label(), column0.x(), column0.y(), column0.width(), () -> export(PhotoActions.Action.COPY));
         save = button(PhotoActions.Action.SAVE.label(), column1.x(), column1.y(), column1.width(), () -> export(PhotoActions.Action.SAVE));
         delete = button(Component.translatable("playerdex.ui.delete"), column2.x(), column2.y(), column2.width(), this::confirmDelete);
@@ -174,6 +181,25 @@ final class PhotoGalleryScreen extends Screen {
         });
     }
 
+    private com.playerdex.data.DexEntry portraitEntry() {
+        if (shots.isEmpty()) return null;
+        var shot = shots.get(index);
+        var id = player == null ? shot.metadata().mainSubject() : player;
+        var entry = dex.get(id);
+        return DexStore.ME.equals(id) || entry == null || !entry.photos().contains(shot.filename()) ? null : entry;
+    }
+
+    private void setPortrait() {
+        synchronized (dex) {
+            var entry = portraitEntry();
+            if (entry == null) return;
+            dex.put(entry.withFeaturedPhoto(shots.get(index).filename()));
+        }
+        message = Component.translatable("playerdex.photo.portrait_saved");
+        LocalFiles.submit(dex::save);
+        rebuildWidgets();
+    }
+
     private void confirmDelete() {
         if (shots.isEmpty()) return;
         var shot = shots.get(index);
@@ -222,14 +248,15 @@ final class PhotoGalleryScreen extends Screen {
         boolean compact = detailsHeight(area) == 34;
         int y = area.y();
         var lines = compact ? List.of(
-                Component.literal(GlobalGalleryScreen.photoDate(photo.timestamp(), true)),
+                TimeText.relative(photo.timestamp()),
                 Component.translatable("playerdex.gallery.photo_settings", zoom, photo.aspect().label(), quality)
         ) : List.of(
-                Component.literal(GlobalGalleryScreen.photoDate(photo.timestamp(), true)),
+                TimeText.relative(photo.timestamp()),
                 Component.translatable("playerdex.gallery.detail_zoom", zoom),
                 Component.translatable("playerdex.gallery.detail_aspect", photo.aspect().label()),
                 Component.translatable("playerdex.gallery.detail_quality", quality)
         );
+        TimeText.tooltip(g, font, area.line(y, 11), mouseX, mouseY, photo.timestamp());
         for (var line : lines) {
             TextFit.draw(g, font, line, area.line(y, 11), false, BookTheme.MUTED, mouseX, mouseY);
             y += 11;

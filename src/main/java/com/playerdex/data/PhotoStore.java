@@ -307,6 +307,8 @@ public final class PhotoStore {
         }
     }
 
+    public boolean uiEffects() { return dex.collectionSettings().uiEffects(); }
+
     public static final class StorageLimitException extends IOException {}
 
     public record Subject(UUID uuid, String name) {

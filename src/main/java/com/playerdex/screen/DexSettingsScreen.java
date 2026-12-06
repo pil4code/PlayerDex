@@ -105,7 +105,9 @@ public final class DexSettingsScreen extends Screen {
                 this::toggleAutomaticSkins, Component.translatable("playerdex.skin.auto_tip")));
         items.add(section("tracking"));
         items.add(option(Option.SCOPE));
-        items.add(option(Option.TIPS));
+        items.add(setting(Component.translatable("playerdex.welcome.again"),
+                () -> minecraft.setScreenAndShow(new WelcomeScreen(this,
+                        parent instanceof DexBookScreen ? parent : openBook.apply(this), dex, controls)), null));
         items.add(setting(Component.translatable(dex.notificationsEnabled() ? "playerdex.settings.notifications_on" : "playerdex.settings.notifications_off"),
                 dex::toggleNotifications, Component.translatable("playerdex.settings.notifications_tip")));
         items.add(setting(Component.translatable("playerdex.settings.open_camera"),

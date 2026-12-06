@@ -9,6 +9,8 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.server.packs.resources.Resource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,8 +23,8 @@ import java.io.InputStream;
 final class CameraFeedback {
     private static final Logger LOGGER = LoggerFactory.getLogger("PlayerDex");
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("playerdex", "camera_preview");
-    private static final long FREEZE = 180_000_000;
-    private static final long LIFETIME = 1_850_000_000;
+    private static final long FREEZE = 125_000_000;
+    private static final long LIFETIME = 1_200_000_000;
     private ClientLevel level;
     private long savedAt;
     private long messageAt;
@@ -32,6 +34,9 @@ final class CameraFeedback {
     private boolean freeze;
     private boolean develop;
     private boolean flash;
+    private boolean sound;
+    private boolean flashPlayed;
+    private boolean ejectPlayed;
     private float u0;
     private float u1;
     private float v0;
@@ -60,6 +65,7 @@ final class CameraFeedback {
         freeze = effects && options.freezeFrame();
         develop = effects && options.developPreview();
         flash = effects && options.flash();
+        sound = effects && options.shutterSound();
         BufferedImage image = photo.image();
         Rectangle scene = photo.scene();
         u0 = scene.x / (float) image.getWidth();
@@ -122,6 +128,7 @@ final class CameraFeedback {
             client.getTextureManager().release(TEXTURE);
         }
         hasTexture = false;
+        flashPlayed = ejectPlayed = false;
         level = null;
         message = null;
         messageLevel = null;
@@ -131,6 +138,14 @@ final class CameraFeedback {
               boolean handheld, long now) {
         if (level == client.level && level != null) {
             long elapsed = now - savedAt;
+            if (sound && flash && !flashPlayed && elapsed >= 0) {
+                flashPlayed = true;
+                client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.SPYGLASS_STOP_USING, 2f, 0.12f));
+            }
+            if (sound && develop && !ejectPlayed && elapsed >= FREEZE) {
+                ejectPlayed = true;
+                client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.45f, 0.24f));
+            }
             int right = compact != null ? compact.body().right() : frame == null ? 0 : frame.right();
             int margin = graphics.guiWidth() - right;
             int previewWidth = Math.min(76, margin - 12);
@@ -149,7 +164,7 @@ final class CameraFeedback {
                 int left = startX + (int) ((endX - startX) * ease);
                 int top = startY + (int) ((graphics.guiHeight() - height - 10 - startY) * ease);
                 graphics.blit(TEXTURE, left, top, left + width, top + height, 0, 1, 0, 1);
-                double developProgress = Math.clamp((elapsed - FREEZE) / 1_400_000_000.0, 0.0, 1.0);
+                double developProgress = Math.clamp((elapsed - FREEZE) / 850_000_000.0, 0.0, 1.0);
                 int alpha = (int) (250 * (1 - developProgress));
                 graphics.fill(left, top, left + width, top + height, (alpha << 24) | 0xFFF6DC);
             }

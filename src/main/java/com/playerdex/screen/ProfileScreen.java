@@ -73,7 +73,7 @@ final class ProfileScreen extends Screen {
         var player = minecraft.player;
         UUID id = player == null ? DexStore.ME : player.getUUID();
         username = player == null ? UiText.get("playerdex.profile.title") : player.getName().getString();
-        identity = IdentityRarity.of(new DexEntry(id, username, 1, 1, 0, "unknown", List.of()), RarityList.DEFAULTS);
+        identity = IdentityRarity.of(new DexEntry(id, username, 1, 1, 1, "unknown", List.of()), RarityList.DEFAULTS);
         buildCard(layout.body(false));
         buildStats(layout.body(true));
     }

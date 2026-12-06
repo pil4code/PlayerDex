@@ -6,7 +6,8 @@ import java.util.UUID;
 
 public record DexEntry(UUID uuid, String username, long firstSeen, long lastSeen,
                        long timesSeen, String lastLocation, List<String> photos,
-                       boolean favorite, String note, boolean shiny, String capeType, IdentityFacts identity) {
+                       boolean favorite, String note, boolean shiny, String capeType, IdentityFacts identity,
+                       String featuredPhoto) {
     public DexEntry {
         if (uuid == null || firstSeen < 0 || lastSeen < firstSeen || timesSeen < 1) {
             throw new IllegalArgumentException("Invalid PlayerDex entry");
@@ -20,6 +21,7 @@ public record DexEntry(UUID uuid, String username, long firstSeen, long lastSeen
         // Legacy entries have no photos field. Only accept generated filenames.
         photos = photos == null || photos.isEmpty() ? List.of() : photos.stream()
                 .filter(Objects::nonNull).filter(PhotoStore::isPhotoFilename).distinct().toList();
+        featuredPhoto = featuredPhoto != null && photos.contains(featuredPhoto) ? featuredPhoto : null;
         note = note == null ? "" : note.substring(0, Math.min(note.length(), CollectionSettings.MAX_NOTE_LENGTH));
         identity = identity == null ? IdentityFacts.EMPTY : identity;
         capeType = capeType == null || capeType.isBlank() ? null : capeType;
@@ -35,32 +37,46 @@ public record DexEntry(UUID uuid, String username, long firstSeen, long lastSeen
         this(uuid, username, firstSeen, lastSeen, timesSeen, lastLocation, photos, favorite, note, shiny, capeType, IdentityFacts.EMPTY);
     }
 
+    public DexEntry(UUID uuid, String username, long firstSeen, long lastSeen, long timesSeen, String lastLocation,
+                    List<String> photos, boolean favorite, String note, boolean shiny, String capeType, IdentityFacts identity) {
+        this(uuid, username, firstSeen, lastSeen, timesSeen, lastLocation, photos, favorite, note, shiny, capeType, identity, null);
+    }
+
+    public DexEntry withFeaturedPhoto(String filename) {
+        return new DexEntry(uuid, username, firstSeen, lastSeen, timesSeen, lastLocation, photos,
+                favorite, note, shiny, capeType, identity, filename);
+    }
+
+    public String portrait() {
+        return featuredPhoto != null ? featuredPhoto : photos.isEmpty() ? null : photos.getLast();
+    }
+
     public DexEntry withIdentity(IdentityFacts facts) {
-        return new DexEntry(uuid, username, firstSeen, lastSeen, timesSeen, lastLocation, photos, favorite, note, shiny, capeType, facts);
+        return new DexEntry(uuid, username, firstSeen, lastSeen, timesSeen, lastLocation, photos, favorite, note, shiny, capeType, facts, featuredPhoto);
     }
 
     public DexEntry withPhotos(List<String> filenames) {
         return new DexEntry(uuid, username, firstSeen, lastSeen, timesSeen, lastLocation, filenames,
-                favorite, note, shiny, capeType, identity);
+                favorite, note, shiny, capeType, identity, featuredPhoto);
     }
 
     public DexEntry seenAs(String name, long time, long count) {
         return new DexEntry(uuid, name, firstSeen, Math.max(lastSeen, time), count, lastLocation, photos,
-                favorite, note, shiny, capeType, identity);
+                favorite, note, shiny, capeType, identity, featuredPhoto);
     }
 
     public DexEntry withFavorite(boolean value) {
         return new DexEntry(uuid, username, firstSeen, lastSeen, timesSeen, lastLocation, photos,
-                value, note, shiny, capeType, identity);
+                value, note, shiny, capeType, identity, featuredPhoto);
     }
 
     public DexEntry withNote(String value) {
         return new DexEntry(uuid, username, firstSeen, lastSeen, timesSeen, lastLocation, photos,
-                favorite, value, shiny, capeType, identity);
+                favorite, value, shiny, capeType, identity, featuredPhoto);
     }
 
     public DexEntry withCape(String type) {
         return new DexEntry(uuid, username, firstSeen, lastSeen, timesSeen, lastLocation, photos,
-                favorite, note, true, type, identity);
+                favorite, note, true, type, identity, featuredPhoto);
     }
 }

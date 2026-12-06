@@ -33,6 +33,8 @@ final class GlobalGalleryScreen extends Screen {
     private int page;
     private long revision;
     private String query = "";
+    private long catalogRevision = Long.MIN_VALUE;
+    private GalleryCatalog catalog;
     private Component pageLabel = Component.empty();
 
     GlobalGalleryScreen(DexBookScreen book, DexStore dex, PhotoStore photos) {
@@ -112,12 +114,22 @@ final class GlobalGalleryScreen extends Screen {
     }
 
     private void apply() {
-        var names = new java.util.HashMap<UUID, String>();
-        for (var entry : dex.entries()) names.put(entry.uuid(), entry.username());
-        names.put(DexStore.ME, com.playerdex.UiText.get("screen.playerdex.me"));
-        matches = GalleryQuery.find(photos.all(), names, query, filters, sort, System.currentTimeMillis(), ZoneId.systemDefault());
         revision = dex.collectionRevision();
+        if (catalogRevision != revision) {
+            catalog = GalleryCatalog.read(dex, photos);
+            catalogRevision = revision;
+        }
+        matches = GalleryQuery.find(catalog.photos(), catalog.names(), query, filters, sort, System.currentTimeMillis(), ZoneId.systemDefault());
         updateCells();
+    }
+
+    record GalleryCatalog(List<PhotoStore.SavedPhoto> photos, java.util.Map<UUID, String> names) {
+        static GalleryCatalog read(DexStore dex, PhotoStore photos) {
+            var names = new java.util.HashMap<UUID, String>();
+            for (var entry : dex.entries()) names.put(entry.uuid(), entry.username());
+            names.put(DexStore.ME, com.playerdex.UiText.get("screen.playerdex.me"));
+            return new GalleryCatalog(photos.all(), names);
+        }
     }
 
     private void updateCells() {
@@ -152,9 +164,9 @@ final class GlobalGalleryScreen extends Screen {
         TextFit.draw(g, font, Component.translatable(matches.size() == 1 ? "playerdex.gallery.one_result" : "playerdex.gallery.results",
                         com.playerdex.UiText.number(matches.size())),
                 right.line(right.y(), 12), false, BookTheme.MUTED, x, y);
-        if (matches.isEmpty()) TextFit.draw(g, font, Component.translatable(filters.count() == 0
-                ? "playerdex.ui.no_photos_yet" : "playerdex.ribbon.no_matches"),
-                left.line(layout.body(false).y() + 25, 12), false, BookTheme.INK, x, y);
+        if (matches.isEmpty()) TextFit.draw(g, font, Component.translatable(filters.count() == 0 && query.isBlank()
+                ? "playerdex.gallery.empty" : "playerdex.ribbon.no_matches"),
+                right.line(layout.body(true).y() + 25, 12), false, BookTheme.INK, x, y);
         int nav = Math.min(26, right.width() / 4 + 2);
         TextFit.draw(g, font, pageLabel, new BookLayout.Rect(right.x() + nav, right.bottom() - 14,
                 right.width() - nav * 2, 14), true, BookTheme.MUTED, x, y);
@@ -181,8 +193,8 @@ final class GlobalGalleryScreen extends Screen {
             setMessage(Component.literal(name));
             int additional = photo.metadata().subjects().size() - 1;
             caption = additional == 0 ? getMessage() : Component.translatable("playerdex.gallery.extra_subjects", name, com.playerdex.UiText.number(additional));
-            date = photoDate(photo.metadata().timestamp(), false);
-            setTooltip(Tooltip.create(Component.translatable("playerdex.gallery.thumb_tooltip", caption, date)));
+            date = TimeText.relative(photo.metadata().timestamp()).getString();
+            setTooltip(Tooltip.create(Component.translatable("playerdex.gallery.thumb_tooltip", caption, TimeText.exact(photo.metadata().timestamp()))));
         }
         @Override public void onPress(net.minecraft.client.input.InputWithModifiers input) {
             if (photo != null) minecraft.setScreenAndShow(new PhotoGalleryScreen(GlobalGalleryScreen.this, book,

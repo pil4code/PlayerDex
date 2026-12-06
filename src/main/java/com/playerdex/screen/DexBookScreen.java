@@ -21,9 +21,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.PlayerSkin;
 
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
 
@@ -31,7 +28,6 @@ public final class DexBookScreen extends Screen {
     private static final int INK = BookTheme.INK;
     private static final int MUTED_INK = BookTheme.MUTED;
     private static final int ROW_HEIGHT = 23;
-    private static final DateTimeFormatter DATE = DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.SHORT);
 
     private final DexStore store;
     private final EncounterTracker tracker;
@@ -287,7 +283,7 @@ public final class DexBookScreen extends Screen {
             chips = result.tags();
             refreshSelectedSkin(entry);
             entryName = entry.username();
-            statLines = new String[]{com.playerdex.UiText.get("playerdex.ui.first") + formatDate(entry.firstSeen()), com.playerdex.UiText.get("playerdex.ui.last") + formatDate(entry.lastSeen()),
+            statLines = new String[]{com.playerdex.UiText.get("playerdex.ui.first") + TimeText.relative(entry.firstSeen()).getString(), com.playerdex.UiText.get("playerdex.ui.last") + TimeText.relative(entry.lastSeen()).getString(),
                     com.playerdex.UiText.get("playerdex.ui.seen") + com.playerdex.UiText.number(entry.timesSeen())};
         }
         note.setVisible(entry != null);
@@ -458,7 +454,7 @@ public final class DexBookScreen extends Screen {
         if (entry.photos().isEmpty()) {
             BookTheme.sprite(graphics, PlayerDexArt.POLAROID, photoX, photoY, photoW, photoH);
             BookTheme.sprite(graphics, BookTheme.GALLERY, photoX + (photoW - 12) / 2, photoY + (photoH - 12) / 2, 12, 12);
-        } else if (!textures.draw(graphics, entry.uuid(), entry.photos().getLast(), photoX, photoY, photoW, photoH)) {
+        } else if (!textures.draw(graphics, entry.uuid(), entry.portrait(), photoX, photoY, photoW, photoH)) {
             BookTheme.sprite(graphics, PlayerDexArt.POLAROID, photoX, photoY, photoW, photoH);
         }
         BookTheme.sprite(graphics, BookTheme.TAPE, photoX + (photoW - 22) / 2, photoY - 4, 22, 8);
@@ -499,8 +495,9 @@ public final class DexBookScreen extends Screen {
                 break;
             }
             BookTheme.sprite(graphics, stat == 2 ? BookTheme.EYE : BookTheme.CLOCK, x, y, 9, 9);
-            TextFit.draw(graphics, font, statLines[stat], new BookLayout.Rect(x + 13, y, pageWidth - 13, 10),
-                    false, MUTED_INK, mouseX, mouseY);
+            var line = new BookLayout.Rect(x + 13, y, pageWidth - 13, 10);
+            TextFit.draw(graphics, font, statLines[stat], line, false, MUTED_INK, mouseX, mouseY);
+            if (stat < 2) TimeText.tooltip(graphics, font, line, mouseX, mouseY, stat == 0 ? entry.firstSeen() : entry.lastSeen());
         }
     }
 
@@ -513,6 +510,15 @@ public final class DexBookScreen extends Screen {
 
     private boolean highContrast() {
         return store.cameraSettings().preferences().enabled(com.playerdex.data.CameraPreferences.Option.HIGH_CONTRAST);
+    }
+
+    @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
+        if (!ribbons.modal() && vertical != 0 && layout.body(false).contains(x, y)) {
+            if (vertical < 0 && nextPage.active) changePage(1);
+            if (vertical > 0 && previousPage.active) changePage(-1);
+            return true;
+        }
+        return super.mouseScrolled(x, y, horizontal, vertical);
     }
 
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
@@ -534,10 +540,6 @@ public final class DexBookScreen extends Screen {
         } else {
             BookTheme.sprite(graphics, BookTheme.gem(rarity), x, y, 11, 11);
         }
-    }
-
-    private static String formatDate(long time) {
-        return DATE.withLocale(com.playerdex.UiText.locale()).withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(time));
     }
 
     private void text(GuiGraphicsExtractor graphics, String value, int x, int y, int color) {

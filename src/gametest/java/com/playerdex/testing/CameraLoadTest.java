@@ -51,10 +51,18 @@ public final class CameraLoadTest implements FabricClientGameTest {
                     long began=System.nanoTime();
                     for (int i=0;i<400;i++) tracker.tick(client);
                     System.out.printf(java.util.Locale.ROOT,"PlayerDex 200 avatars: %.3f ms per scan (20 ticks)%n",(System.nanoTime()-began)/20000000.0);
+                    dex.updateViewfinder(true, null, null, null);
                     PlayerDexClient.camera().toggleViewfinder(client);
                     total=frames=0;
                 });
                 test.waitFor(client -> frames >= 100, 1200);
+                test.runOnClient(client -> {
+                    var camera = PlayerDexClient.camera();
+                    if (!camera.adjustZoom(client, 1)) throw new AssertionError("Camera did not accept zoom");
+                });
+                test.waitFor(client -> PlayerDexClient.camera().renderFov(client, 70) < 69f);
+                test.runOnClient(client -> PlayerDexClient.camera().adjustZoom(client, -1));
+                test.waitFor(client -> PlayerDexClient.camera().renderFov(client, 70) > 69.9f);
                 long previousPhotos = dex.lifetimePhotos();
                 test.takeScreenshot(TestScreenshotOptions.of("playerdex-viewfinder"));
                 test.runOnClient(client -> PlayerDexClient.camera().request(client));
@@ -93,6 +101,13 @@ public final class CameraLoadTest implements FabricClientGameTest {
                     || image.getHeight() - area.y() - area.height() <= area.y()
                     || (image.getRGB(area.x() - 1, image.getHeight() - 1) & 0xFFFFFF) != 0xFFF9EE)
                 throw new AssertionError("Fresh picture or polaroid dimensions are wrong");
+            int center = image.getRGB(area.x() + area.width() / 2, area.y() + area.height() / 2);
+            int varied = 0;
+            for (int u = 1; u < 16; u++) for (int v = 1; v < 16; v++) {
+                int pixel = image.getRGB(area.x() + area.width() * u / 16, area.y() + area.height() * v / 16);
+                if ((pixel & 0xFFFFFF) != 0 && center != pixel) varied++;
+            }
+            if (varied < 25) throw new AssertionError("Captured world looks black or uniform");
             var dest = test.computeOnClient(client -> client.gameDirectory.toPath().resolve("screenshots/phase71-fresh-photo.png"));
             java.nio.file.Files.copy(photos.path(capture.owner(), capture.filename()), dest, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         } catch (java.io.IOException ex) { throw new AssertionError(ex); }
@@ -149,10 +164,11 @@ public final class CameraLoadTest implements FabricClientGameTest {
             var owner = UUID.randomUUID();
             java.nio.file.Files.createDirectories(folder.resolve(owner.toString()));
             var image = new java.awt.image.BufferedImage(48, 32, java.awt.image.BufferedImage.TYPE_INT_RGB);
-            for (int i = 0; i < 28; i++) javax.imageio.ImageIO.write(image, "PNG", photos.path(owner, i + ".png").toFile());
+            int pictures = Boolean.getBoolean("playerdex.test.stress") ? 512 : 28;
+            for (int i = 0; i < pictures; i++) javax.imageio.ImageIO.write(image, "PNG", photos.path(owner, i + ".png").toFile());
             var cache = new com.playerdex.screen.PhotoTextures(photos);
             try {
-                for (int i = 0; i < 28; i++) {
+                for (int i = 0; i < pictures; i++) {
                     String filename = i + ".png";
                     test.waitFor(client -> {
                         var graphics = new net.minecraft.client.gui.GuiGraphicsExtractor(client, client.gameRenderer.gameRenderState().guiRenderState, 0, 0);
@@ -161,7 +177,7 @@ public final class CameraLoadTest implements FabricClientGameTest {
                 }
             } finally { test.runOnClient(client -> cache.close()); }
             test.waitFor(client -> photoTextureCount(client) == 0);
-            System.out.println("PlayerDex verified asynchronous preview eviction and no retained photo textures");
+            System.out.println("PlayerDex verified " + pictures + " PNG decodes, asynchronous preview eviction and no retained photo textures");
         } catch (java.io.IOException ex) { throw new AssertionError(ex); }
     }
 

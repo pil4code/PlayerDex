@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 public final class DexStore {
@@ -318,7 +319,8 @@ public final class DexStore {
     private void observeCollectionChange(DexEntry before, DexEntry after) {
         if (before == null || before.timesSeen() != after.timesSeen() || before.favorite() != after.favorite()
                 || before.note().isBlank() != after.note().isBlank() || !before.username().equals(after.username())
-                || before.photos().size() != after.photos().size()) {
+                || !before.photos().equals(after.photos())
+                || !Objects.equals(before.featuredPhoto(), after.featuredPhoto())) {
             collectionRevision++;
         }
     }

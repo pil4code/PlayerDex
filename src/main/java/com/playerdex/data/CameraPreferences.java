@@ -132,7 +132,8 @@ public record CameraPreferences(Map<Option, String> choices, Integer minimumSubj
         HOOKS("playerdex.ui.camera_rendering_hooks", "on", "off"),
         TIPS("playerdex.ui.show_tips", "on", "off"),
         STORAGE_CAP("playerdex.ui.photo_storage_limit_mib", "1024", "2048", "unlimited", "256"),
-        TIP_SEEN("playerdex.ui.tip_seen", "off", "on");
+        TIP_SEEN("playerdex.ui.tip_seen", "off", "on"),
+        WELCOME_SEEN("playerdex.welcome.title", "off", "on");
 
         private final String title;
         private final List<String> values;
