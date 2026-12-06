@@ -93,6 +93,27 @@ public final class DexStore {
         return new DexStore(path);
     }
 
+    synchronized DexStore copyForTour(Path newPath, boolean collection) {
+        var copy = new DexStore(newPath);
+        copy.cameraSettings = cameraSettings;
+        copy.collectionSettings = collectionSettings;
+        copy.notifications = notifications;
+        copy.rarityList.copyTourRules(rarityList, collection);
+        if (collection) {
+            copy.entries.putAll(entries);
+            copy.photoMetadata.putAll(photoMetadata);
+            copy.lifetimePhotos = lifetimePhotos;
+            copy.profile = profile;
+        }
+        return copy;
+    }
+
+    void seedTourPhotos(Map<String, PhotoMetadata> metadata) {
+        photoMetadata.putAll(metadata);
+        lifetimePhotos = metadata.size();
+        collectionRevision++;
+    }
+
     public static DexStore load(Path path) {
         DexStore store = new DexStore(path);
         try {

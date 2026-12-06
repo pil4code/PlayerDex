@@ -42,6 +42,12 @@ public final class RarityList {
     public Rules rules() { return rules; }
     public long revision() { return revision; }
 
+    void copyTourRules(RarityList source, boolean collection) {
+        editable = true;
+        rules = collection ? source.rules : new Rules(Map.of(), Map.of(), DEFAULTS.nameLength(), Map.of(), Map.of());
+        profiles = collection ? source.profiles : Map.of();
+    }
+
     public synchronized void reload() throws IOException {
         if (!editable) return;
         try {

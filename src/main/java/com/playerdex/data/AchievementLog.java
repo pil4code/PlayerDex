@@ -44,6 +44,15 @@ public final class AchievementLog {
         return log;
     }
 
+    synchronized AchievementLog copyForTour(Path destination, boolean collection) {
+        var copy = new AchievementLog(destination);
+        if (collection) {
+            copy.unlocks.putAll(unlocks);
+            copy.fresh.addAll(fresh);
+        }
+        return copy;
+    }
+
     public synchronized Long unlockedAt(String id) {
         return unlocks.get(id);
     }
