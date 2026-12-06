@@ -1,6 +1,6 @@
 # PlayerDex
 
-PlayerDex is a client-side encounter book and camera for Hypixel SkyBlock. Press **[** or enter **`/playerdex`** in-game to open the book. The command runs on the client. Open **Settings** from the book to edit PlayerDex controls, or use **Mods → PlayerDex → Configure** if [Mod Menu](https://modrinth.com/mod/modmenu/version/iRo7AZXf) is installed.
+PlayerDex is a client-side encounter book and camera for Hypixel SkyBlock. Press **[** or enter **`/playerdex`** in-game to open the book. The command runs on the client. Open **Settings** from the book to edit PlayerDex controls, or use **Mods → PlayerDex → Configure** if [Mod Menu](https://modrinth.com/mod/modmenu/version/iRo7AZXf) is installed. The **Issues** button on the same page opens the [PlayerDex issue tracker](https://github.com/pil4code/PlayerDex/issues).
 
 In the keybind editor, select a binding and press a key or mouse button. **Backspace** clears it, **Esc** cancels the edit, and **Reset** restores the default. Changes also appear in Minecraft's regular Key Binds menu.
 

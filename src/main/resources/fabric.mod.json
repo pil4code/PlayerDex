@@ -5,8 +5,12 @@
   "name": "PlayerDex",
   "description": "A local Hypixel SkyBlock encounter book with a viewfinder, shared group photos, and player collections.",
   "authors": [
-    "TODO: author name"
+    "pil4_4"
   ],
+  "contact": {
+    "sources": "https://github.com/pil4code/PlayerDex",
+    "issues": "https://github.com/pil4code/PlayerDex/issues"
+  },
   "license": "MIT",
   "icon": "assets/playerdex/textures/gui/playerdex/icon.png",
   "environment": "client",
@@ -29,12 +33,5 @@
   },
   "suggests": {
     "modmenu": ">=20.0.3"
-  },
-  "custom": {
-    "playerdex:release_todos": {
-      "sources": "TODO: source repository URL",
-      "issues": "TODO: issue tracker URL",
-      "contact": "TODO: author contact URL"
-    }
   }
 }

@@ -7,6 +7,8 @@ import com.playerdex.data.DexStore;
 import com.playerdex.data.PhotoStore;
 import com.playerdex.tracking.EncounterTracker;
 import com.terraformersmc.modmenu.api.ModMenuApi;
+import com.terraformersmc.modmenu.gui.ModsScreen;
+import com.terraformersmc.modmenu.gui.widget.ModListWidget;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
@@ -14,6 +16,8 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.ConfirmLinkScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
@@ -51,15 +55,42 @@ public final class BookStatsGameTest implements FabricClientGameTest {
             context.clickScreenButton("playerdex.rarity.export");
             context.waitFor(client -> fixtureContains("rarity_list_export.json", "\"nameLength\""));
             if (!FabricLoader.getInstance().isModLoaded("modmenu")) return;
+            ModMenuCheck.run(context, title);
+        } finally {
+            context.runOnClient(client -> setScale(client, originalScale));
+            context.setScreen(() -> title);
+            context.waitForScreen(TitleScreen.class);
+        }
+    }
+
+    // Keep optional Mod Menu classes out of the test loaded when Mod Menu is absent.
+    private static final class ModMenuCheck {
+        private static void run(ClientGameTestContext context, Screen title) {
             context.setScreen(() -> FabricLoader.getInstance().getEntrypointContainers("modmenu", ModMenuApi.class)
                     .stream().filter(entry -> entry.getProvider().getMetadata().getId().equals("playerdex"))
                     .findFirst().orElseThrow(() -> new AssertionError("PlayerDex has no Mod Menu entry point"))
                     .getEntrypoint().getModConfigScreenFactory().create(title));
             context.waitForScreen(DexSettingsScreen.class);
-        } finally {
-            context.runOnClient(client -> setScale(client, originalScale));
-            context.setScreen(() -> title);
-            context.waitForScreen(TitleScreen.class);
+
+            context.setScreen(() -> new ModsScreen(title));
+            context.waitForScreen(ModsScreen.class);
+            context.runOnClient(client -> {
+                var list = client.gui.screen().children().stream()
+                        .filter(ModListWidget.class::isInstance)
+                        .map(ModListWidget.class::cast)
+                        .findFirst().orElseThrow();
+                var entry = list.children().stream()
+                        .filter(row -> row.getMod().getId().equals("playerdex"))
+                        .findFirst().orElseThrow();
+                list.setSelected(entry);
+                if (!"https://github.com/pil4code/PlayerDex/issues".equals(entry.getMod().getIssueTracker())) {
+                    throw new AssertionError("Mod Menu has the wrong PlayerDex issue tracker");
+                }
+            });
+            saveScreenshot(context, "mod-menu-issues");
+            context.clickScreenButton("modmenu.issues");
+            context.waitForScreen(ConfirmLinkScreen.class);
+            saveScreenshot(context, "mod-menu-issues-confirm");
         }
     }
 
