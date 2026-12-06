@@ -14,7 +14,7 @@ TODO — Summarize [ or /playerdex for the Book, semicolon for the camera, left 
 
 ## Installation
 
-TODO — Write setup instructions for Minecraft 26.2, Java 25, Fabric Loader 0.20.1, and Fabric API 0.161.0+26.2. Mod Menu 20.0.3 was the optional integration version used in development. Use version 0.0.9 and the file name playerdex-0.0.9+26.2.jar.
+TODO — Write setup instructions for Minecraft 26.2, Java 25, Fabric Loader 0.20.1, and Fabric API 0.161.0+26.2. Mod Menu 20.0.3 was the optional integration version used in development. Use version 0.0.10 and the file name playerdex-0.0.10+26.2.jar.
 
 ## Privacy and server scope
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.10
+
+- Updated the build version for the release polish phase.
+
 ## 0.0.9
 
 - Added the Profile bookmark with a customizable card, a personal photo picker, and cached collection statistics.
