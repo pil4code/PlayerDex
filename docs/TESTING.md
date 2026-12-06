@@ -11,7 +11,7 @@ Use a separate Minecraft 26.2 Fabric profile. Record versions, resolution, GUI s
 | Two zoom mods | Try Zoomify and Ok Zoomer in separate profiles. With PlayerDex zoom off, use each mod's zoom and wheel. Compare framing, markers, and the saved crop. Exit and check your normal sensitivity and hotbar wheel. |
 | Skyblocker or another SkyBlock mod | Rebind conflicts, then verify overlays, tooltips, label hiding, and hotbar scrolling return after exit. |
 | Fullscreen and GUI scales | Test windowed and fullscreen, resize, change GUI scale, and try all camera styles and portrait orientation. Check the frame, controls, cursor, crop, and Data text on a small window. |
-| Exit and focus recovery | Enter from first and third person, toggle selfie, try Alt cursor mode, hide labels, zoom, and leave with Escape, Book, Alt-Tab, disconnect, or Quit. Relaunch and confirm HUD, perspective, labels, mouse capture, and ordinary camera behavior. |
+| Exit and focus recovery | Enter from first and third person, toggle selfie, try Right Ctrl cursor mode, hide labels, zoom, and leave with Escape, Book, Alt-Tab, disconnect, or Quit. Relaunch and confirm HUD, perspective, labels, mouse capture, and ordinary camera behavior. |
 | Crowded lobby | Check scan and overlay responsiveness, visibility at walls and frame edges, invisible avatars, small subjects, and markers near the edges. Verify the camera credits only eligible subjects and uses the actual viewfinder scene. |
 | Upgrade a previous release | Back up the profile, update, and compare old entries, notes, favorites, gallery links, PNGs, and achievements. Start with fewer than 25 entries and then test at and above the threshold. |
 | Data actions and storage | Cancel and confirm each destructive prompt. Delete one participant in a group photo, then delete its final gallery link. Verify Reset dex keeps unlocked achievements and separate exports. Lower the cap and confirm that a blocked shot reports the limit while existing files remain. |
@@ -128,3 +128,60 @@ and checked the Mod Menu listing and Issues button wherever Mod Menu was present
 The saved exposures show the world label and players without the camera overlay. Retest the
 Mod Menu plus Xaero’s Minimap combination and the full stack with Xaero on a profile that has
 its JAR. Live Hypixel, Ok Zoomer, and production Mojang lookups were outside these offline runs.
+
+## Phase 10 release checks
+
+Run the build from a fresh output directory with the Gradle clean and build
+tasks. The unit suite checks legacy settings, JSON replacement failures,
+layout bounds through GUI 6, tour isolation, and cached camera geometry. The
+client suite checks the safe initial Cancel focus, stacked Escape behavior,
+image readback, and optional Mod Menu integration.
+
+| Operation | Median | p95 |
+| --- | ---: | ---: |
+| Open Book | 16.666 ms | 17.053 ms |
+| Dex page by wheel | 0.048 ms | 0.136 ms |
+| Apply or clear the has-photo filter | 0.431 ms | 1.120 ms |
+| Open Profile | 16.665 ms | 16.862 ms |
+| Open Gallery | 16.666 ms | 16.863 ms |
+| Open Gallery with 600 synthetic photos | 16.666 ms | 16.844 ms |
+| Gallery query with a rebuilt catalog | 0.128 ms | 0.162 ms |
+| Gallery query with the cached catalog | 0.015 ms | 0.024 ms |
+| Profile stats computed synchronously | 2.183 ms | 2.914 ms |
+| Read the completed Profile stats cache | 0.001 ms | 0.001 ms |
+
+A 20,000-iteration geometry benchmark after warm-up averaged 0.4082 µs for
+a fresh camera control layout and 0.0388 µs for the cached layout. It measures
+layout construction in isolation, excluding projection, GUI and rendering.
+
+The real-dataset sample used 2,779 entries and 71 photos. Open times include
+Minecraft's 60 Hz presentation. The synthetic run cycled through 200 Dex,
+Gallery, Profile, Achievements, Data and viewer openings and checked that
+there were zero registered PlayerDex photo and skin textures afterward.
+A separate 854 × 480 client repeated the stress pass, paged the Gallery with
+the wheel, and removed a PNG while its viewer was open. The viewer released
+the old texture, stayed open, and switched to its missing-photo state.
+See the [polish log](POLISH_LOG.md) and [release checklist](RELEASE_CHECKLIST.md).
+
+### Phase 10 compatibility matrix
+
+The screenshot render hook changed, so the matrix ran in disposable, offline
+Minecraft 26.2 clients. Each run exercised camera entry and exit, zoom,
+playback Escape, an actual captured photo, and the Book tabs. The Mod Menu
+fixtures exercised its configure entry and stopped at the Issues link prompt.
+
+| Fixture | Result |
+| --- | --- |
+| Fabric API only | Passed |
+| Sodium 0.9.2 | Passed |
+| Sodium + Iris 1.11.4 + Solas V3.9 | Passed |
+| Sodium + Iris 1.11.4 + Complementary Reimagined r5.10 | Passed. Iris warned about the optional ice-caves biome uniform. |
+| Zoomify 2.17.1, YACL and Fabric Language Kotlin | Passed |
+| Skyblocker 6.11.0 and Fabric Language Kotlin | Passed |
+| Mod Menu 20.0.3 | Passed. Xaero’s Minimap was absent from the fixtures. |
+| Combined available stack | Sodium, Iris, Complementary Reimagined, Zoomify, Skyblocker and Mod Menu passed together. |
+
+All eight inspected PNGs show the known world label and player models without
+the camera UI. Normal client shots remain PNG while the maintainer tour uses
+JPEG by default. Live servers, external link availability, and a second machine
+remain manual release checks.

@@ -2,7 +2,11 @@
 
 ## 0.0.10
 
-- Updated the build version for the release polish phase.
+- Polished Book layouts, labels, navigation, and the Data and privacy page.
+- Destructive dialogs focus Cancel. Escape closes the playback confirmation before the playback overlay.
+- Reused camera control geometry and fixed stale previews after an open photo is removed from disk.
+- Expanded the local screenshot tour with JPEG and PNG output, isolated fixtures, and additional review states.
+- Removed retired tip controls and unused textures. Added settings, asset, review, and release documentation.
 
 ## 0.0.9
 

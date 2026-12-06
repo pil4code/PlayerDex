@@ -28,3 +28,35 @@ The welcome spread, featured portraits, Profile statistics, gallery transitions 
 feedback use local state. Photo feedback plays after the capture reads the completed world frame.
 The maintainer tour is manually invoked, writes its screenshots locally, and uses a fabricated
 record to show lookup results. The screenshot tour and the test fixtures issue no profile requests.
+
+## Phase 10 source and package check
+
+- Searched the Java sources, Gradle declarations, mixin configuration and
+  mod metadata for HTTP clients, socket and URL connections, packet sends,
+  synthetic input, player-list access, visibility checks, alerts, and external
+  links. The only HTTP transports in PlayerDex are MojangSkinService and
+  EditorNameService. They construct their clients lazily. The Fabric
+  connection callbacks observe joins and disconnects. PlayerDex sends zero
+  custom packets.
+- Fabric Loader and Fabric API are declared runtime requirements. Mod Menu
+  is optional and the mod declares its Issues link for that integration.
+  The Java HTTP client comes from the JDK. The PlayerDex JAR carries no
+  bundled third-party network libraries. Vanilla and optional mods have
+  their own networking outside PlayerDex.
+- The maintainer flag is checked before registering the tour and before the
+  Editor appears. The allowlist and service-boundary tests reject a disabled
+  Editor lookup and unauthorized destinations. The default-profile client
+  test checks that the Editor is absent and the skin queue is idle. The
+  separate manual fetch button is intentionally available when automatic
+  fetching is off.
+- Tour shots use temporary stores, a virtual pointer for rendering previews,
+  and standalone sample toasts. They do not move the desktop pointer, press
+  controls, look up players, trigger real encounters, or fire the live
+  shutter. The actual photo path and visible-subject rules are unchanged.
+- Checked the achievement definitions, encounter notification, camera
+  overlay, and rarity UI. Toast inputs are new entries and achievements.
+  Rarity and tag changes affect collection displays and filters, and do not
+  trigger an alert or recolor a live marker.
+- The offline clients routed external Java HTTP and SOCKS through an unused
+  loopback port. Vanilla and optional mods logged refused requests. PlayerDex
+  network gates were checked using fakes and the idle-queue assertion.

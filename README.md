@@ -49,10 +49,10 @@ Both modes send only UUIDs for entries without saved skins to `sessionserver.moj
 
 ## Camera
 
-1. Press **K** or click the camera shortcut on the Book. **K**, **Escape**, or opening another screen exits camera mode.
+1. Press **Semicolon** or click the camera shortcut on the Book. **Semicolon**, **Escape**, or opening the Book exits camera mode.
 2. Move and aim manually. With **PlayerDex zoom** on, scroll or use **]** and **'** to zoom from **1× to 4×** by default. **Scale sensitivity** slows mouse turns while using that zoom. With PlayerDex zoom off, the wheel and zoom keys are available to Minecraft or your zoom mod. Zoomify, Ok Zoomer, and Logical Zoom are detected by their Fabric IDs.
 3. Aim with the LCD's corner guides and center focus box. Ticks mark credited players, and the main subject's name appears below the LCD. The smaller status display on the camera body shows effective zoom and the credited count. The exposure counter includes shots later removed from the gallery.
-4. Press **left click** or **Enter** to shoot. The shutter can skip the raise animation and has a one-second cooldown. The PNG shows the visible scene inside the aperture, including terrain and visible nametags. Camera controls, glare, markers, and the vanilla HUD stay out of the PNG. A successful shot can close and open the shutter blades, flash, freeze the scene, and eject a developing polaroid. With nobody eligible, it shows **No one in frame**.
+4. Press **left click** or **Enter** to shoot. The shutter can skip the raise animation and has a 750 ms cooldown. The PNG shows the visible scene inside the aperture, including terrain and visible nametags. Camera controls, glare, markers, and the vanilla HUD stay out of the PNG. A successful shot can close and open the shutter blades, flash, freeze the scene, and eject a developing polaroid. With nobody eligible, it shows **No one in frame**.
 5. Open the **Gallery** of any credited player to see the shot. One PNG can appear in several galleries. The closest subject to the center is the main subject, and up to three visible players receive credit by default.
 
 **Settings → Display → Camera shortcut** offers **Auto**, **Pocket**, **Mini**, and **Off**. Auto places the leather pocket below the Book when it fits, tries the top edge next, and falls back to the anchored Mini. Hover to see the bound camera key. On a pocket, click to lift the camera into view. With UI effects off the camera opens immediately. Off hides the shortcut and keeps the camera key available.
@@ -74,7 +74,7 @@ By default, credited subjects get brackets. The main subject gets a name plate w
 | Control | Default |
 | --- | --- |
 | Open PlayerDex | [ |
-| Toggle camera | ; |
+| Toggle camera | Semicolon |
 | Take photo | Enter |
 | Zoom in / out | ] / ' |
 | Hold camera cursor | Right Ctrl |
@@ -83,13 +83,13 @@ Left click takes a photo within camera mode and scrolling adjusts built-in zoom.
 
 ### Screenshots
 
-<!-- Add a screenshot of the Book with its camera pocket here. -->
-<!-- Add a screenshot of the in-game viewfinder and the resulting polaroid here. -->
-<!-- Add a screenshot of a shared photo in the gallery here. -->
+<!-- TODO: Add a screenshot of the Book with its camera pocket here. -->
+<!-- TODO: Add a screenshot of the in-game viewfinder and the resulting polaroid here. -->
+<!-- TODO: Add a screenshot of a shared photo in the gallery here. -->
 
 ## Local data and settings
 
-**Book → Settings → Data** holds the local data controls. Data shows entry count, PNG count and disk usage, and opens the local data folder. **Delete all photos**, **Reset dex**, and **Delete entry** require confirmation. Reset deletes entries, notes, favorites, and internal photos and links. Unlocked achievements and separate exported PNGs are kept. Delete entry retains a group photo if another gallery still links to it.
+**Book → Settings → Data** holds the local data controls. Data shows storage usage, explains the skin fetch, and opens the local data folder. Scroll either page to reach its remaining controls or details on smaller windows. **Delete all photos**, **Reset dex**, and **Delete entry** require confirmation. Reset deletes entries, notes, favorites, and internal photos and links. Unlocked achievements and separate exported PNGs are kept. Delete entry retains a group photo if another gallery still links to it.
 
 Tracking defaults to **Hypixel only**. **All servers** includes other multiplayer servers and local worlds. **Off** disables tracking. You can pause either active scope in Data or bind **Pause tracking**. When tracking is paused or out of scope, the viewfinder shows the paused status and the shutter cannot save or credit a shot. The first Book opening shows a welcome spread with your current bindings. Select **Got it** to remember it. **Show welcome again** is in Book Settings.
 
@@ -100,7 +100,7 @@ Photo storage defaults to **1 GiB**. Choose a different limit or **Unlimited** i
 - New PNGs are under `config/playerdex/photos/shared/`. Legacy PNGs stay under `config/playerdex/photos/<uuid>/`. When the per-player limit is exceeded, the oldest gallery link is removed. A shared PNG is deleted after its final link is removed. Lowering the limit prunes galleries at the next launch.
 - For malformed JSON, PlayerDex moves the original to `dex.broken-<id>.json` or `achievements.broken-<id>.json` before starting fresh. A missing or unreadable PNG shows **Photo unavailable** in the gallery. Unreadable PNGs are moved aside when possible.
 
-Close Minecraft before editing `dex.json`, then restart to apply changes. Keep the existing `entries` object.
+See the [settings reference](docs/SETTINGS.md) for defaults and locations. Close Minecraft before editing `dex.json`, then restart to apply changes. Keep the existing `entries` object.
 
 | JSON field | Default | Purpose |
 | --- | --- | --- |

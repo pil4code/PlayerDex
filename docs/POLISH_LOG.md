@@ -1,0 +1,32 @@
+# Phase 10 polish log
+
+The initial review used 326 full-tour images from a copy of the local collection,
+166 stress images and 136 empty-dataset images. I reviewed contact sheets covering
+all 628 frames and opened representative issues at full size. Screenshot names below
+refer to the initial manifests. Final filenames can have different sequence numbers.
+
+| Initial screenshot or check | Severity | Finding | Change |
+| --- | --- | --- | --- |
+| 308_achievement_tooltip_earned_gui4.jpg and 142_achievement_tooltip_locked_gui3.jpg | Medium | Title, requirement and date or progress ran together in a long tooltip. | Split and wrapped native tooltip lines. |
+| 311_data_privacy_gui4.jpg and 059_data_privacy_gui2.jpg | Medium | The ungrouped privacy line had poor contrast and no room for the storage, skin-fetch and deletion details. | Put the existing controls and privacy text on separate Book pages with scroll controls and a fixed footer. |
+| 315_confirm_delete_photo_gui4.jpg and 313_confirm_reset_dex_gui4.jpg | High | The photo dialog used generic Yes and No labels, and destructive actions lacked an explicit safe initial focus. | Used action-specific wording and focused Cancel. The client test verifies focus and Escape. |
+| 267_editor_players_gui4.jpg and 269_editor_tags_gui4.jpg | Low | Undo and Export were truncated even at a common window size. | Shortened the button labels and kept their full intent in tooltips. |
+| 264_profile_default_gui4.jpg and 097_profile_default_gui3.jpg | Medium | Tracking text was truncated and the largest distribution bar was dark behind its count. | Shortened the label, retained the exact hover date, and used translucent rarity fills. Empty lists now explain how to populate them. |
+| 013_profile_photo_picker_gui2.jpg and 098_profile_photo_picker_gui3.jpg | Low | Narrow cards truncated repeated dates. | Kept concise photo types on the card and put the exact date in the hover label. |
+| 091_dex_entry_with_tags_and_photo_gui3.jpg | Medium | The long note showed only the field viewport. | Added a full note tooltip without changing the editable text. |
+| 255_gallery_empty_gui4.jpg and 088_gallery_empty_gui3.jpg | Low | The first-photo instruction was ellipsized. | Shortened the empty prompt. |
+| 272_settings_top_gui4.jpg and 288_camera_menu_camera_gui4.jpg | Low | The free-cursor key and Full body button lost readable letters. | Gave bindings more width and hide a style icon when its label needs the space. |
+| 329_camera_shutter_mid_gui4.jpg and 162_camera_shutter_mid_gui3.jpg | Low | The initial preview showed an open aperture. The next fixture captured the fully closed blades instead of the motion. | Pinned an intermediate shutter frame and added a muted developing-print preview using a copied local photo. |
+| Camera playback Escape | Medium | Escape closed the whole playback overlay when a delete prompt was armed. | Escape dismisses the pending deletion first, then playback. |
+| File deletion with the viewer open | Medium | The cached photograph could remain visible after its file disappeared. | Added a background existence probe for the selected file and discard the stale texture. |
+| Steady camera frames | Medium | Identical control geometry and hit targets were rebuilt every frame. | Reuse geometry and hit targets while the frame and options are stable. |
+| Upgrade and defaults | Low | The retired first-world tip choices and several unused assets still shipped. | Removed those choices, strings and assets. Migration ignores old tip keys and retains active choices. No user-facing defaults changed. |
+
+## Scope of verification
+
+Framing and layout calculations were checked at GUI scales 1–6 and at small,
+portrait, and ultrawide sizes. The visual tours ran at 1440 × 900, and a separate
+854 × 480 client repeated the Gallery and screen lifecycle checks. Data-dependent
+states are skipped with a reason, including empty viewers and the Pocket when it
+does not fit. Physical display behavior and multiplayer checks are listed in the
+[release checklist](RELEASE_CHECKLIST.md).
