@@ -90,7 +90,7 @@ final class CameraControlsOverlay {
                 if (hit.action == CameraAction.SHUTTER && shutterPressed) {
                     CameraUi.icon(g, area.inset(1), CameraUi.Icon.SHUTTER, 1, 0xFFFFBB84);
                 } else {
-                    drawButton(g, font, hit, settings, color, selfie, playback != null, deletePending);
+                    drawButton(g, font, hit, settings, color, selfie, playback != null, deletePending, compact ? window.getGuiScale() : 0);
                 }
             }
         }
@@ -120,7 +120,7 @@ final class CameraControlsOverlay {
     }
 
     private static void drawButton(GuiGraphicsExtractor g, Font font, Hit hit, CameraSettings settings, int color,
-                                   boolean selfie, boolean playback, boolean deletePending) {
+                                   boolean selfie, boolean playback, boolean deletePending, int compactScale) {
         if (hit.wide) {
             CameraUi.text(g, font, hit.area, stateLabel(hit.action, settings, selfie, playback, deletePending),
                     color, 1, 1, false);
@@ -142,7 +142,7 @@ final class CameraControlsOverlay {
             case SHUTTER -> CameraUi.Icon.SHUTTER;
             default -> throw new IllegalArgumentException("Missing camera control icon: " + hit.action);
         };
-        CameraUi.icon(g, hit.area, icon, settings.preferences().aspect().ratio(), color);
+        CameraUi.icon(g, hit.area, icon, settings.preferences().aspect().ratio(), color, compactScale);
     }
 
     CameraAction hit(double x, double y) {

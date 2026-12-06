@@ -92,12 +92,12 @@ final class GlobalGalleryScreen extends Screen {
         if (area.height() < 15) return List.of();
         int columns = area.width() >= 189 ? 3 : area.width() >= 116 ? 2 : 1;
         int cellWidth = area.column(0, columns, 4).width();
-        int preferred = cellWidth * 2 / 3 + 23;
+        int preferred = cellWidth * 3 / 4 + 27;
         int rows = Math.clamp((area.height() + 4) / Math.max(1, preferred + 4), 1, 3);
         var result = new ArrayList<BookLayout.Rect>();
         for (int row = 0; row < rows; row++) {
             int y = area.y() + area.height() * row / rows;
-            int h = area.y() + area.height() * (row + 1) / rows - y - 4;
+            int h = Math.min(preferred, area.y() + area.height() * (row + 1) / rows - y - 4);
             for (int column = 0; column < columns; column++) {
                 var cell = area.column(column, columns, 4);
                 result.add(new BookLayout.Rect(cell.x(), y, cell.width(), h));
@@ -191,9 +191,9 @@ final class GlobalGalleryScreen extends Screen {
         @Override protected void extractContents(GuiGraphicsExtractor g, int x, int y, float delta) {
             var art = isHoveredOrFocused() ? BookTheme.CARD_SELECTED : BookTheme.CARD;
             PlayerDexArt.panel(g, art, getX(), getY(), getWidth(), getHeight());
-            int imageHeight = getHeight() - 23;
-            int imageWidth = Math.min(getWidth() - 6, Math.max(0, imageHeight * 3 / 2));
-            imageHeight = Math.min(imageHeight, imageWidth * 2 / 3);
+            int captionHeight = getHeight() >= 49 ? 27 : 20;
+            int imageHeight = Math.max(0, getHeight() - captionHeight - 4);
+            int imageWidth = Math.max(0, getWidth() - 6);
             int imageX = getX() + (getWidth() - imageWidth) / 2;
             if (imageHeight >= 5 && !textures.thumbnail(g, photo, imageX, getY() + 3, imageWidth, imageHeight)) {
                 var message = Component.translatable(textures.failed(photo.owner(), photo.filename())
@@ -201,8 +201,12 @@ final class GlobalGalleryScreen extends Screen {
                 TextFit.draw(g, font, message, new BookLayout.Rect(imageX, getY() + 3, imageWidth, imageHeight), true, BookTheme.MUTED, x, y);
             }
             int bottom = getY() + getHeight();
-            TextFit.draw(g, font, caption, new BookLayout.Rect(getX() + 3, Math.max(getY(), bottom - 21), getWidth() - 6, 10),
-                    true, BookTheme.INK, x, y);
+            int nameY = Math.max(getY(), bottom - captionHeight);
+            var lines = TextFit.captionLines(caption.getString(), imageWidth, captionHeight >= 27, font::width);
+            for (int i = 0; i < lines.size(); i++) {
+                TextFit.draw(g, font, lines.get(i), new BookLayout.Rect(getX() + 3, nameY + i * 9, imageWidth, 9),
+                        true, BookTheme.INK, x, y);
+            }
             if (getHeight() >= 22) {
                 int max = Math.max(0, Math.round((getWidth() - 6) / 0.84f));
                 String label = TextFit.ellipsis(font, date, max);

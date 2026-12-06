@@ -291,6 +291,7 @@ class GenerateArt {
             int rgb = new Color(Math.clamp(base.getRed() + light, 0, 255),
                     Math.clamp(base.getGreen() + light, 0, 255), Math.clamp(base.getBlue() + light, 0, 255)).getRGB();
             if (rim) rgb = locked ? (y < 16 ? 0x644934 : 0xC19E6F) : 0x4C342B;
+            else if (locked && stitch) rgb = y < 16 ? 0x6E513A : 0xA08464;
             else if (!locked && stitch && (x + y) % 4 < 2) rgb = 0xEDD3A6;
             rect(g, x, y, 1, 1, rgb);
         }
@@ -300,36 +301,67 @@ class GenerateArt {
         int thread = 0xF7DCAC;
         int accent = 0xD6ECDA;
         switch (index) {
-            case 0, 2, 3, 6 -> {
-                rect(g, 3, 3, 10, 10, thread);
-                rect(g, 4, 4, 8, 7, 0x634B49);
-                rect(g, 5, 5, 5, 1, accent);
-                rect(g, 5, 7, 6, 1, thread);
-                rect(g, 5, 9, index % 3 + 3, 1, thread);
-                if (index == 2 || index == 6) rect(g, 10, 2, 3, 4, accent);
-                if (index == 3) rect(g, 2, 12, 12, 2, accent);
+            case 0 -> {
+                rect(g, 4, 2, 8, 12, thread);
+                rect(g, 5, 3, 6, 9, 0x83614C);
+                rect(g, 6, 4, 4, 1, accent);
+                rect(g, 6, 7, 4, 1, thread);
             }
-            case 1, 4, 5 -> {
-                oval(g, 5, 2, 6, 6, thread);
-                round(g, 3, 8, 10, 6, 3, 0x493338, thread);
-                if (index != 4) {
-                    oval(g, 0, 5, 4, 5, accent);
-                    oval(g, 12, 5, 4, 5, accent);
-                }
-                if (index == 5) rect(g, 7, 10, 2, 2, 0xAD5C5E);
+            case 1 -> {
+                oval(g, 1, 2, 6, 8, thread); oval(g, 9, 2, 6, 8, thread);
+                oval(g, 3, 8, 4, 5, accent); oval(g, 9, 8, 4, 5, accent);
+                rect(g, 7, 4, 2, 9, 0x553A36);
             }
-            default -> {
-                round(g, 1, 5, 14, 8, 3, 0x423942, thread);
-                rect(g, 4, 3, 5, 2, thread);
-                oval(g, 5, 6, 7, 7, 0x4F6C6D);
-                oval(g, 7, 7, 3, 4, accent);
-                if (index == 8 || index == 9) rect(g, 12, 3, 3, 2, accent);
-                if (index == 10 || index == 12) {
-                    rect(g, 8, 1, 1, 4, accent);
-                    rect(g, 7, 2, 4, 1, accent);
-                }
-                if (index == 11) rect(g, 1, 13, 14, 1, accent);
+            case 2 -> {
+                oval(g, 3, 2, 10, 9, thread); oval(g, 5, 4, 6, 5, 0x99743F);
+                rect(g, 6, 9, 4, 4, thread); rect(g, 4, 13, 8, 2, accent);
+                rect(g, 7, 4, 2, 4, accent);
             }
+            case 3 -> {
+                rect(g, 2, 3, 4, 10, thread); rect(g, 7, 5, 3, 8, accent);
+                rect(g, 11, 2, 3, 11, 0xE6AD69); rect(g, 1, 13, 14, 2, thread);
+                rect(g, 3, 6, 2, 1, 0x765536); rect(g, 12, 4, 1, 2, 0x765536);
+            }
+            case 4 -> {
+                oval(g, 2, 2, 12, 12, thread); oval(g, 4, 4, 8, 8, 0x75533F);
+                rect(g, 7, 5, 2, 4, accent); rect(g, 8, 8, 3, 1, accent);
+            }
+            case 5 -> {
+                oval(g, 1, 3, 8, 7, thread); oval(g, 7, 3, 8, 7, thread);
+                g.setColor(new Color(thread)); g.fillPolygon(new int[]{1, 8, 15}, new int[]{7, 15, 7}, 3);
+                rect(g, 4, 4, 3, 1, 0xFFF1CB);
+            }
+            case 6 -> {
+                rect(g, 3, 2, 8, 12, accent); rect(g, 4, 5, 5, 1, 0x70665B);
+                rect(g, 4, 8, 5, 1, 0x70665B); rect(g, 4, 11, 5, 1, 0x70665B);
+                for (int pixel = 0; pixel < 8; pixel++) rect(g, 6 + pixel, 12 - pixel, 2, 2, thread);
+            }
+            case 7 -> {
+                rect(g, 1, 5, 14, 8, thread); rect(g, 4, 3, 5, 2, thread);
+                oval(g, 5, 5, 7, 7, 0x4F6C6D); oval(g, 7, 7, 3, 3, accent);
+            }
+            case 8 -> {
+                g.setColor(new Color(thread)); g.fillPolygon(new int[]{9, 4, 7, 3, 12, 9, 13}, new int[]{0, 7, 7, 16, 8, 8, 1}, 7);
+                rect(g, 1, 3, 2, 1, accent); rect(g, 12, 12, 2, 1, accent);
+            }
+            case 9 -> {
+                for (int x : new int[]{1, 6, 11}) { oval(g, x, 4, 4, 4, thread); rect(g, x, 9, 4, 4, accent); }
+            }
+            case 10 -> {
+                oval(g, 1, 1, 11, 11, thread); oval(g, 3, 3, 7, 7, 0x426160);
+                for (int pixel = 0; pixel < 5; pixel++) rect(g, 9 + pixel, 9 + pixel, 2, 2, accent);
+            }
+            case 11 -> {
+                oval(g, 1, 1, 14, 14, thread);
+                rect(g, 5, 5, 2, 2, 0x615647); rect(g, 10, 5, 2, 2, 0x615647);
+                rect(g, 5, 9, 7, 1, 0x615647); rect(g, 6, 10, 5, 2, accent);
+            }
+            case 12 -> {
+                oval(g, 3, 6, 10, 9, accent); rect(g, 7, 4, 4, 3, thread);
+                rect(g, 10, 2, 3, 2, thread); rect(g, 13, 0, 2, 2, 0xF6A15D);
+                rect(g, 6, 8, 2, 2, 0x566A69);
+            }
+            default -> throw new IllegalArgumentException("Unknown patch icon");
         }
     }
 

@@ -79,15 +79,40 @@ final class BookTheme {
     }
 
     static void tabs(Consumer<Button> register, int left, int top, int width, Tab selected, Consumer<Tab> change) {
-        int tabs = Tab.values().length;
-        int tabWidth = Math.min(61, (width - 22) / tabs);
-        int start = left + (width - tabs * tabWidth) / 2;
-        for (Tab tab : Tab.values()) {
-            var button = new PaperButton(tab.label, ignored -> change.accept(tab), start + tab.ordinal() * tabWidth,
-                    top - 16, tabWidth - 2, 18, tab == Tab.SETTINGS ? SETTINGS : null, true);
+        var font = Minecraft.getInstance().font;
+        var tabs = java.util.List.of(Tab.values());
+        var widths = tabs.stream().map(tab -> font.width(tab.label) + 12).toList();
+        var slots = tabSlots(left, top, width, widths);
+        for (int i = 0; i < tabs.size(); i++) {
+            var tab = tabs.get(i);
+            var slot = slots.get(i);
+            var button = new PaperButton(tab.label, ignored -> change.accept(tab), slot.x(), slot.y(),
+                    slot.width(), slot.height(), null, true);
+            if (font.width(tab.label) + 5 > slot.width()) {
+                var shortLabel = Component.translatable("playerdex.tab.short." + tab.name().toLowerCase(java.util.Locale.ROOT));
+                button.caption = font.width(shortLabel) + 5 <= slot.width() ? shortLabel : Component.literal(tab.mark);
+            }
+            button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(tab.label));
             button.active = tab != selected;
             register.accept(button);
         }
+    }
+
+    static java.util.List<BookLayout.Rect> tabSlots(int left, int top, int width, java.util.List<Integer> wanted) {
+        int available = Math.max(0, width - 8 - 2 * (wanted.size() - 1));
+        int total = wanted.stream().mapToInt(Integer::intValue).sum();
+        int used = Math.min(available, total);
+        int x = left + (width - used - 2 * (wanted.size() - 1)) / 2;
+        var result = new java.util.ArrayList<BookLayout.Rect>();
+        int before = 0;
+        for (int item : wanted) {
+            int next = before + item;
+            int size = used * next / total - used * before / total;
+            result.add(new BookLayout.Rect(x, top - 16, size, 18));
+            before = next;
+            x += size + 2;
+        }
+        return result;
     }
 
     static Button button(Component label, Button.OnPress press, int x, int y, int w, int h) {
@@ -99,16 +124,18 @@ final class BookTheme {
     }
 
     enum Tab {
-        DEX(Component.translatable("playerdex.ui.dex")),
-        GALLERY(Component.translatable("playerdex.ui.gallery")),
-        STATS(Component.translatable("screen.playerdex.stats")),
-        AWARDS(Component.translatable("playerdex.ui.awards")),
-        SETTINGS(Component.translatable("screen.playerdex.settings"));
+        DEX(Component.translatable("playerdex.ui.dex"), "▤"),
+        GALLERY(Component.translatable("playerdex.ui.gallery"), "▣"),
+        STATS(Component.translatable("screen.playerdex.stats"), "▥"),
+        AWARDS(Component.translatable("playerdex.ui.awards"), "★"),
+        SETTINGS(Component.translatable("screen.playerdex.settings"), "⚙");
 
         private final Component label;
+        private final String mark;
 
-        Tab(Component label) {
+        Tab(Component label, String mark) {
             this.label = label;
+            this.mark = mark;
         }
     }
 
@@ -116,6 +143,7 @@ final class BookTheme {
         private final Identifier icon;
         private final boolean tab;
         private long pressedAt;
+        private Component caption;
 
         private PaperButton(Component label, OnPress action, int x, int y, int w, int h, Identifier icon, boolean tab) {
             super(x, y, w, h, label, action, DEFAULT_NARRATION);
@@ -137,7 +165,7 @@ final class BookTheme {
                     : pressed ? PRESSED : hover ? HOVER : BUTTON;
             PlayerDexArt.panel(g, art, getX(), getY(), getWidth(), getHeight());
             var font = Minecraft.getInstance().font;
-            String label = getMessage().getString();
+            String label = (caption == null ? getMessage() : caption).getString();
             boolean showIcon = icon != null && getWidth() >= font.width(label) + 15;
             int labelSpace = Math.max(0, getWidth() - (showIcon ? 16 : 5));
             if (!tab && icon == null && getHeight() >= 22 && font.width(label) > labelSpace) {

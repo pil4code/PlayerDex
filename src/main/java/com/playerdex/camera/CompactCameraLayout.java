@@ -20,7 +20,8 @@ record CompactCameraLayout(ViewfinderFrame frame, CameraBounds body, CameraBound
         int maxWidth = width * 60 / 100;
         int maxHeight = height * size.bodyPercent() / 100;
         int buttonLimit = (maxHeight - Math.max(8, maxHeight / 3)) / 3;
-        int button = Math.min(12 + Math.max(0, cameraScale - 1), Math.min(maxWidth / 5, buttonLimit));
+        int desired = 20 + Math.max(0, cameraScale - 1) * 2;
+        int button = Math.min(desired, Math.min(maxWidth / 5, buttonLimit));
         while (4 * button + 3 * gap(button) + 2 * rim(button, cameraScale) > maxWidth && button >= 3) button--;
         if (button < 3) {
             return null;

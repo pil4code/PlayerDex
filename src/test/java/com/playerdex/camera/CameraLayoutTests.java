@@ -9,6 +9,9 @@ final class CameraLayoutTests {
     }
 
     static void run() {
+        var normal = CompactCameraLayout.fit(1440, 900, 2, 16.0 / 9, 0, com.playerdex.data.CameraPreferences.CompactSize.MEDIUM);
+        int iconPixels = Math.round(18 * CameraUi.compactIconScale(normal.buttons().getFirst().width() - 2, 2));
+        if (iconPixels < 18 || iconPixels % 9 != 0) throw new AssertionError("Compact icons use whole physical-pixel steps");
         reflow();
         expect(CompactCameraLayout.fit(0, 0, 0, 1.5, 1, CompactSize.MEDIUM) == null,
                 "Ignore the aperture while the framebuffer is minimized");

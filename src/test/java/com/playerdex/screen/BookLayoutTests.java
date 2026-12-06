@@ -20,6 +20,13 @@ public final class BookLayoutTests {
         for (int[] window : List.of(new int[]{854, 480}, new int[]{1920, 1080}, new int[]{3840, 2160}, new int[]{768, 1024})) {
             for (int scale = 1; scale <= 6; scale++) {
                 var layout = BookLayout.fit(window[0] / scale, window[1] / scale);
+                var cover = layout.cover();
+                var tabs = BookTheme.tabSlots(cover.x(), cover.y(), cover.width(), List.of(29, 49, 50, 86, 57, 40));
+                for (int tab = 0; tab < tabs.size(); tab++) {
+                    var slot = tabs.get(tab);
+                    check(slot.x() >= cover.x() && slot.right() <= cover.right(), "Tabs fit above the cover");
+                    if (tab > 0) check(tabs.get(tab - 1).right() < slot.x(), "Tab slots do not overlap");
+                }
                 var screen = new BookLayout.Rect(0, 0, window[0] / scale, window[1] / scale);
                 check(screen.contains(layout.cover()), "Book fits at GUI scale " + scale);
                 for (boolean right : new boolean[]{false, true}) {
@@ -86,6 +93,8 @@ public final class BookLayoutTests {
                 "Locked tooltip shows localized progress and goal");
 
         var measured = (java.util.function.ToIntFunction<String>) text -> text.codePointCount(0, text.length()) * 6;
+        check(TextFit.captionLines("LongPlayerName", 42, true, measured).equals(List.of("LongPla", "yerName")),
+                "Long usernames use two lines with no lost characters when they fit");
         for (int width = 0; width < 150; width++) {
             var fit = TextFit.ellipsis("Long player name with emoji " + Character.toString(0x1F4F7), width, measured);
             check(measured.applyAsInt(fit) <= width, "Truncated label stays within the content width");

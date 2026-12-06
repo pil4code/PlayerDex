@@ -280,9 +280,10 @@ public final class DexBookScreen extends Screen {
 
     private void updateSelection() {
         DexEntry entry = selected == null ? null : store.get(selected);
-        gallery.active = deleteEntry.active = entry != null;
+        gallery.visible = gallery.active = entry != null;
+        deleteEntry.visible = deleteEntry.active = entry != null;
         if (setRarity != null) {
-            setRarity.active = entry != null;
+            setRarity.visible = setRarity.active = entry != null;
             var pin = entry == null ? null : store.rarityList().rules().pin(entry.uuid());
             setRarity.setTooltip(Tooltip.create(pin == null ? Component.translatable("playerdex.rarity.auto")
                     : Component.literal(pin.tier().nameText())));
@@ -409,8 +410,6 @@ public final class DexBookScreen extends Screen {
         BookTheme.book(graphics, layout);
         TextFit.draw(graphics, font, fullStorage ? Component.translatable("playerdex.storage.book_full") : title,
                 list.line(list.y(), 12), false, fullStorage ? 0xFF962D18 : INK, mouseX, mouseY);
-        if (matches.isEmpty()) TextFit.draw(graphics, font, Component.translatable("playerdex.ribbon.no_matches"),
-                list.line(layout.body(false).y() + 40, 12), false, MUTED_INK, mouseX, mouseY);
         int footer = list.bottom() - 14;
         var skinProgress = PlayerDexClient.skinFetch().progress();
         boolean skinIndicator = skinProgress.running() && list.width() >= 78;
@@ -436,10 +435,19 @@ public final class DexBookScreen extends Screen {
 
     private void extractDetails(GuiGraphicsExtractor graphics, int x, int pageWidth, int mouseX, int mouseY) {
         DexEntry entry = selected == null ? null : store.get(selected);
+        var area = layout.right();
         if (entry == null) {
+            var label = Component.translatable(query.isBlank() && filter.count() == 0
+                    ? "playerdex.dex.empty" : "playerdex.ribbon.no_matches");
+            var bounds = layout.body(true);
+            for (var line : font.split(label, Math.max(1, bounds.width() - 8))) {
+                int y = bounds.y() + 8;
+                if (y + 9 > bounds.bottom()) break;
+                graphics.text(font, line, bounds.x() + 4, y, MUTED_INK, false);
+                bounds = bounds.after(11);
+            }
             return;
         }
-        var area = layout.right();
         TextFit.draw(graphics, font, entryName, new BookLayout.Rect(x, area.y(), pageWidth - 19, 13), false, INK, mouseX, mouseY);
         int visualY = layout.body(true).y() + 3;
         int visualH = Math.min(78, (setRarity == null ? note.getY() : setRarity.getY()) - visualY - 42);

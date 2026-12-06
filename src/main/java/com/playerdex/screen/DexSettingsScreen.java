@@ -238,10 +238,12 @@ public final class DexSettingsScreen extends Screen {
             var key = row.key();
             Component message = key.getTranslatedKeyMessage();
             if (key == listening) message = Component.translatable("screen.playerdex.binding_listening");
-            else if (!key.isUnbound() && java.util.Arrays.stream(minecraft.options.keyMappings)
-                    .anyMatch(other -> other != key && key.same(other))) {
-                message = Component.translatable("playerdex.settings.key_conflict", message).withStyle(ChatFormatting.GOLD);
-            }
+            var conflicts = key.isUnbound() ? java.util.List.<String>of() : java.util.Arrays.stream(minecraft.options.keyMappings)
+                    .filter(other -> other != key && key.same(other))
+                    .map(other -> Component.translatable(other.getName()).getString()).distinct().sorted().toList();
+            if (!conflicts.isEmpty()) message = Component.translatable("playerdex.settings.key_conflict", message).withStyle(ChatFormatting.GOLD);
+            row.bind().setTooltip(Tooltip.create(conflicts.isEmpty() ? Component.translatable(key.getName())
+                    : Component.translatable("playerdex.settings.conflict_detail", String.join(", ", conflicts))));
             row.bind().setMessage(message);
             row.reset().active = !key.isDefault();
         }

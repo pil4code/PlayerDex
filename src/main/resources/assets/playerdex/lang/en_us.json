@@ -417,5 +417,12 @@
   "playerdex.settings.key.4": "Zoom out",
   "playerdex.settings.key.5": "Hold cursor",
   "playerdex.camera.page.short_camera": "Body",
-  "playerdex.camera.page.short_subjects": "Marks"
+  "playerdex.camera.page.short_subjects": "Marks",
+  "playerdex.tab.short.dex": "Dex",
+  "playerdex.tab.short.gallery": "Photos",
+  "playerdex.tab.short.stats": "Stats",
+  "playerdex.tab.short.awards": "Patches",
+  "playerdex.tab.short.settings": "Setup",
+  "playerdex.dex.empty": "Walk around a lobby to start your collection.",
+  "playerdex.settings.conflict_detail": "Also assigned to %s"
 }

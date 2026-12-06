@@ -44,7 +44,7 @@ Both modes send only UUIDs for entries without saved skins to `sessionserver.moj
 ## Camera
 
 1. Press **K** or click the camera shortcut on the Book. **K**, **Escape**, or opening another screen exits camera mode.
-2. Move and aim manually. With **PlayerDex zoom** on, scroll or use **=** and **−** to zoom from **1× to 4×** by default. **Scale sensitivity** slows mouse turns while using that zoom. With PlayerDex zoom off, the wheel and zoom keys are available to Minecraft or your zoom mod. Zoomify, Ok Zoomer, and Logical Zoom are detected by their Fabric IDs.
+2. Move and aim manually. With **PlayerDex zoom** on, scroll or use **]** and **'** to zoom from **1× to 4×** by default. **Scale sensitivity** slows mouse turns while using that zoom. With PlayerDex zoom off, the wheel and zoom keys are available to Minecraft or your zoom mod. Zoomify, Ok Zoomer, and Logical Zoom are detected by their Fabric IDs.
 3. Aim with the LCD's corner guides and center focus box. Ticks mark credited players, and the main subject's name appears below the LCD. The smaller status display on the camera body shows effective zoom and the credited count. The exposure counter includes shots later removed from the gallery.
 4. Press **left click** or **Enter** to shoot. The shutter can skip the raise animation and has a one-second cooldown. The PNG shows the visible scene inside the aperture, including terrain and visible nametags. Camera controls, glare, markers, and the vanilla HUD stay out of the PNG. A successful shot can close and open the shutter blades, flash, freeze the scene, and eject a developing polaroid. With nobody eligible, it shows **No one in frame**.
 5. Open the **Gallery** of any credited player to see the shot. One PNG can appear in several galleries. The closest subject to the center is the main subject, and up to three visible players receive credit by default.
@@ -55,7 +55,7 @@ Both modes send only UUIDs for entries without saved skins to `sessionserver.moj
 
 In **Camera Menu → Camera**, **Compact window size** targets 40%, 50% (default), or 65% of the screen height. Wide formats and small windows can constrain the aperture further. At the default size, the whole Compact camera fits within 60% of the screen width and height. The strip drops the film counter first, then shortens the readout, then wraps the controls. A smaller window captures fewer source pixels at 1×. Photo quality settings never upscale the source.
 
-Hold **Left Alt** in camera mode and use the sliders icon to open the Camera Menu. The live preview stays beside it. **Photo** has capture format, quality, flash, shutter sound and playback. **Camera** has styles, grid and Compact-only window size. **Scene** has camera-only nametag hiding, selfie mode and built-in zoom. **Subjects** has marker style and main-only display. **More** has the remaining camera options, including sensitivity and dimming. Open the same settings using **Open Camera Menu** in the Book. **Escape** or **Done** closes the menu.
+Hold **Right Ctrl** in camera mode and use the sliders icon to open the Camera Menu. The live preview stays beside it. **Photo** has capture format, quality, flash, shutter sound and playback. **Camera** has styles, grid and Compact-only window size. **Scene** has camera-only nametag hiding, selfie mode and built-in zoom. **Subjects** has marker style and main-only display. **More** has the remaining camera options, including sensitivity and dimming. Open the same settings using **Open Camera Menu** in the Book. **Escape** or **Done** closes the menu.
 
 **Photo → View last photo** opens playback. Use its buttons for photo actions. Delete in playback removes the shared exposure. Delete from a player's Book gallery removes just that gallery's link.
 
@@ -70,8 +70,8 @@ By default, credited subjects get brackets. The main subject gets a name plate w
 | Open PlayerDex | [ |
 | Toggle camera | K |
 | Take photo | Enter |
-| Zoom in / out | = / − |
-| Hold camera cursor | Left Alt |
+| Zoom in / out | ] / ' |
+| Hold camera cursor | Right Ctrl |
 
 Left click takes a photo within camera mode and scrolling adjusts built-in zoom. Additional bindings, including pause tracking, start unbound. Copy, Save, Delete and Show in book use playback buttons.
 

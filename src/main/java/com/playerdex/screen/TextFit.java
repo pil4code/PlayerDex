@@ -24,6 +24,20 @@ public final class TextFit {
         return mark;
     }
 
+    static java.util.List<String> captionLines(String text, int width, boolean twoLines, ToIntFunction<String> measure) {
+        if (!twoLines || measure.applyAsInt(text) <= width) return java.util.List.of(ellipsis(text, width, measure));
+        int end = 0;
+        while (end < text.length()) {
+            int next = text.offsetByCodePoints(end, 1);
+            if (measure.applyAsInt(text.substring(0, next)) > width) break;
+            end = next;
+        }
+        if (end == 0) return java.util.List.of(ellipsis(text, width, measure));
+        int space = text.lastIndexOf(' ', end - 1);
+        if (space > end / 2) end = space;
+        return java.util.List.of(text.substring(0, end).stripTrailing(), ellipsis(text.substring(end).stripLeading(), width, measure));
+    }
+
     public static String ellipsis(Font font, String text, int width) {
         return ellipsis(text, width, font::width);
     }

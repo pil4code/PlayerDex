@@ -26,9 +26,18 @@ final class CameraUi {
     }
 
     static void icon(GuiGraphicsExtractor g, CameraBounds area, Icon icon, double ratio, int color) {
-        float size = Math.min(area.width() - 2, area.height() - 2);
+        icon(g, area, icon, ratio, color, 0);
+    }
+
+    static float compactIconScale(int room, int guiScale) {
+        int pixels = room * guiScale;
+        return pixels < 9 ? room / 9f : Math.min(5, pixels / 9) / (float) guiScale;
+    }
+
+    static void icon(GuiGraphicsExtractor g, CameraBounds area, Icon icon, double ratio, int color, int compactGuiScale) {
+        int size = Math.min(area.width() - 2, area.height() - 2);
         if (size < 3) return;
-        float scale = Math.min(size / 9, 1.5f);
+        float scale = compactGuiScale > 0 ? compactIconScale(size, compactGuiScale) : Math.min(size / 9f, 1.5f);
         g.pose().pushMatrix()
                 .translate(area.x() + (area.width() - 9 * scale) / 2, area.y() + (area.height() - 9 * scale) / 2)
                 .scale(scale);
