@@ -328,6 +328,19 @@ public final class DexBookScreen extends Screen {
         minecraft.setScreenAndShow(new DexOverviewScreen(this, store, achievements, showAchievements));
     }
 
+    void prepareTour(UUID entry, String search) {
+        selected = entry;
+        revealEntry = entry;
+        query = search;
+    }
+
+    void showTourRibbons() {
+        filter.toggle("favorite", com.playerdex.collection.FilterSet.TOGGLE);
+        filter.toggle("rarity", Rarity.RARE.name());
+        ribbons.refresh();
+        ribbons.showForTour("rarity");
+    }
+
     void openTab(BookTheme.Tab tab) {
         turnOnReturn = tab != BookTheme.Tab.DEX;
         switch (tab) {

@@ -44,6 +44,12 @@ public final class CameraMenuScreen extends Screen {
         this.parent = parent;
     }
 
+    public static CameraMenuScreen tourPage(PlayerCamera camera, DexStore dex, DexControls controls, Page page) {
+        var menu = new CameraMenuScreen(camera, dex, controls);
+        menu.page = page;
+        return menu;
+    }
+
     static int panelWidth(int width, boolean live) {
         return Math.max(64, Math.min(PANEL_MAX, live ? width / 2 - 12 : width - 20));
     }
@@ -294,7 +300,7 @@ public final class CameraMenuScreen extends Screen {
         return super.keyPressed(event);
     }
 
-    private enum Page { Photo, Camera, Scene, Subjects, More }
+    public enum Page { Photo, Camera, Scene, Subjects, More }
     private record Row(Component label, Runnable action, Component tip, boolean style) {}
     private record Note(Component message, int y) {}
 }

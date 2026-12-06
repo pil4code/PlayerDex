@@ -102,6 +102,12 @@ final class BookRibbons {
         for (int i = 0; i < buttons.size(); i++) buttons.get(i).setFocused(i == index);
     }
 
+    void showForTour(String key) {
+        ribbons.stream().filter(button -> button.spec.key().equals(key)).findFirst().ifPresent(this::activate);
+    }
+
+    void refresh() { update(); }
+
     void clear() {
         filters.clear();
         closePanel();

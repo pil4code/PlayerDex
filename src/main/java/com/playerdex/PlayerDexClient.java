@@ -44,6 +44,8 @@ public final class PlayerDexClient implements ClientModInitializer {
     private PhotoStore photos;
     private AchievementLog achievementLog;
     private boolean openFromCommand;
+    private com.playerdex.screen.ScreenshotTour tour;
+    private Boolean requestedTour;
     private long lastSave = System.nanoTime();
 
     @Override
@@ -66,16 +68,25 @@ public final class PlayerDexClient implements ClientModInitializer {
         controls = DexControls.register();
         camera = new PlayerCamera(store, photos, controls);
         instance = this;
+        if (store.editorMode()) {
+            tour = new com.playerdex.screen.ScreenshotTour(store, photos, controls, this::book);
+            ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
+                    dispatcher.register(ClientCommands.literal("playerdex_tour")
+                            .executes(context -> requestTour(context.getSource().getClient(), false))
+                            .then(ClientCommands.literal("quick").executes(context -> requestTour(context.getSource().getClient(), false)))
+                            .then(ClientCommands.literal("full").executes(context -> requestTour(context.getSource().getClient(), true)))));
+        }
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             camera.close(client);
         });
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            if (tour != null) tour.abort(client);
             camera.close(client);
             skinFetch.cancel();
         });
         var openBook = controls.book();
         ScreenEvents.BEFORE_INIT.register((client, screen, width, height) -> {
-            if (!(screen instanceof com.playerdex.camera.CameraMenuScreen)) {
+            if ((tour == null || !tour.running()) && !(screen instanceof com.playerdex.camera.CameraMenuScreen)) {
                 camera.exit();
             }
         });
@@ -88,6 +99,12 @@ public final class PlayerDexClient implements ClientModInitializer {
                 })));
 
         ClientTickEvents.START_CLIENT_TICK.register(client -> {
+            if (requestedTour != null && !(client.gui.screen() instanceof ChatScreen)) {
+                boolean full = requestedTour;
+                requestedTour = null;
+                tour.start(client, full);
+            }
+            if (tour != null && tour.running()) return;
             while (controls.pause().consumeClick()) {
                 store.cycleCameraOption(com.playerdex.data.CameraPreferences.Option.PAUSED);
                 client.gui.hud.setOverlayMessage(Component.translatable(store.cameraSettings().preferences().enabled(
@@ -131,6 +148,10 @@ public final class PlayerDexClient implements ClientModInitializer {
             camera.inputs(client);
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (tour != null && tour.running()) {
+                tour.tick(client);
+                return;
+            }
             camera.tick(client);
             if (!camera.active(client)) {
                 synchronized (store) { tracker.tick(client); }
@@ -143,6 +164,7 @@ public final class PlayerDexClient implements ClientModInitializer {
             }
         });
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            if (tour != null) tour.abort(client);
             skinFetch.shutdown();
             camera.close(client);
             achievements.evaluateChanges(client);
@@ -163,8 +185,21 @@ public final class PlayerDexClient implements ClientModInitializer {
         return instance.skinFetch;
     }
 
+    private int requestTour(Minecraft client, boolean full) {
+        if (client.level == null || client.player == null) return 0;
+        if (requestedTour != null || tour.running()) return 0;
+        requestedTour = full;
+        return 1;
+    }
+
+    public static com.playerdex.screen.ScreenshotTour tour() {
+        return instance == null ? null : instance.tour;
+    }
+
     public static PlayerCamera camera() {
-        return instance == null ? null : instance.camera;
+        if (instance == null) return null;
+        var tour = instance.tour;
+        return tour != null && tour.running() ? tour.camera() : instance.camera;
     }
 
     public static Screen settings(Screen parent) {

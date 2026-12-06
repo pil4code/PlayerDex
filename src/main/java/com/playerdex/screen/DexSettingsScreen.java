@@ -147,6 +147,8 @@ public final class DexSettingsScreen extends Screen {
         return button;
     }
 
+    void showTourBottom() { scroll(maxScroll); }
+
     private void scroll(int amount) {
         int next = Math.clamp(scroll + amount, 0, maxScroll);
         if (next != scroll) { scroll = next; rebuildWidgets(); }

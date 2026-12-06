@@ -66,4 +66,12 @@ abstract class GameRendererCameraMixin {
             try { camera.beforeGui(Minecraft.getInstance(), (GameRenderer) (Object) this, renderLevel); } catch (RuntimeException failure) { camera.disableAfterRenderFailure(failure); }
         }
     }
+
+    @Inject(method = "render", at = @At("TAIL"))
+    private void playerdex$tourFrame(DeltaTracker delta, boolean level, CallbackInfo callback) {
+        var tour = PlayerDexClient.tour();
+        if (tour != null && tour.running()) {
+            tour.rendered(Minecraft.getInstance(), ((GameRenderer) (Object) this).mainRenderTarget());
+        }
+    }
 }

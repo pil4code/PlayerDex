@@ -21,7 +21,7 @@ final class CameraControlsOverlay {
 
     void draw(Minecraft client, GuiGraphicsExtractor g, CameraControlLayout layout, DexControls controls, CameraSettings settings,
               boolean free, boolean selfie, SavedPhoto playback, boolean deletePending, String playbackMessage,
-              PhotoTextures previews, int slide, boolean shutterPressed) {
+              PhotoTextures previews, int slide, boolean shutterPressed, boolean forceHover) {
         clear();
         var font = client.font;
         var window = client.getWindow();
@@ -64,10 +64,12 @@ final class CameraControlsOverlay {
 
         Hit hovered = null;
         if (free) hits.addAll(drawn);
+        var forced = forceHover ? drawn.stream().filter(hit -> hit.action == CameraAction.MENU).findFirst()
+                .orElse(drawn.isEmpty() ? null : drawn.getFirst()) : null;
         g.pose().pushMatrix().translate(0, playback == null ? slide : 0);
         for (var hit : drawn) {
             var area = hit.area;
-            boolean hover = free && area.contains(mouseX, mouseY);
+            boolean hover = hit == forced || free && area.contains(mouseX, mouseY);
             boolean external = isZoom(hit.action) && !settings.zoomEnabled();
             boolean lit = switch (hit.action) {
                 case GRID -> settings.thirdsGrid();

@@ -70,7 +70,7 @@ public record CameraSettings(Integer maxPhotoDistance, Integer maxPhotosPerPlaye
                 .with(CameraPreferences.Option.GRID, grid ? "on" : "off"), zoom, sensitivity);
     }
 
-    CameraSettings withPreferences(CameraPreferences updated, Boolean zoom, Boolean sensitivity) {
+    public CameraSettings withPreferences(CameraPreferences updated, Boolean zoom, Boolean sensitivity) {
         return new CameraSettings(maxPhotoDistance, maxPhotosPerPlayer, shutterSound, flash, maxZoom, maxSubjects,
                 freezeFrame, developPreview, savedMessage, zoom, sensitivity, viewfinderStyle, thirdsGrid, viewfinderAspect, updated);
     }

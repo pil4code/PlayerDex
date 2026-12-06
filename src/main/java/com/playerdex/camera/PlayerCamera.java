@@ -70,6 +70,26 @@ public final class PlayerCamera {
     private boolean exportingPlayback;
     private String playbackMessage = "";
     private ClientLevel modeLevel;
+    private CameraSettings tourSettings;
+    private boolean tourHover;
+
+    private CameraSettings settings() { return tourSettings == null ? dex.cameraSettings() : tourSettings; }
+
+    public boolean showForTour(Minecraft client, String style, String aspect, boolean hover) {
+        var current = dex.cameraSettings();
+        tourSettings = current.withPreferences(current.preferences().with(Option.STYLE, style).with(Option.ASPECT, aspect),
+                current.playerDexZoom(), current.scaleSensitivity());
+        tourHover = hover;
+        if (!canUseCamera(client)) return false;
+        entered = System.nanoTime();
+        zoom.reset(entered);
+        aspectStart = aspectTarget = tourSettings.apertureAspect();
+        aspectAt = entered;
+        modeLevel = client.level;
+        return true;
+    }
+
+    public boolean tourFrameReady() { return lastFrame != null; }
     private long entered;
     private long lowered;
     private long shutterAt;
@@ -93,7 +113,7 @@ public final class PlayerCamera {
         } else if (canUseCamera(client)) {
             entered = System.nanoTime();
             zoom.reset(entered);
-            aspectStart = aspectTarget = dex.cameraSettings().apertureAspect();
+            aspectStart = aspectTarget = settings().apertureAspect();
             aspectAt = entered;
             modeLevel = client.level;
             if (!trackingAllowed(client)) feedback.status(client, "playerdex.paused", entered);
@@ -173,6 +193,7 @@ public final class PlayerCamera {
     }
 
     public boolean mouseButton(Minecraft client, MouseButtonInfo button, int action) {
+        if (tourSettings != null) return true;
         if (!active(client) || client.gui.screen() != null) {
             return false;
         }
@@ -373,7 +394,7 @@ public final class PlayerCamera {
         if (!active(client)) {
             return false;
         }
-        String mode = dex.cameraSettings().preferences().get(Option.NAMETAGS);
+        String mode = settings().preferences().get(Option.NAMETAGS);
         return mode.equals("all") || (player && mode.equals("players"));
     }
 
@@ -382,17 +403,17 @@ public final class PlayerCamera {
     }
 
     private boolean canUseCamera(Minecraft client) {
-        return !renderFault && dex.cameraSettings().preferences().enabled(Option.HOOKS) && client.isWindowActive() && client.level != null && client.player != null
+        return !renderFault && settings().preferences().enabled(Option.HOOKS) && client.isWindowActive() && client.level != null && client.player != null
                 && (client.gui.screen() == null || client.gui.screen() instanceof CameraMenuScreen)
                 && !client.player.isSpectator() && client.getCameraEntity() == client.player
                 && !client.isPaused();
     }
 
     public boolean adjustZoom(Minecraft client, int direction) {
-        if (!active(client) || client.gui.screen() != null || direction == 0 || !dex.cameraSettings().zoomEnabled()) {
+        if (tourSettings != null || !active(client) || client.gui.screen() != null || direction == 0 || !settings().zoomEnabled()) {
             return false;
         }
-        zoom.adjust(direction, System.nanoTime(), dex.cameraSettings().maxZoom());
+        zoom.adjust(direction, System.nanoTime(), settings().maxZoom());
         return true;
     }
 
@@ -401,7 +422,7 @@ public final class PlayerCamera {
     }
 
     public float renderFov(Minecraft client, float normalFov) {
-        if (!active(client) || !dex.cameraSettings().zoomEnabled()) {
+        if (!active(client) || !settings().zoomEnabled()) {
             return normalFov;
         }
         double magnification = zoom.sample(System.nanoTime());
@@ -412,7 +433,7 @@ public final class PlayerCamera {
         if (isCursorFree(client)) {
             return 0;
         }
-        var settings = dex.cameraSettings();
+        var settings = settings();
         return active(client) && settings.scaleSensitivity() && settings.zoomEnabled()
                 ? 1 / zoom.sample(System.nanoTime()) : 1;
     }
@@ -467,7 +488,7 @@ public final class PlayerCamera {
         }
         var state = renderer.gameRenderState();
         var target = renderer.mainRenderTarget();
-        var settings = dex.cameraSettings();
+        var settings = settings();
         var aspect = settings.preferences().aspect();
         int guiScale = state.windowRenderState.guiScale;
         double ratio = frameAspect(aspect.ratio(), System.nanoTime());
@@ -492,7 +513,7 @@ public final class PlayerCamera {
         double baseline = baseFov > 0 ? baseFov : client.options.fov().get();
         double magnification = CameraZoom.effectiveZoom(baseline, renderedFov);
         var transform = new Matrix4f(projection).mul(camera.viewRotationMatrix);
-        double limit = dex.cameraSettings().maxPhotoDistance();
+        double limit = settings().maxPhotoDistance();
         boolean nametagsHidden = hidesLabel(client, true);
         candidates.clear();
         if (trackingAllowed(client)) for (var rendered : state.levelRenderState.entityRenderStates) {
@@ -626,11 +647,11 @@ public final class PlayerCamera {
         }
         var graphics = new GuiGraphicsExtractor(client, renderer.gameRenderState().guiRenderState, 0, 0);
         long now = System.nanoTime();
-        boolean effects = dex.collectionSettings().uiEffects();
+        boolean effects = tourSettings == null && dex.collectionSettings().uiEffects();
         if (frame != null) {
             long duration = frame.compact != null ? 200_000_000 : ViewfinderOverlay.TRANSITION;
             double transition = effects ? Math.clamp((now - entered) / (double) duration, 0, 1) : 1;
-            var layout = controlLayout(graphics, frame, freeCursor);
+            var layout = controlLayout(graphics, frame, freeCursor || tourHover);
             feedback.drawFreeze(graphics, frame.frame, now);
             overlay.draw(graphics, client.font, frame.frame, frame.compact, layout, frame.settings, frame.subjects, frame.zoom,
                     dex.lifetimePhotos(), transition, true, effects, effects ? now - shutterAt : -1, now);
@@ -638,7 +659,7 @@ public final class PlayerCamera {
             int slide = ViewfinderOverlay.slide(frame.compact, graphics.guiHeight(), transition);
             boolean interactive = client.gui.screen() == null;
             controlOverlay.draw(client, graphics, layout, controls, frame.settings,
-                    interactive && freeCursor && slide == 0, selfie, playback, confirmDelete, playbackMessage, playbackTextures, slide, effects && now - shutterAt >= 0 && now - shutterAt < ViewfinderOverlay.IRIS);
+                    interactive && freeCursor && slide == 0, selfie, playback, confirmDelete, playbackMessage, playbackTextures, slide, effects && now - shutterAt >= 0 && now - shutterAt < ViewfinderOverlay.IRIS, tourHover);
         } else if (effects && lastFrame != null && lastFrameLevel == client.level
                 && now - lowered < ViewfinderOverlay.TRANSITION
                 && lastFrame.matches(target.width, target.height, renderer.gameRenderState().windowRenderState.guiScale)) {
@@ -649,7 +670,7 @@ public final class PlayerCamera {
         }
         if (playback == null && active(client) && client.gui.screen() == null) {
             feedback.draw(client, graphics, frame == null ? null : frame.frame, frame == null ? null : frame.compact,
-                    dex.cameraSettings().hasCameraBody(), now);
+                    settings().hasCameraBody(), now);
         }
         if (frame != null && client.gui.screen() == null) {
             controlOverlay.drawTooltip(graphics, client.font);
@@ -744,10 +765,10 @@ public final class PlayerCamera {
                 com.playerdex.PlayerDexClient.newEntryToast(client, subject.name());
             }
         }
-        if (dex.cameraSettings().shutterSound()) {
+        if (settings().shutterSound()) {
             client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.SPYGLASS_USE, 1.2f, 0.25f));
         }
-        feedback.saved(client, image, exposure.subjects.getFirst().name(), dex.cameraSettings(),
+        feedback.saved(client, image, exposure.subjects.getFirst().name(), settings(),
                 dex.collectionSettings().uiEffects(), shutterAt, System.nanoTime());
     }
 
