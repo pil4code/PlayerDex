@@ -1,4 +1,4 @@
-# PlayerDex 0.0.11 compliance audit
+# PlayerDex 0.0.12 compliance audit
 
 PlayerDex observes loaded, visible entities using the client player list, frustum and line of sight. The camera uses the same rendered avatar states, projected aperture, distance, and visibility checks. Camera input comes from the player's keyboard and mouse. There is no auto-aim, packet sender, simulated input, Hypixel API call, or third-party player lookup. Fabric's world-join callback has an unused sender argument.
 

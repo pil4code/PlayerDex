@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.12
+
+- Follow-up icon and Book layout fixes.
+
 ## 0.0.11
 
 - Set fresh keybinds to J, Y, Enter, and Right Shift. Zoom keys start unbound.

@@ -17,7 +17,7 @@ The zoom keys start unbound. You can edit every binding in Settings.
 
 ## Installation
 
-TODO — Write setup instructions for Minecraft 26.2, Java 25, Fabric Loader 0.20.1, and Fabric API 0.161.0+26.2. Mod Menu 20.0.3 was the optional integration version used in development. Use version 0.0.11 and the file name playerdex-0.0.11+26.2.jar.
+TODO — Write setup instructions for Minecraft 26.2, Java 25, Fabric Loader 0.20.1, and Fabric API 0.161.0+26.2. Mod Menu 20.0.3 was the optional integration version used in development. Use version 0.0.12 and the file name playerdex-0.0.12+26.2.jar.
 
 ## Privacy and server scope
 
