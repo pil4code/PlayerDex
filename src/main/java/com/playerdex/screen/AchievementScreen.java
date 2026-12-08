@@ -109,10 +109,8 @@ final class AchievementScreen extends Screen {
             int end = area.y() + (row + 1) * area.height() / rows;
             for (int column = 0; column < columns; column++) {
                 var cell = new Rect(area.x(), start, area.width(), end - start).column(column, columns, 4);
-                int headroom = Math.min(8, cell.height() / 4);
-                int size = Math.max(1, Math.min(51, Math.min(cell.width(), cell.height() - headroom) - 2));
-                result.add(new Rect(cell.midX() - size / 2, cell.y() + headroom
-                        + (cell.height() - headroom - size) / 2, size, size));
+                int size = Math.max(1, Math.min(51, Math.min(cell.width(), cell.height()) - 3));
+                result.add(new Rect(cell.midX() - size / 2, cell.y() + (cell.height() - size) / 2, size, size));
             }
         }
         return result;
@@ -151,10 +149,8 @@ final class AchievementScreen extends Screen {
                 var icon = area.inset(area.width() / 4);
                 BookTheme.sprite(g, PlayerDexArt.texture("patch_icon_" + achievement.icon()), icon.x(), icon.y(), icon.width(), icon.height());
                 if (log.isFresh(achievement.id())) {
-                    int spark = Math.min(8, area.width() / 4);
-                    // Use the space above the patch so the sparkle never covers the stitching.
-                    BookTheme.sprite(g, PlayerDexArt.texture("sparkle"), area.right() - spark,
-                            area.y() - spark, spark, spark);
+                    var sparkle = sparkleBounds(area, achievement.shape());
+                    BookTheme.sprite(g, PlayerDexArt.texture("sparkle"), sparkle.x(), sparkle.y(), sparkle.width(), sparkle.height());
                 }
             }
             if (!ribbons.modal() && area.contains(mouseX, mouseY)) {
@@ -167,6 +163,19 @@ final class AchievementScreen extends Screen {
                 }
             }
         }
+    }
+
+    static Rect sparkleBounds(Rect patch, Achievement.Shape shape) {
+        int inset = switch (shape) {
+            case DIAMOND -> 27;
+            case CIRCLE -> 20;
+            case HEXAGON -> 21;
+            case SHIELD, SQUARE -> 13;
+        };
+        int size = Math.min(8, patch.width() / 4);
+        int left = Math.clamp(patch.right() - patch.width() * inset / 100 - size / 2, patch.x(), patch.right() - size);
+        int top = Math.clamp(patch.y() + patch.height() * inset / 100 - size / 2, patch.y(), patch.bottom() - size);
+        return new Rect(left, top, size, size);
     }
 
     static Component tooltip(AchievementQuery.Patch item, DexStats stats) {

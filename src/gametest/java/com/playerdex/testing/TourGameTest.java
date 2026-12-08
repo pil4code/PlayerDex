@@ -59,9 +59,11 @@ public final class TourGameTest implements FabricClientGameTest {
             if (!report.contains("\nComplete\n")) throw new AssertionError("Tour did not complete: " + report);
             if (!report.contains("Minecraft 26.2 · PlayerDex ") || !report.contains("Framebuffer") || !report.contains("GUI scales"))
                 throw new AssertionError("The tour manifest is missing the build and viewport context");
+            if (!report.contains("Missing glyph check"))
+                throw new AssertionError("The tour manifest is missing the glyph check");
             for (int gui = spec.full() ? 1 : 2; gui <= (spec.full() ? 4 : 3); gui++) {
                 var required = new java.util.ArrayList<>(List.of("dex_default", "settings_bottom",
-                        "camera_mini", "minimal_portrait", "camera_menu_more", "welcome", "dex_empty",
+                        "camera_mini", "camera_mini_hover", "minimal_portrait", "camera_menu_more", "welcome", "dex_empty",
                         "gallery_empty", "dex_no_matches", "profile_default", "profile_photo_picker", "profile_customized",
                         "editor_players", "editor_looked_up", "editor_tags", "data_privacy", "confirm_reset_dex",
                         "achievement_tooltip_locked", "camera_shutter_mid", "toast_achievement"));

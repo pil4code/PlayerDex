@@ -144,6 +144,7 @@ final class GlobalGalleryScreen extends Screen {
         clear.setMessage(Component.translatable("playerdex.ribbon.count", com.playerdex.UiText.number(filters.count())));
         clear.active = clear.visible = filters.count() > 0;
         pageLabel = Component.translatable("playerdex.ui.page_count", com.playerdex.UiText.number(page + 1), com.playerdex.UiText.number(pages));
+        previous.visible = next.visible = pages > 1;
         previous.active = page > 0;
         next.active = page + 1 < pages;
     }
@@ -181,7 +182,7 @@ final class GlobalGalleryScreen extends Screen {
                 ? "playerdex.gallery.empty" : "playerdex.ribbon.no_matches"),
                 right.line(layout.body(true).y() + 25, 12), false, BookTheme.INK, x, y);
         int nav = Math.min(26, right.width() / 4 + 2);
-        TextFit.draw(g, font, pageLabel, new BookLayout.Rect(right.x() + nav, right.bottom() - 14,
+        if (previous.visible) TextFit.draw(g, font, pageLabel, new BookLayout.Rect(right.x() + nav, right.bottom() - 14,
                 right.width() - nav * 2, 14), true, BookTheme.MUTED, x, y);
         super.extractRenderState(g, ribbons.modal() ? -1 : x, ribbons.modal() ? -1 : y, delta);
         ribbons.drawPanel(g, x, y, delta);

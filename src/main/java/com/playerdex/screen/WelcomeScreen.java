@@ -81,7 +81,23 @@ public final class WelcomeScreen extends Screen {
         int textTop = inset.y() + 13;
         if (bindings.length > 0) {
             var row = inset.line(textTop, 11);
-            for (int i = 0; i < bindings.length; i++) Keycaps.draw(g, font, bindings[i], row.column(i, bindings.length, 3), x, y);
+            if (bindings.length == 1) {
+                Keycaps.draw(g, font, bindings[0], row, x, y);
+            } else {
+                var then = Component.translatable("playerdex.welcome.then");
+                int separator = font.width(then) + 8;
+                var first = Keycaps.name(bindings[0]);
+                var second = Keycaps.name(bindings[1]);
+                int space = Math.max(0, row.width() - separator);
+                int firstWidth = Math.min(Keycaps.width(font, first),
+                        Math.max(space / 2, space - Keycaps.width(font, second)));
+                int middle = row.x() + firstWidth;
+                Keycaps.draw(g, font, bindings[0], new BookLayout.Rect(row.x(), row.y(), firstWidth, row.height()), x, y);
+                TextFit.draw(g, font, then, new BookLayout.Rect(middle, row.y(), separator, row.height()),
+                        true, BookTheme.MUTED, x, y);
+                Keycaps.draw(g, font, bindings[1], new BookLayout.Rect(middle + separator, row.y(),
+                        space - firstWidth, row.height()), x, y);
+            }
             textTop += 12;
         }
         var description = Component.translatable("playerdex.welcome." + key + "_body");

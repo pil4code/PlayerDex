@@ -264,6 +264,7 @@ public final class DexBookScreen extends Screen {
             int index = first + offset;
             rows[offset].setEntry(index < end ? matches.get(index) : null);
         }
+        previousPage.visible = nextPage.visible = pageCount() > 1;
         previousPage.active = page > 0;
         nextPage.active = page + 1 < pageCount();
         updateSelection();
@@ -434,7 +435,7 @@ public final class DexBookScreen extends Screen {
             if (!ribbons.modal() && indicator.contains(mouseX, mouseY))
                 graphics.setTooltipForNextFrame(SkinStatus.label(skinProgress), mouseX, mouseY);
         }
-        TextFit.draw(graphics, font, Component.translatable("playerdex.ui.page_count",
+        if (previousPage.visible) TextFit.draw(graphics, font, Component.translatable("playerdex.ui.page_count",
                 com.playerdex.UiText.number(page + 1), com.playerdex.UiText.number(pageCount())),
                 pager, true, MUTED_INK, mouseX, mouseY);
         var detail = layout.right();

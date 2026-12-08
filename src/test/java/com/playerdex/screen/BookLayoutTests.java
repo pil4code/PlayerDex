@@ -46,6 +46,10 @@ public final class BookLayoutTests {
                     for (int i = 0; i < patches.size(); i++) {
                         var patch = patches.get(i);
                         check(body.contains(patch) && !layout.spine().overlaps(patch), "Patch stays on a single page");
+                        for (var shape : com.playerdex.collection.Achievement.Shape.values()) {
+                            var sparkle = AchievementScreen.sparkleBounds(patch, shape);
+                            if (sparkle.width() > 0) check(patch.contains(sparkle), "New marker stays attached to " + shape);
+                        }
                         for (int k = i + 1; k < patches.size(); k++)
                             check(!patch.overlaps(patches.get(k)), "Patch cells do not overlap");
                     }
@@ -117,6 +121,10 @@ public final class BookLayoutTests {
                 "playerdex.time.compact_days", UiText.number(3))), "Gallery captions use compact days");
         check(ProfileScreen.share(.0002).equals(net.minecraft.network.chat.Component.translatable("playerdex.profile.under_percent",
                 java.text.NumberFormat.getPercentInstance(UiText.locale()).format(.01))), "Nonzero rarity shares never display 0%");
+        for (int height : List.of(240, 300, 450)) {
+            var profile = BookLayout.fit(480, height).body(true);
+            check(ProfileScreen.statsRows(profile).size() >= 10, "Compact profile shows ranking headings and first entry");
+        }
         var found = java.util.EnumSet.noneOf(CameraShortcutLayout.Placement.class);
         for (int h = 200; h < 700; h++) {
             var shortcut = CameraShortcutLayout.fit(BookLayout.fit(854, h), 854, h, "auto", 1);

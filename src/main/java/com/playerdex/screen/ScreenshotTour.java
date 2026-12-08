@@ -340,7 +340,7 @@ public final class ScreenshotTour {
                 .sorted(java.util.Comparator.comparingLong((PhotoStore.SavedPhoto shot) -> shot.metadata().timestamp()).reversed())
                 .toList();
         var result = new ArrayList<Shot>();
-        var empty = DexStore.emptyPreview(dex.folder().resolve("empty-preview/dex.json"));
+        var empty = dex.emptyPreview(dex.folder().resolve("empty-preview/dex.json"));
         var emptyPhotos = new PhotoStore(empty.folder().resolve("photos"), empty);
         var emptyTracker = new EncounterTracker(empty);
         var emptyLog = AchievementLog.load(empty.folder().resolve("achievements.json"));
@@ -427,6 +427,8 @@ public final class ScreenshotTour {
                 client -> shortcut(client, "pocket", true)));
         result.add(new Shot(scale, "camera_mini", "Mini camera, cord and cover anchor", "mini does not fit",
                 client -> shortcut(client, "mini", false)));
+        result.add(new Shot(scale, "camera_mini_hover", "Actual key on the drawn keycap inside the Mini tooltip", "mini does not fit",
+                client -> shortcut(client, "mini", true)));
         for (String style : List.of("camera_body", "compact", "minimal")) for (String aspect : List.of("wide", "square", "portrait")) {
             result.add(cameraShot(scale, style + "_" + aspect, style, aspect, false, null));
         }

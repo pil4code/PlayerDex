@@ -150,15 +150,20 @@ final class ProfileScreen extends Screen {
                 tile(r.column(0, 2, 3), "playerdex.profile.players", UiText.number(info.entries()), null);
                 tile(r.column(1, 2, 3), "playerdex.profile.photos", UiText.number(info.photos()), null);
             });
-            rows.add(r -> tile(r, "playerdex.profile.sightings", UiText.number(info.sightings()), null));
-            rows.add(tracking -> {
+            rows.add(r -> {
+                tile(r.column(0, 2, 3), "playerdex.profile.sightings", UiText.number(info.sightings()), null);
+                var tracking = r.column(1, 2, 3);
                 long days = info.startedAt() < 0 ? 0 : Math.max(0, Duration.ofMillis(System.currentTimeMillis() - info.startedAt()).toDays());
                 var since = info.startedAt() < 0 ? Component.translatable("playerdex.profile.no_data")
                         : Component.translatable(days == 0 ? "playerdex.profile.tracking_today"
                                 : days == 1 ? "playerdex.profile.tracking_day" : "playerdex.profile.tracking_days", UiText.number(days));
                 var exact = info.startedAt() < 0 ? null : TimeText.exact(info.startedAt());
+                boolean compact = info.startedAt() >= 0 && font.width(since) > tracking.width() - 4;
+                var shown = compact ? Component.translatable(days == 0 ? "playerdex.profile.tracking_today_short"
+                        : "playerdex.profile.tracking_compact", UiText.number(days)) : since;
+                var tip = compact ? since.copy().append("\n").append(exact) : exact;
                 tiles.add(tracking);
-                paint(since, tracking, BookTheme.INK, exact);
+                paint(shown, tracking, BookTheme.INK, tip);
             });
             rows.add(r -> paint(Component.translatable("playerdex.profile.distribution"), r, BookTheme.INK, null));
             for (var tier : Rarity.values()) {
@@ -215,7 +220,7 @@ final class ProfileScreen extends Screen {
 
     static List<Rect> statsRows(Rect area) {
         var result = new ArrayList<Rect>();
-        for (int y = area.y(); y + 16 < area.bottom() - 14; y += 18) result.add(area.line(y, 16));
+        for (int y = area.y(); y + 14 <= area.bottom() - 14; y += 16) result.add(area.line(y, 14));
         return result;
     }
 

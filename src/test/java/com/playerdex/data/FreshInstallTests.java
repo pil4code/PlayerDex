@@ -19,6 +19,11 @@ public final class FreshInstallTests {
             var prefs = camera.preferences();
             check(dex.recentEntries().isEmpty(), "A fresh profile starts with an empty Dex");
             check(dex.notificationsEnabled() && !dex.editorMode(), "Notifications on and maintainer actions hidden");
+            check(!dex.emptyPreview(profile.resolve("normal-empty.json")).editorMode(), "Normal empty previews keep the Editor hidden");
+            var maintainer = profile.resolve("maintainer.json");
+            Files.writeString(maintainer, "{\"formatVersion\":6,\"entries\":{},\"editorMode\":true}");
+            var preview = DexStore.load(maintainer).emptyPreview(profile.resolve("maintainer-empty.json"));
+            check(preview.editorMode() && preview.recentEntries().isEmpty(), "An empty maintainer preview keeps its Editor tab");
             check(!dex.skinFetchPreferences().automatic() && dex.skinFetchPreferences().needsConsent(), "Mojang fetching is opt-in");
             check(dex.collectionSettings().uiEffects() && dex.collectionSettings().achievementToasts()
                     && dex.collectionSettings().noteMaxLength() == 200, "Collection and effects defaults");

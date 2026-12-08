@@ -89,8 +89,10 @@ public final class DexStore {
         rarityList = new RarityList(path.resolveSibling("rarity_list.json"));
     }
 
-    public static DexStore emptyPreview(Path path) {
-        return new DexStore(path);
+    public DexStore emptyPreview(Path path) {
+        var preview = new DexStore(path);
+        preview.rarityList.setEditable(editorMode());
+        return preview;
     }
 
     synchronized DexStore copyForTour(Path newPath, boolean collection) {
