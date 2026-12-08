@@ -62,6 +62,16 @@ public final class BookLayoutTests {
                 }
                 var welcome = WelcomeScreen.buttonArea(layout.body(true));
                 check(layout.right().contains(welcome) && !layout.spine().overlaps(welcome), "Welcome action is clear of the spine");
+                var cards = WelcomeScreen.cards(layout.right());
+                check(cards.size() == 3 && cards.stream().map(BookLayout.Rect::height).distinct().count() == 1,
+                        "Welcome cards have equal heights");
+                for (var card : cards) check(layout.right().contains(card) && !welcome.overlaps(card), "Welcome cards clear the footer");
+                var dialog = SafeConfirmation.panel(screen.width(), screen.height(), 44);
+                check(screen.contains(dialog) && dialog.width() <= screen.width() * 3 / 4, "Dialog stays inside the GUI at scale " + scale);
+                var confirm = SafeConfirmation.buttonArea(dialog, 0);
+                var cancel = SafeConfirmation.buttonArea(dialog, 1);
+                check(dialog.contains(confirm) && dialog.contains(cancel) && !confirm.overlaps(cancel),
+                        "Confirmation buttons have independent space at scale " + scale);
                 var rail = BookRibbons.rail(layout, 7);
                 for (String mode : List.of("auto", "pocket", "mini", "off")) {
                     var shortcut = CameraShortcutLayout.fit(layout, screen.width(), screen.height(), mode, 0);
@@ -86,6 +96,27 @@ public final class BookLayoutTests {
             }
         }
 
+        var bottom = CameraShortcutLayout.Placement.BOTTOM;
+        var mini = CameraShortcutLayout.Placement.MINI;
+        var expected = List.of(List.of(bottom, mini, mini, mini), List.of(bottom, mini, mini, mini),
+                List.of(bottom, bottom, mini, mini), List.of(bottom, bottom, mini, mini),
+                List.of(bottom, bottom, bottom, mini));
+        var commonSizes = List.of(new int[]{854, 480}, new int[]{1280, 720}, new int[]{1440, 900},
+                new int[]{1920, 1080}, new int[]{2560, 1440});
+        for (int i = 0; i < commonSizes.size(); i++) {
+            for (int scale = 1; scale <= 4; scale++) {
+                int width = Math.ceilDiv(commonSizes.get(i)[0], scale);
+                int height = Math.ceilDiv(commonSizes.get(i)[1], scale);
+                var placement = CameraShortcutLayout.fit(BookLayout.fit(width, height), width, height, "auto", 0).placement();
+                check(placement == expected.get(i).get(scale - 1), "Auto shortcut at " + width + " × " + height + ": " + placement);
+            }
+        }
+        check(TimeText.compact(0, 56 * 60_000L).equals(net.minecraft.network.chat.Component.translatable(
+                "playerdex.time.compact_minutes", UiText.number(56))), "Gallery captions use compact minutes");
+        check(TimeText.compact(0, 3 * 86_400_000L).equals(net.minecraft.network.chat.Component.translatable(
+                "playerdex.time.compact_days", UiText.number(3))), "Gallery captions use compact days");
+        check(ProfileScreen.share(.0002).equals(net.minecraft.network.chat.Component.translatable("playerdex.profile.under_percent",
+                java.text.NumberFormat.getPercentInstance(UiText.locale()).format(.01))), "Nonzero rarity shares never display 0%");
         var found = java.util.EnumSet.noneOf(CameraShortcutLayout.Placement.class);
         for (int h = 200; h < 700; h++) {
             var shortcut = CameraShortcutLayout.fit(BookLayout.fit(854, h), 854, h, "auto", 1);
@@ -130,8 +161,12 @@ public final class BookLayoutTests {
         // Minecraft 26.2's keyboard default codes, including debug chords.
         var vanilla = Set.of(87,65,83,68,32,340,341,69,70,81,84,258,47,79,80,291,294,300,76,71,290,293,
                 49,50,51,52,53,54,55,56,57,67,88,292,66,72,73,78,295,86);
-        check(Set.copyOf(DexControls.ESSENTIAL_DEFAULTS).size() == 6 && DexControls.ESSENTIAL_DEFAULTS.stream().noneMatch(vanilla::contains),
-                "Exactly six unique, collision-free PlayerDex defaults");
+        var availableModDefaults = Set.of(73, 75, 82, 85, 72, 86, 342, 290, 90, 77, 45, 61, 67, 295);
+        var bound = DexControls.ESSENTIAL_DEFAULTS.stream().filter(key -> key != -1).toList();
+        check(bound.size() == 4 && Set.copyOf(bound).size() == 4, "Only four bindings have distinct assigned keys");
+        check(bound.stream().noneMatch(key -> vanilla.contains(key) || availableModDefaults.contains(key)),
+                "Assigned defaults avoid vanilla and inspected mod bindings");
+        check(DexControls.ESSENTIAL_DEFAULTS.subList(3, 5).equals(List.of(-1, -1)), "Wheel zoom needs no default keys");
         check(List.of(CameraAction.DELETE, CameraAction.SHOW_IN_BOOK, CameraAction.COPY_IMAGE, CameraAction.SAVE_PNG)
                 .stream().allMatch(CameraAction::buttonOnly), "Playback file actions are button-only");
 

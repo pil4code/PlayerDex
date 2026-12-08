@@ -94,12 +94,12 @@ final class GlobalGalleryScreen extends Screen {
         if (area.height() < 15) return List.of();
         int columns = area.width() >= 189 ? 3 : area.width() >= 116 ? 2 : 1;
         int cellWidth = area.column(0, columns, 4).width();
-        int preferred = cellWidth * 3 / 4 + 27;
+        int preferred = cellWidth * 3 / 4 + 20;
         int rows = Math.clamp((area.height() + 4) / Math.max(1, preferred + 4), 1, 3);
         var result = new ArrayList<BookLayout.Rect>();
         for (int row = 0; row < rows; row++) {
             int y = area.y() + area.height() * row / rows;
-            int h = Math.min(preferred, area.y() + area.height() * (row + 1) / rows - y - 4);
+            int h = area.y() + area.height() * (row + 1) / rows - y - 4;
             for (int column = 0; column < columns; column++) {
                 var cell = area.column(column, columns, 4);
                 result.add(new BookLayout.Rect(cell.x(), y, cell.width(), h));
@@ -193,6 +193,7 @@ final class GlobalGalleryScreen extends Screen {
         private PhotoStore.SavedPhoto photo;
         private Component caption = Component.empty();
         private String date = "";
+        private String extra = "";
 
         Cell(int x, int y, int w, int h) { super(x, y, w, h, Component.empty(), ignored -> {}, DEFAULT_NARRATION); }
 
@@ -204,7 +205,8 @@ final class GlobalGalleryScreen extends Screen {
             setMessage(Component.literal(name));
             int additional = photo.metadata().subjects().size() - 1;
             caption = additional == 0 ? getMessage() : Component.translatable("playerdex.gallery.extra_subjects", name, com.playerdex.UiText.number(additional));
-            date = TimeText.relative(photo.metadata().timestamp()).getString();
+            extra = additional == 0 ? "" : Component.translatable("playerdex.gallery.extra_count", com.playerdex.UiText.number(additional)).getString();
+            date = TimeText.compact(photo.metadata().timestamp(), System.currentTimeMillis()).getString();
             setTooltip(Tooltip.create(Component.translatable("playerdex.gallery.thumb_tooltip", caption, TimeText.exact(photo.metadata().timestamp()))));
         }
         @Override public void onPress(net.minecraft.client.input.InputWithModifiers input) {
@@ -214,7 +216,7 @@ final class GlobalGalleryScreen extends Screen {
         @Override protected void extractContents(GuiGraphicsExtractor g, int x, int y, float delta) {
             var art = isHoveredOrFocused() ? BookTheme.CARD_SELECTED : BookTheme.CARD;
             PlayerDexArt.panel(g, art, getX(), getY(), getWidth(), getHeight());
-            int captionHeight = getHeight() >= 49 ? 27 : 20;
+            int captionHeight = 20;
             int imageHeight = Math.max(0, getHeight() - captionHeight - 4);
             int imageWidth = Math.max(0, getWidth() - 6);
             int imageX = getX() + (getWidth() - imageWidth) / 2;
@@ -225,11 +227,10 @@ final class GlobalGalleryScreen extends Screen {
             }
             int bottom = getY() + getHeight();
             int nameY = Math.max(getY(), bottom - captionHeight);
-            var lines = TextFit.captionLines(caption.getString(), imageWidth, captionHeight >= 27, font::width);
-            for (int i = 0; i < lines.size(); i++) {
-                TextFit.draw(g, font, lines.get(i), new BookLayout.Rect(getX() + 3, nameY + i * 9, imageWidth, 9),
-                        true, BookTheme.INK, x, y);
-            }
+            int suffixWidth = extra.isEmpty() ? 0 : font.width(extra) + 3;
+            String name = TextFit.ellipsis(font, getMessage().getString(), imageWidth - suffixWidth);
+            String line = name.isEmpty() ? extra : extra.isEmpty() ? name : name + " " + extra;
+            g.text(font, line, getX() + (getWidth() - font.width(line)) / 2, nameY, BookTheme.INK, false);
             if (getHeight() >= 22) {
                 int max = Math.max(0, Math.round((getWidth() - 6) / 0.84f));
                 String label = TextFit.ellipsis(font, date, max);

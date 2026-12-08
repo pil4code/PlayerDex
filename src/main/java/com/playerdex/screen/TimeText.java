@@ -25,6 +25,14 @@ final class TimeText {
         return unit("day", minutes / 1440);
     }
 
+    static Component compact(long timestamp, long now) {
+        long minutes = Math.max(0, (now - timestamp) / 60_000);
+        if (minutes == 0) return Component.translatable("playerdex.time.now");
+        if (minutes < 60) return Component.translatable("playerdex.time.compact_minutes", UiText.number(minutes));
+        if (minutes < 1440) return Component.translatable("playerdex.time.compact_hours", UiText.number(minutes / 60));
+        return Component.translatable("playerdex.time.compact_days", UiText.number(minutes / 1440));
+    }
+
     private static Component unit(String unit, long amount) {
         return Component.translatable("playerdex.time." + unit + (amount == 1 ? "" : "s"), UiText.number(amount));
     }

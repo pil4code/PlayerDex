@@ -249,7 +249,8 @@ class GenerateArt {
                     || !shape.contains(x + .5, y - .5) || !shape.contains(x + .5, y + 1.5);
             boolean stitch = !shape.contains(x - 1.5, y + .5) || !shape.contains(x + 2.5, y + .5)
                     || !shape.contains(x + .5, y - 1.5) || !shape.contains(x + .5, y + 2.5);
-            int light = locked ? (y - 16) / 2 - 15 : (16 - y) / 2 + noise.nextInt(13) - 6;
+            int innerShadow = locked && (!shape.contains(x + .5, y - 2.5) || !shape.contains(x - 2.5, y + .5)) ? 14 : 0;
+            int light = locked ? (y - 16) - 14 - innerShadow : (16 - y) / 2 + noise.nextInt(13) - 6;
             int rgb = new Color(Math.clamp(base.getRed() + light, 0, 255),
                     Math.clamp(base.getGreen() + light, 0, 255), Math.clamp(base.getBlue() + light, 0, 255)).getRGB();
             if (rim) rgb = locked ? (y < 16 ? 0x644934 : 0xC19E6F) : 0x4C342B;

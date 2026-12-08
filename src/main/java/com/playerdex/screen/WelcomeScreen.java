@@ -3,7 +3,9 @@ package com.playerdex.screen;
 import com.playerdex.DexControls;
 import com.playerdex.data.CameraPreferences.Option;
 import com.playerdex.data.DexStore;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import java.util.List;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -18,6 +20,15 @@ public final class WelcomeScreen extends Screen {
     static BookLayout.Rect buttonArea(BookLayout.Rect body) {
         int height = Math.min(body.height(), 16);
         return body.line(body.bottom() - height, height);
+    }
+
+    static List<BookLayout.Rect> cards(BookLayout.Rect page) {
+        var footer = buttonArea(page);
+        int gap = 4;
+        int height = Math.max(0, Math.min(57, (footer.y() - page.y() - 3 * gap) / 3));
+        int top = page.y() + Math.max(0, (footer.y() - page.y() - gap - (3 * height + 2 * gap)) / 2);
+        return java.util.stream.IntStream.range(0, 3)
+                .mapToObj(i -> page.line(top + i * (height + gap), height)).toList();
     }
 
     public WelcomeScreen(Screen parent, Screen book, DexStore dex, DexControls controls) {
@@ -35,7 +46,7 @@ public final class WelcomeScreen extends Screen {
 
     @Override protected void init() {
         layout = BookLayout.fit(width, height);
-        var r = buttonArea(layout.body(true));
+        var r = buttonArea(layout.right());
         addRenderableWidget(BookTheme.button(Component.translatable("playerdex.welcome.done"), button -> {
             if (!preview) dex.updateCameraPreferences(dex.cameraSettings().preferences().with(Option.WELCOME_SEEN, "on"));
             minecraft.setScreenAndShow(book instanceof WelcomeScreen welcome ? welcome.book : book);
@@ -45,26 +56,40 @@ public final class WelcomeScreen extends Screen {
     @Override public void extractRenderState(GuiGraphicsExtractor g, int x, int y, float delta) {
         BookTheme.book(g, layout);
         var left = layout.left();
-        var right = layout.right();
-        TextFit.draw(g, font, title, left.line(left.y(), 12), false, BookTheme.INK, x, y);
-        var first = layout.body(false);
-        var second = layout.body(true);
-        drawStep(g, first, "book", 0, first.height() / 2, controls.book().getTranslatedKeyMessage());
-        drawStep(g, first, "photo", first.height() / 2, first.height() / 2,
-                controls.viewfinder().getTranslatedKeyMessage(), controls.shutter().getTranslatedKeyMessage());
-        drawStep(g, second, "ribbon", 0, Math.max(0, second.height() - 20));
+        int mark = Math.min(60, Math.min(left.width(), Math.max(0, left.height() - 28)));
+        int top = left.y() + Math.max(0, (left.height() - mark - 23) / 2);
+        BookTheme.sprite(g, PlayerDexArt.texture("icon"), left.midX() - mark / 2, top, mark, mark);
+        TextFit.draw(g, font, title, left.line(top + mark + 5, 14), true, BookTheme.INK, x, y);
+
+        var steps = cards(layout.right());
+        drawStep(g, steps.get(0), "book", "patch_icon_first_entry", x, y, controls.book());
+        drawStep(g, steps.get(1), "photo", "camera", x, y, controls.viewfinder(), controls.shutter());
+        drawStep(g, steps.get(2), "ribbon", "bookmark", x, y);
         super.extractRenderState(g, x, y, delta);
     }
 
-    private void drawStep(GuiGraphicsExtractor g, BookLayout.Rect area, String key, int offset, int room, Object... args) {
-        int y = area.y() + offset;
+    private void drawStep(GuiGraphicsExtractor g, BookLayout.Rect area, String key, String icon, int x, int y,
+                          KeyMapping... bindings) {
+        if (area.height() < 16) return;
+        PlayerDexArt.panel(g, BookTheme.CARD, area.x(), area.y(), area.width(), area.height());
+        var inset = area.inset(4);
+        BookTheme.sprite(g, PlayerDexArt.texture(icon), inset.x(), inset.y(), 12, 12);
+        var heading = new BookLayout.Rect(inset.x() + 15, inset.y(), inset.width() - 15, 10);
         TextFit.draw(g, font, Component.translatable("playerdex.welcome." + key),
-                area.line(y, 12), false, BookTheme.INK, -1, -1);
-        for (var line : font.split(Component.translatable("playerdex.welcome." + key + "_body", args), Math.max(1, area.width()))) {
-            y += 10;
-            if (y + font.lineHeight > area.y() + offset + room) break;
-            g.text(font, line, area.x(), y + 2, BookTheme.MUTED, false);
+                heading, false, BookTheme.INK, x, y);
+
+        int textTop = inset.y() + 13;
+        if (bindings.length > 0) {
+            var row = inset.line(textTop, 11);
+            for (int i = 0; i < bindings.length; i++) Keycaps.draw(g, font, bindings[i], row.column(i, bindings.length, 3), x, y);
+            textTop += 12;
         }
+        var description = Component.translatable("playerdex.welcome." + key + "_body");
+        var lines = TextFit.captionLines(description.getString(), inset.width(), textTop + 19 <= inset.bottom(), font::width);
+        for (int i = 0; i < lines.size(); i++) {
+            TextFit.draw(g, font, lines.get(i), inset.line(textTop + i * 9, 9), false, BookTheme.MUTED, x, y);
+        }
+        if (area.contains(x, y)) g.setTooltipForNextFrame(description, x, y);
     }
 
     @Override public void onClose() { minecraft.setScreenAndShow(parent); }

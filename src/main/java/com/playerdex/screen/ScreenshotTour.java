@@ -450,9 +450,9 @@ public final class ScreenshotTour {
                     "page button unavailable", client -> buttonPreview(client, pressed)));
         }
         result.add(shot(scale, "toast_new_entry", "Entry toast text fits without rarity or tag information", client ->
-                toast(client, Component.translatable("playerdex.settings.new_entry"), Component.literal("SampleLens"))));
+                toast(client, BookToast.Kind.ENTRY, Component.literal("SampleLens"))));
         result.add(shot(scale, "toast_achievement", "Achievement toast title and second line", client ->
-                toast(client, Component.translatable("playerdex.achievement.toast"), Component.translatable(
+                toast(client, BookToast.Kind.ACHIEVEMENT, Component.translatable(
                         com.playerdex.collection.Achievement.DEFINITIONS.getFirst().nameKey()))));
         result.add(new Shot(scale, "mod_menu_config", "Standalone configure screen and Book button", "Mod Menu unavailable", client -> {
             if (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("modmenu")) return false;
@@ -478,11 +478,10 @@ public final class ScreenshotTour {
         return view;
     }
 
-    private void toast(Minecraft client, Component title, Component caption) {
+    private void toast(Minecraft client, BookToast.Kind kind, Component caption) {
         dex(client, null, "");
-        // Extract a standalone toast so the player's live queue and sounds remain untouched.
-        run.toast = new net.minecraft.client.gui.components.toasts.SystemToast(
-                new net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId(), title, caption);
+        // Render the production toast without adding anything to the live queue.
+        run.toast = new BookToast(kind, caption);
     }
 
     private boolean buttonPreview(Minecraft client, boolean pressed) {
@@ -584,7 +583,7 @@ public final class ScreenshotTour {
         final Options options;
         BookLayout.Rect pointer;
         net.minecraft.client.gui.components.AbstractWidget pressed;
-        net.minecraft.client.gui.components.toasts.SystemToast toast;
+        BookToast toast;
         final List<String> manifest = new ArrayList<>();
         Screen screen;
         int index, age;

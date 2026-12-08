@@ -6,7 +6,8 @@ record CameraShortcutLayout(Placement placement, Rect bounds, int unit) {
     private static final int EDGE = 1;
     private static final int HOVER_ROOM = 6;
     private static final int BODY_PERCENT = 25;
-    private static final int BODY_MIN = 40;
+    private static final int BODY_MIN = 26;
+    private static final int WIDTH_MIN = 88;
     private static final int BOOK_SHADOW = 12;
     private static final int TAB_HEIGHT_ABOVE_BOOK = 16;
     private static final int MINI_MAX = 34;
@@ -18,20 +19,23 @@ record CameraShortcutLayout(Placement placement, Rect bounds, int unit) {
         if (choice.equals("off")) return new CameraShortcutLayout(Placement.OFF, new Rect(0, 0, 0, 0), 1);
         var cover = layout.cover();
         int unit = Math.clamp(uiScale == 0 ? width / 500 : uiScale, 1, 3);
-        int body = Math.max(BODY_MIN, cover.height() * BODY_PERCENT / 100);
-        int nominal = body / unit * unit;
-        int pocketHeight = Math.max(BODY_MIN, nominal) + unit * 7 + HOVER_ROOM;
-        int maxWidth = width - EDGE * 2;
-        int desiredWidth = Math.min(maxWidth, body * 4 / unit * unit);
-        if (!choice.equals("mini") && desiredWidth >= 96) {
-            int center = layout.right().midX();
-            int x = Math.clamp(center - desiredWidth / 2, EDGE, width - EDGE - desiredWidth);
-            if (height - EDGE - pocketHeight >= cover.bottom() + BOOK_SHADOW + EDGE) {
-                return new CameraShortcutLayout(Placement.BOTTOM,
-                        new Rect(x, height - EDGE - pocketHeight, desiredWidth, pocketHeight), unit);
-            }
-            if (EDGE + pocketHeight <= cover.y() - TAB_HEIGHT_ABOVE_BOOK - EDGE) {
-                return new CameraShortcutLayout(Placement.TOP, new Rect(x, EDGE, desiredWidth, pocketHeight), unit);
+        int nominal = Math.max(BODY_MIN, cover.height() * BODY_PERCENT / 100);
+        int bottomRoom = height - cover.bottom() - BOOK_SHADOW - 2 * EDGE;
+        int topRoom = cover.y() - TAB_HEIGHT_ABOVE_BOOK - 2 * EDGE;
+        if (!choice.equals("mini") && width >= WIDTH_MIN + EDGE * 2) {
+            // Keep controls pixel-aligned while sizing down to the available height.
+            int minBody = (BODY_MIN + unit - 1) / unit * unit;
+            int hardware = unit * 7 + HOVER_ROOM;
+            var placement = bottomRoom >= minBody + hardware ? Placement.BOTTOM : Placement.TOP;
+            int room = placement == Placement.BOTTOM ? bottomRoom : topRoom;
+            int body = Math.min(nominal, room - hardware) / unit * unit;
+            if (body >= minBody) {
+                int widthLimit = (width - EDGE * 2) / unit * unit;
+                int pocketWidth = Math.min(widthLimit, body * 4);
+                int pocketHeight = body + hardware;
+                int x = Math.clamp(layout.right().midX() - pocketWidth / 2, EDGE, width - EDGE - pocketWidth);
+                int y = placement == Placement.TOP ? EDGE : height - EDGE - pocketHeight;
+                return new CameraShortcutLayout(placement, new Rect(x, y, pocketWidth, pocketHeight), unit);
             }
         }
         int free = width - cover.right() - EDGE;

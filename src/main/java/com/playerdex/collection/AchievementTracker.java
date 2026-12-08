@@ -4,12 +4,11 @@ import com.playerdex.data.AchievementLog;
 import com.playerdex.data.DexStore;
 import com.playerdex.screen.BookEffects;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.toasts.SystemToast;
+import com.playerdex.screen.BookToast;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 
 public final class AchievementTracker {
-    private static final SystemToast.SystemToastId TOAST = new SystemToast.SystemToastId();
     private final DexStore dex;
     private final AchievementLog log;
     private long evaluatedRevision = -1;
@@ -32,10 +31,9 @@ public final class AchievementTracker {
         for (Achievement achievement : Achievement.DEFINITIONS) {
             if (achievement.progress(stats) == achievement.goal() && log.unlock(achievement.id(), time)) {
                 anyUnlocked = true;
-                playSound |= dex.notificationsEnabled() && !achievement.silent();
                 if (dex.notificationsEnabled() && !achievement.silent() && dex.collectionSettings().achievementToasts()) {
-                    SystemToast.add(client.gui.toastManager(), TOAST, Component.translatable("playerdex.achievement.toast"),
-                            Component.literal(achievement.name()));
+                    playSound = true;
+                    BookToast.show(client.gui.toastManager(), BookToast.Kind.ACHIEVEMENT, Component.literal(achievement.name()));
                 }
             }
         }

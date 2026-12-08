@@ -105,8 +105,10 @@ final class CameraShortcut extends AbstractButton {
         var area = layout.bounds();
         var body = layout.body();
         BookTheme.sprite(g, PlayerDexArt.texture("camera_pocket_eyelet"), area.x(), area.y(), 7, 9);
-        var cord = PlayerDexArt.texture("camera_pocket_strap");
-        BookTheme.sprite(g, cord, area.x() + 2, area.y() + 4, Math.max(4, area.width() / 2), 8);
+        int cordX = area.x() + 3;
+        int attachment = Math.min(body.midX(), area.right() - 3);
+        g.fill(cordX, area.y() + 6, attachment + 1, area.y() + 8, 0xFF4C342B);
+        g.fill(attachment, area.y() + 7, attachment + 2, body.y() + 3, 0xFF4C342B);
         float wiggle = hover && dex.collectionSettings().uiEffects()
                 ? (float) (0.065 * Math.sin(System.nanoTime() / 85_000_000.0)) : 0;
         g.pose().pushMatrix().rotateAbout(wiggle, body.midX(), body.y());

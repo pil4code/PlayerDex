@@ -139,7 +139,7 @@ public final class DataScreen extends Screen {
     public static void confirm(net.minecraft.client.Minecraft client, Screen parent, DexStore dex, PhotoStore photos,
                                UUID owner, boolean forget) {
         String action = owner != null ? "entry" : forget ? "reset" : "photos";
-        client.setScreenAndShow(new SafeConfirmation(ok -> {
+        client.setScreenAndShow(new SafeConfirmation(parent, ok -> {
             client.setScreenAndShow(parent);
             if (ok) LocalFiles.submit(() -> photos.clear(owner, forget))
                     .whenComplete((success, failure) -> client.execute(() -> {

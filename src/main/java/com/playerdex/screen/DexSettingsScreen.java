@@ -235,7 +235,7 @@ public final class DexSettingsScreen extends Screen {
     private void refreshKeys() {
         for (BindingRow row : keys) {
             var key = row.key();
-            Component message = key.getTranslatedKeyMessage();
+            Component message = Keycaps.name(key);
             if (key == listening) message = Component.translatable("screen.playerdex.binding_listening");
             var conflicts = key.isUnbound() ? java.util.List.<String>of() : java.util.Arrays.stream(minecraft.options.keyMappings)
                     .filter(other -> other != key && key.same(other))

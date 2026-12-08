@@ -205,7 +205,7 @@ final class PhotoGalleryScreen extends Screen {
     void confirmDelete() {
         if (shots.isEmpty()) return;
         var shot = shots.get(index);
-        minecraft.setScreenAndShow(new SafeConfirmation(confirmed -> {
+        minecraft.setScreenAndShow(new SafeConfirmation(this, confirmed -> {
             minecraft.setScreenAndShow(this);
             if (confirmed) LocalFiles.submit(() -> {
                 synchronized (dex) {

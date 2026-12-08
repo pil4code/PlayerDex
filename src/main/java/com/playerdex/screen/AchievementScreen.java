@@ -109,8 +109,10 @@ final class AchievementScreen extends Screen {
             int end = area.y() + (row + 1) * area.height() / rows;
             for (int column = 0; column < columns; column++) {
                 var cell = new Rect(area.x(), start, area.width(), end - start).column(column, columns, 4);
-                int size = Math.max(1, Math.min(51, Math.min(cell.width(), cell.height()) - 3));
-                result.add(new Rect(cell.midX() - size / 2, cell.y() + (cell.height() - size) / 2, size, size));
+                int headroom = Math.min(8, cell.height() / 4);
+                int size = Math.max(1, Math.min(51, Math.min(cell.width(), cell.height() - headroom) - 2));
+                result.add(new Rect(cell.midX() - size / 2, cell.y() + headroom
+                        + (cell.height() - headroom - size) / 2, size, size));
             }
         }
         return result;
@@ -149,17 +151,10 @@ final class AchievementScreen extends Screen {
                 var icon = area.inset(area.width() / 4);
                 BookTheme.sprite(g, PlayerDexArt.texture("patch_icon_" + achievement.icon()), icon.x(), icon.y(), icon.width(), icon.height());
                 if (log.isFresh(achievement.id())) {
-                    int spark = Math.min(10, area.width() / 3);
-                    BookTheme.sprite(g, PlayerDexArt.texture("sparkle"), area.right() - spark, area.y(), spark, spark);
-                    if (area.width() >= 38) {
-                        var label = Component.translatable("playerdex.achievements.new");
-                        int labelWidth = Math.min(font.width(label) + 4, area.width() - spark);
-                        var badge = new Rect(area.x(), area.y(), labelWidth, 10);
-                        // Use the Book's paper color so the patch stitches cannot cross the label.
-                        g.fill(badge.x(), badge.y(), badge.right(), badge.bottom(), 0xFFF7DFB1);
-                        TextFit.draw(g, font, label, new Rect(badge.x() + 2, badge.y(), labelWidth - 4, badge.height()),
-                                false, BookTheme.INK, -1, -1);
-                    }
+                    int spark = Math.min(8, area.width() / 4);
+                    // Use the space above the patch so the sparkle never covers the stitching.
+                    BookTheme.sprite(g, PlayerDexArt.texture("sparkle"), area.right() - spark,
+                            area.y() - spark, spark, spark);
                 }
             }
             if (!ribbons.modal() && area.contains(mouseX, mouseY)) {

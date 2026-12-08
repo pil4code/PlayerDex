@@ -149,19 +149,22 @@ final class ProfileScreen extends Screen {
                 tile(r.column(0, 2, 3), "playerdex.profile.players", UiText.number(info.entries()), null);
                 tile(r.column(1, 2, 3), "playerdex.profile.photos", UiText.number(info.photos()), null);
             });
-            rows.add(r -> {
-                tile(r.column(0, 2, 3), "playerdex.profile.sightings", UiText.number(info.sightings()), null);
+            rows.add(r -> tile(r, "playerdex.profile.sightings", UiText.number(info.sightings()), null));
+            rows.add(tracking -> {
                 long days = info.startedAt() < 0 ? 0 : Math.max(0, Duration.ofMillis(System.currentTimeMillis() - info.startedAt()).toDays());
-                var since = info.startedAt() < 0 ? UiText.get("playerdex.profile.no_data") : UiText.get("playerdex.time.days", UiText.number(days));
+                var since = info.startedAt() < 0 ? Component.translatable("playerdex.profile.no_data")
+                        : Component.translatable(days == 0 ? "playerdex.profile.tracking_today"
+                                : days == 1 ? "playerdex.profile.tracking_day" : "playerdex.profile.tracking_days", UiText.number(days));
                 var exact = info.startedAt() < 0 ? null : TimeText.exact(info.startedAt());
-                tile(r.column(1, 2, 3), "playerdex.profile.since", since, exact);
+                tiles.add(tracking);
+                paint(since, tracking, BookTheme.INK, exact);
             });
             rows.add(r -> paint(Component.translatable("playerdex.profile.distribution"), r, BookTheme.INK, null));
             for (var tier : Rarity.values()) {
                 int count = info.byRarity().getOrDefault(tier, 0);
                 double fraction = count / (double) Math.max(1, info.entries());
                 rows.add(r -> bars.add(new Bar(r, tier, fraction, Component.translatable("playerdex.profile.distribution_entry",
-                        UiText.number(count), java.text.NumberFormat.getPercentInstance(UiText.locale()).format(fraction)), null)));
+                        UiText.number(count), share(fraction)), null)));
             }
             if (info.entries() == 0) {
                 rows.add(r -> paint(Component.translatable("playerdex.profile.empty_players"), r, BookTheme.MUTED, null));
@@ -195,11 +198,18 @@ final class ProfileScreen extends Screen {
         lastRow = Math.max(0, rows.size() - slots.size());
         scroll = Math.clamp(scroll, 0, lastRow);
         for (int i = 0; i < slots.size() && scroll + i < rows.size(); i++) rows.get(scroll + i).accept(slots.get(i));
-        if (lastRow > 0) {
-            var foot = area.line(area.bottom() - 14, 14);
-            button(Component.literal("↑"), foot.column(0, 3, 4), () -> move(-3)).active = scroll > 0;
-            button(Component.literal("↓"), foot.column(2, 3, 4), () -> move(3)).active = scroll < lastRow;
+        var foot = area.line(area.bottom() - 14, 14);
+        if (scroll > 0) button(Component.literal("↑"), foot.column(0, 3, 4), () -> move(-3));
+        if (scroll < lastRow) button(Component.literal("↓"), foot.column(2, 3, 4), () -> move(3));
+    }
+
+    static Component share(double fraction) {
+        var format = java.text.NumberFormat.getPercentInstance(UiText.locale());
+        String percent = format.format(fraction);
+        if (fraction > 0 && percent.equals(format.format(0))) {
+            return Component.translatable("playerdex.profile.under_percent", format.format(.01));
         }
+        return Component.literal(percent);
     }
 
     static List<Rect> statsRows(Rect area) {

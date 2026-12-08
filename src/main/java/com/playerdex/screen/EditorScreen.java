@@ -493,11 +493,17 @@ final class EditorScreen extends Screen {
                 PlayerFaceExtractor.extractRenderState(g, skin(p.uuid()), area.x() + 2, area.y() + 2, 11);
                 BookTheme.sprite(g, BookTheme.gem(tier(p)), area.right() - 12, area.y() + 3, 8, 8);
                 int end = area.right() - 14;
-                if (!p.tags().isEmpty() && area.width() >= 110) {
+                if (!p.tags().isEmpty() && area.width() >= 52) {
                     var tag = list.rules().tags().get(p.tags().getFirst());
-                    int chip = Math.min(54, area.width() / 3);
+                    String label = tagLabel(p.tags().getFirst());
+                    int available = Math.min(54, area.width() / 3);
+                    if (font.width(label) + 4 > available) {
+                        label = tag == null ? "" : TagChip.icon(tag.icon()).strip();
+                        if (label.isEmpty()) label = "◆";
+                    }
+                    int chip = font.width(label) + 4;
                     g.fill(end - chip, area.y() + 2, end, area.bottom() - 2, TagChip.color(tag == null ? "neutral" : tag.color()));
-                    TextFit.draw(g, font, tagLabel(p.tags().getFirst()), new Rect(end - chip + 2, area.y(), chip - 4, area.height()),
+                    TextFit.draw(g, font, label, new Rect(end - chip + 2, area.y(), chip - 4, area.height()),
                             true, BookTheme.INK, -1, -1);
                     end -= chip + 3;
                 }

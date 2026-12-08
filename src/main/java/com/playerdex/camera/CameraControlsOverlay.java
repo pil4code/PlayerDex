@@ -106,7 +106,7 @@ final class CameraControlsOverlay {
             var action = hovered.action;
             String label = stateLabel(action, settings, selfie, playback != null, deletePending);
             var binding = controls.actions().get(action);
-            if (binding != null && !binding.isUnbound()) label += "  [" + binding.getTranslatedKeyMessage().getString() + "]";
+            if (binding != null) label += "  " + com.playerdex.screen.Keycaps.hint(binding).getString();
             label = font.plainSubstrByWidth(label, g.guiWidth() - 12);
             var occupied = new ArrayList<>(playback == null ? layout.occupied() : drawn.stream().map(Hit::area).toList());
             if (playback == null) occupied.add(layout.aperture());

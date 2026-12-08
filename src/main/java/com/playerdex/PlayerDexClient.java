@@ -6,6 +6,7 @@ import com.playerdex.collection.AchievementTracker;
 import com.playerdex.data.AchievementLog;
 import com.playerdex.data.DexStore;
 import com.playerdex.data.PhotoStore;
+import com.playerdex.screen.BookToast;
 import com.playerdex.screen.DexBookScreen;
 import com.playerdex.screen.DexSettingsScreen;
 import com.playerdex.tracking.EncounterTracker;
@@ -24,12 +25,8 @@ import java.time.Duration;
 
 public final class PlayerDexClient implements ClientModInitializer {
     private static final long SAVE_INTERVAL = Duration.ofSeconds(30).toNanos();
-    private static final net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId NEW_ENTRY =
-            new net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId();
-
     public static void newEntryToast(Minecraft client, String username) {
-        net.minecraft.client.gui.components.toasts.SystemToast.addOrUpdate(client.gui.toastManager(), NEW_ENTRY,
-                Component.translatable("playerdex.settings.new_entry"), Component.literal(username));
+        BookToast.show(client.gui.toastManager(), BookToast.Kind.ENTRY, Component.literal(username));
     }
 
     private static PlayerDexClient instance;
@@ -200,7 +197,7 @@ public final class PlayerDexClient implements ClientModInitializer {
     }
 
     public static Component cameraKeyName() {
-        return instance.controls.viewfinder().getTranslatedKeyMessage();
+        return com.playerdex.screen.Keycaps.hint(instance.controls.viewfinder());
     }
 
     public static PlayerCamera camera() {
