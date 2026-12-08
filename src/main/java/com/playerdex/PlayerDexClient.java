@@ -197,7 +197,7 @@ public final class PlayerDexClient implements ClientModInitializer {
     }
 
     public static Component cameraKeyName() {
-        return com.playerdex.screen.Keycaps.hint(instance.controls.viewfinder());
+        return com.playerdex.screen.Keycaps.name(instance.controls.viewfinder());
     }
 
     public static PlayerCamera camera() {

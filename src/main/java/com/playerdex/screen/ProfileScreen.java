@@ -96,10 +96,11 @@ final class ProfileScreen extends Screen {
                 var tags = area.line(y, 11);
                 int at = tags.x();
                 for (var tag : identity.tags()) {
-                    var label = Component.literal(TagChip.icon(tag.icon()) + tag.label());
-                    int w = Math.min(font.width(label) + 8, tags.right() - at);
+                    var label = Component.literal(tag.label());
+                    var mark = TagChip.icon(tag.icon());
+                    int w = Math.min(TagChip.width(font, label, mark), tags.right() - at);
                     if (w < 14) break;
-                    identityTags.add(new Pill(new Rect(at, y, w, 11), label, TagChip.color(tag.color())));
+                    identityTags.add(new Pill(new Rect(at, y, w, 11), label, TagChip.color(tag.color()), mark));
                     at += w + 3;
                 }
                 y += 12;
@@ -199,8 +200,8 @@ final class ProfileScreen extends Screen {
         scroll = Math.clamp(scroll, 0, lastRow);
         for (int i = 0; i < slots.size() && scroll + i < rows.size(); i++) rows.get(scroll + i).accept(slots.get(i));
         var foot = area.line(area.bottom() - 14, 14);
-        if (scroll > 0) button(Component.literal("↑"), foot.column(0, 3, 4), () -> move(-3));
-        if (scroll < lastRow) button(Component.literal("↓"), foot.column(2, 3, 4), () -> move(3));
+        if (scroll > 0) addRenderableWidget(BookTheme.iconButton(UiIcon.UP, () -> move(-3), foot.column(0, 3, 4)));
+        if (scroll < lastRow) addRenderableWidget(BookTheme.iconButton(UiIcon.DOWN, () -> move(3), foot.column(2, 3, 4)));
     }
 
     static Component share(double fraction) {
@@ -267,9 +268,7 @@ final class ProfileScreen extends Screen {
         if (polaroid.height() >= 20 && polaroid.width() >= 15) drawFeatured(g, x, y);
         super.extractRenderState(g, x, y, delta);
         for (var pill : identityTags) {
-            var bounds = pill.area();
-            g.fill(bounds.x(), bounds.y(), bounds.right(), bounds.bottom(), pill.color());
-            TextFit.draw(g, font, pill.label(), bounds.inset(2), true, BookTheme.INK, x, y);
+            TagChip.draw(g, font, pill.area(), pill.label(), pill.mark(), pill.color(), BookTheme.INK, x, y);
         }
         for (var tile : tiles) PlayerDexArt.panel(g, BookTheme.CARD, tile.x(), tile.y(), tile.width(), tile.height());
         for (var line : labels) {
@@ -342,7 +341,7 @@ final class ProfileScreen extends Screen {
     @Override public void onClose() { minecraft.setScreenAndShow(book); }
     @Override public void removed() { textures.close(); skins.close(); }
 
-    private record Pill(Rect area, Component label, int color) {}
+    private record Pill(Rect area, Component label, int color, UiIcon mark) {}
     private record Paint(Component caption, Rect area, int color, Component tip) {}
     private record Bar(Rect area, Rarity tier, double fraction, Component caption, Component tip) {}
     private record Head(Rect area, DexEntry entry) {}

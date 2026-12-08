@@ -115,7 +115,8 @@ public final class DataScreen extends Screen {
     }
 
     private void stepButton(BookLayout.Rect area, int direction, boolean privacyPage) {
-        var b = button(Component.literal(direction < 0 ? "↑" : "↓"), area, () -> scroll(direction * 3, privacyPage));
+        var b = addRenderableWidget(BookTheme.iconButton(direction < 0 ? UiIcon.UP : UiIcon.DOWN,
+                () -> scroll(direction * 3, privacyPage), area));
         b.setTooltip(Tooltip.create(Component.translatable(direction < 0 ? "playerdex.ui.previous_page" : "playerdex.ui.next_page")));
         int offset = privacyPage ? privacyOffset : controlOffset;
         b.active = direction < 0 ? offset > 0 : offset < (privacyPage ? maxPrivacyOffset : maxControlOffset);

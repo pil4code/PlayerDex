@@ -143,11 +143,11 @@ public final class DexBookScreen extends Screen {
             rows[i] = addRenderableWidget(new EntryRow(x, Math.min(footerY - rowHeight, rowsY) + i * rowHeight, pageWidth, rowHeight - 1));
         }
 
-        previousPage = addRenderableWidget(BookTheme.button(Component.literal("‹"), button -> changePage(-1),
-                x, footerY, 20, 14));
+        previousPage = addRenderableWidget(BookTheme.iconButton(UiIcon.LEFT, () -> changePage(-1),
+                new BookLayout.Rect(x, footerY, 20, 14)));
         previousPage.setTooltip(Tooltip.create(Component.translatable("playerdex.ui.previous_page")));
-        nextPage = addRenderableWidget(BookTheme.button(Component.literal("›"), button -> changePage(1),
-                x + pageWidth - 20, footerY, 20, 14));
+        nextPage = addRenderableWidget(BookTheme.iconButton(UiIcon.RIGHT, () -> changePage(1),
+                new BookLayout.Rect(x + pageWidth - 20, footerY, 20, 14)));
         nextPage.setTooltip(Tooltip.create(Component.translatable("playerdex.ui.next_page")));
         favorite = addRenderableWidget(new FavoriteBookmark(detail.right() - 17, detail.y()));
         favorite.setTooltip(Tooltip.create(Component.translatable("playerdex.ui.toggle_favorite")));
@@ -178,10 +178,10 @@ public final class DexBookScreen extends Screen {
             page = 0;
             applySearch();
         }, store.collectionSettings().uiEffects(), highContrast(), layout, List.of(
-                new BookRibbons.Spec("favorite", "♥", null), new BookRibbons.Spec("photo", "▣", null),
-                new BookRibbons.Spec("note", "✎", null), new BookRibbons.Spec("rarity", "◆", this::rarityChoices),
-                new BookRibbons.Spec("tags", "#", this::tagChoices), new BookRibbons.Spec("length", "Aa", this::lengthChoices),
-                new BookRibbons.Spec("recent", "◷", BookRibbons::recentChoices)));
+                new BookRibbons.Spec("favorite", UiIcon.HEART, null), new BookRibbons.Spec("photo", UiIcon.CAMERA, null),
+                new BookRibbons.Spec("note", UiIcon.PENCIL, null), new BookRibbons.Spec("rarity", UiIcon.DIAMOND, this::rarityChoices),
+                new BookRibbons.Spec("tags", UiIcon.TAG_GRID, this::tagChoices), new BookRibbons.Spec("length", UiIcon.LETTERS, this::lengthChoices),
+                new BookRibbons.Spec("recent", UiIcon.CLOCK, BookRibbons::recentChoices)));
 
         search.setResponder(value -> {
             query = value;
@@ -197,7 +197,7 @@ public final class DexBookScreen extends Screen {
 
     private List<BookRibbons.Choice> rarityChoices() {
         return java.util.Arrays.stream(Rarity.values())
-                .map(tier -> new BookRibbons.Choice(tier.name(), Component.literal(tier.label()))).toList();
+                .map(tier -> new BookRibbons.Choice(tier.name(), Component.literal(tier.nameText()), BookTheme.rarityMark(tier))).toList();
     }
 
     private List<BookRibbons.Choice> lengthChoices() {
@@ -212,8 +212,12 @@ public final class DexBookScreen extends Screen {
             tags.merge(tag.id(), 1, Integer::sum);
             labels.put(tag.id(), tag.label());
         }
-        return tags.entrySet().stream().map(item -> new BookRibbons.Choice(item.getKey(),
-                Component.translatable("playerdex.ribbon.tag_count", labels.get(item.getKey()), com.playerdex.UiText.number(item.getValue())))).toList();
+        return tags.entrySet().stream().map(item -> {
+            var definition = store.rarityList().rules().tags().get(item.getKey());
+            var label = Component.translatable("playerdex.ribbon.tag_count", labels.get(item.getKey()),
+                    com.playerdex.UiText.number(item.getValue()));
+            return new BookRibbons.Choice(item.getKey(), label, definition == null ? null : TagChip.icon(definition.icon()));
+        }).toList();
     }
 
     private void openEditor(UUID id) {
@@ -426,8 +430,7 @@ public final class DexBookScreen extends Screen {
         var pager = new BookLayout.Rect(list.x() + 22, footer, list.width() - 44 - (skinIndicator ? 13 : 0), 14);
         if (skinIndicator) {
             var indicator = new BookLayout.Rect(pager.right(), footer, 13, 14);
-            TextFit.draw(graphics, font, Component.translatable("playerdex.skin.activity"), indicator, true,
-                    MUTED_INK, mouseX, mouseY);
+            UiIcon.RESET.centered(graphics, indicator, MUTED_INK);
             if (!ribbons.modal() && indicator.contains(mouseX, mouseY))
                 graphics.setTooltipForNextFrame(SkinStatus.label(skinProgress), mouseX, mouseY);
         }
@@ -502,8 +505,9 @@ public final class DexBookScreen extends Screen {
         int chipX = x;
         int chipRows = chips.isEmpty() ? 0 : 1;
         for (var chip : chips) {
-            String label = TagChip.icon(chip.icon()) + chip.label();
-            int w = Math.min(pageWidth, font.width(label) + 8);
+            var label = Component.literal(chip.label());
+            var mark = TagChip.icon(chip.icon());
+            int w = Math.min(pageWidth, TagChip.width(font, label, mark));
             if (chipX + w > x + pageWidth) {
                 if (chipRows == 2) break;
                 chipRows++;
@@ -511,7 +515,9 @@ public final class DexBookScreen extends Screen {
                 chipsY += 12;
             }
             if (chipsY + 11 >= (setRarity == null ? note.getY() : setRarity.getY()) - 3) break;
-            drawChip(graphics, label, chip.color(), chipX, chipsY, w, mouseX, mouseY);
+            boolean contrast = highContrast();
+            TagChip.draw(graphics, font, new BookLayout.Rect(chipX, chipsY, w, 11), label, mark,
+                    contrast ? 0xFF282323 : TagChip.color(chip.color()), contrast ? 0xFFFFFFFF : INK, mouseX, mouseY);
             chipX += w + 3;
         }
         for (int stat = 0; stat < statLines.length; stat++) {
@@ -524,13 +530,6 @@ public final class DexBookScreen extends Screen {
             TextFit.draw(graphics, font, statLines[stat], line, false, MUTED_INK, mouseX, mouseY);
             if (stat < 2) TimeText.tooltip(graphics, font, line, mouseX, mouseY, stat == 0 ? entry.firstSeen() : entry.lastSeen());
         }
-    }
-
-    private void drawChip(GuiGraphicsExtractor graphics, String label, String color, int x, int y, int width, int mouseX, int mouseY) {
-        boolean contrast = highContrast();
-        graphics.fill(x, y, x + width, y + 11, contrast ? 0xFF282323 : TagChip.color(color));
-        TextFit.draw(graphics, font, label, new BookLayout.Rect(x + 3, y, width - 6, 11), false,
-                contrast ? 0xFFFFFFFF : INK, mouseX, mouseY);
     }
 
     private boolean highContrast() {
@@ -561,14 +560,10 @@ public final class DexBookScreen extends Screen {
     private void drawRarityBadge(GuiGraphicsExtractor graphics, Rarity rarity, int x, int y) {
         if (highContrast()) {
             graphics.fill(x, y, x + 11, y + 11, 0xFFFFF9E9);
-            text(graphics, rarity.symbol(), x + (11 - font.width(rarity.symbol())) / 2, y + 1, INK);
+            BookTheme.rarityMark(rarity).draw(graphics, x + 1, y + 1, 9, INK);
         } else {
             BookTheme.sprite(graphics, BookTheme.gem(rarity), x, y, 11, 11);
         }
-    }
-
-    private void text(GuiGraphicsExtractor graphics, String value, int x, int y, int color) {
-        graphics.text(font, value, x, y, color, false);
     }
 
     @Override
@@ -652,7 +647,7 @@ public final class DexBookScreen extends Screen {
             TextFit.draw(graphics, font, label, new BookLayout.Rect(x + 23, y, getWidth() - 59, getHeight()),
                     false, INK, mouseX, mouseY);
             drawRarityBadge(graphics, rarity, end - 15, y + 5);
-            if (tagged) text(graphics, "#", end - 24, y + 7, MUTED_INK);
+            if (tagged) UiIcon.TAG.draw(graphics, end - 25, y + 7, 8, MUTED_INK);
             if (entry.favorite()) {
                 BookTheme.sprite(graphics, BookTheme.FAVORITE, end - 35, y + 6, 7, 10);
             }

@@ -39,7 +39,10 @@ public final class TextFit {
     }
 
     public static String ellipsis(Font font, String text, int width) {
-        return ellipsis(text, width, font::width);
+        String visible = ellipsis(text, width, font::width);
+        var tour = com.playerdex.PlayerDexClient.tour();
+        if (tour != null) tour.auditText(font, visible);
+        return visible;
     }
 
     static void draw(GuiGraphicsExtractor g, Font font, Component component, BookLayout.Rect bounds,

@@ -95,16 +95,16 @@ final class EditorScreen extends Screen {
         int footer = area.bottom() - (tags ? 15 : 32);
         for (int top = y; top + 15 <= footer; top += STEP) roster.add(addRenderableWidget(new RosterRow(row(area, top))));
         var nav = row(area, footer);
-        previous = button(Component.literal("‹"), nav.column(0, 3, 3), () -> { page--; refreshRoster(); });
+        previous = addRenderableWidget(BookTheme.iconButton(UiIcon.LEFT, () -> { page--; refreshRoster(); }, nav.column(0, 3, 3)));
         clear = button("playerdex.ribbon.clear", nav.column(1, 3, 3), () -> { if (ribbons != null) ribbons.clear(); });
-        next = button(Component.literal("›"), nav.column(2, 3, 3), () -> { page++; refreshRoster(); });
+        next = addRenderableWidget(BookTheme.iconButton(UiIcon.RIGHT, () -> { page++; refreshRoster(); }, nav.column(2, 3, 3)));
         resolve = tags ? null : button("playerdex.editor.resolve", row(area, footer + STEP), this::resolveNames);
         if (!tags) ribbons = new BookRibbons(filters, this::addRenderableWidget, () -> { page = 0; refreshRoster(); },
                 dex.collectionSettings().uiEffects(), false, layout,
-                List.of(new BookRibbons.Spec("rarity", "◆", () -> java.util.Arrays.stream(Rarity.values())
+                List.of(new BookRibbons.Spec("rarity", UiIcon.DIAMOND, () -> java.util.Arrays.stream(Rarity.values())
                                 .map(tier -> new BookRibbons.Choice(tier.name(), Component.literal(tier.nameText()))).toList()),
-                        new BookRibbons.Spec("tags", "#", () -> list.rules().tags().values().stream()
-                                .map(tag -> new BookRibbons.Choice(tag.id(), Component.literal(TagChip.label(tag)))).toList())));
+                        new BookRibbons.Spec("tags", UiIcon.TAG_GRID, () -> list.rules().tags().values().stream()
+                                .map(tag -> new BookRibbons.Choice(tag.id(), Component.literal(tag.label()), TagChip.icon(tag.icon()))).toList())));
     }
 
     private void buildForm(Rect area) {
@@ -162,10 +162,12 @@ final class EditorScreen extends Screen {
             form.add(r -> {
                 for (int col = 0; col < 2 && from + col < choices.size(); col++) {
                     var tag = choices.get(from + col);
-                    Component label = Component.literal(TagChip.label(tag));
-                    var chip = button(p.tags().contains(tag.id()) ? Component.translatable("playerdex.ribbon.selected", label) : label,
-                            r.column(col, 2, 3), () -> toggleTag(tag.id()));
-                    chip.setTooltip(Tooltip.create(label));
+                    Component label = Component.literal(tag.label());
+                    boolean selected = p.tags().contains(tag.id());
+                    var mark = selected ? UiIcon.CHECK : TagChip.icon(tag.icon());
+                    var chip = addRenderableWidget(BookTheme.markedButton(label, mark, false,
+                            ignored -> toggleTag(tag.id()), r.column(col, 2, 3)));
+                    chip.setTooltip(Tooltip.create(selected ? Component.translatable("playerdex.ribbon.selected", label) : label));
                 }
             });
         }
@@ -375,7 +377,7 @@ final class EditorScreen extends Screen {
 
     private String tagLabel(String id) {
         var tag = list.rules().tags().get(id);
-        return tag == null ? UiText.get("playerdex.editor.unknown_tag") : TagChip.label(tag);
+        return tag == null ? UiText.get("playerdex.editor.unknown_tag") : tag.label();
     }
 
     private void label(String key, Rect area, Object... args) { labels.add(new Label(Component.translatable(key, args), area)); }
@@ -476,7 +478,7 @@ final class EditorScreen extends Screen {
                 if (!p.tags().isEmpty()) tooltip.append("\n").append(String.join(", ", p.tags().stream().map(EditorScreen.this::tagLabel).toList()));
                 setTooltip(Tooltip.create(tooltip));
             } else if (item instanceof RarityList.TagDefinition tag) {
-                setMessage(Component.literal(TagChip.label(tag)));
+                setMessage(Component.literal(tag.label()));
                 setTooltip(Tooltip.create(getMessage()));
             }
         }
@@ -495,22 +497,27 @@ final class EditorScreen extends Screen {
                 int end = area.right() - 14;
                 if (!p.tags().isEmpty() && area.width() >= 52) {
                     var tag = list.rules().tags().get(p.tags().getFirst());
-                    String label = tagLabel(p.tags().getFirst());
+                    var label = Component.literal(tagLabel(p.tags().getFirst()));
+                    var mark = tag == null ? null : TagChip.icon(tag.icon());
+                    int fullWidth = TagChip.width(font, label, mark);
                     int available = Math.min(54, area.width() / 3);
-                    if (font.width(label) + 4 > available) {
-                        label = tag == null ? "" : TagChip.icon(tag.icon()).strip();
-                        if (label.isEmpty()) label = "◆";
+                    int chip = Math.min(available, fullWidth);
+                    if (fullWidth > available) {
+                        mark = mark == null ? UiIcon.TAG : mark;
+                        label = Component.empty();
+                        chip = 13;
                     }
-                    int chip = font.width(label) + 4;
-                    g.fill(end - chip, area.y() + 2, end, area.bottom() - 2, TagChip.color(tag == null ? "neutral" : tag.color()));
-                    TextFit.draw(g, font, label, new Rect(end - chip + 2, area.y(), chip - 4, area.height()),
-                            true, BookTheme.INK, -1, -1);
+                    TagChip.draw(g, font, new Rect(end - chip, area.y() + 2, chip, area.height() - 4),
+                            label, mark, TagChip.color(tag == null ? "neutral" : tag.color()), BookTheme.INK, -1, -1);
                     end -= chip + 3;
                 }
                 TextFit.draw(g, font, getMessage(), new Rect(area.x() + 16, area.y(), end - area.x() - 17, area.height()), false, BookTheme.INK, x, y);
             } else {
-                if (item instanceof RarityList.TagDefinition tag) g.fill(area.x() + 2, area.y() + 2, area.right() - 2, area.bottom() - 2, TagChip.color(tag.color()));
-                TextFit.draw(g, font, getMessage(), area.inset(2), true, BookTheme.INK, x, y);
+                if (item instanceof RarityList.TagDefinition tag) {
+                    TagChip.draw(g, font, area.inset(2), getMessage(), TagChip.icon(tag.icon()), TagChip.color(tag.color()), BookTheme.INK, x, y);
+                } else {
+                    TextFit.draw(g, font, getMessage(), area.inset(2), true, BookTheme.INK, x, y);
+                }
             }
         }
     }

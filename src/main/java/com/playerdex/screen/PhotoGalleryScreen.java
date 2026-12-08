@@ -77,8 +77,8 @@ final class PhotoGalleryScreen extends Screen {
         reload();
         int footer = right.bottom() - 14;
         int nav = Math.min(20, right.width() / 4);
-        previous = button(Component.literal("‹"), right.x(), footer, nav, () -> turn(-1));
-        next = button(Component.literal("›"), right.right() - nav, footer, nav, () -> turn(1));
+        previous = addRenderableWidget(BookTheme.iconButton(UiIcon.LEFT, () -> turn(-1), new BookLayout.Rect(right.x(), footer, nav, 14)));
+        next = addRenderableWidget(BookTheme.iconButton(UiIcon.RIGHT, () -> turn(1), new BookLayout.Rect(right.right() - nav, footer, nav, 14)));
         previous.active = index > 0;
         next.active = index + 1 < shots.size();
         previous.setTooltip(Tooltip.create(Component.translatable("playerdex.ui.previous_photo")));
@@ -147,8 +147,10 @@ final class PhotoGalleryScreen extends Screen {
         }
         if (pages > 1 && room >= rows * 15 + 14) {
             int y = startY + rows * 15;
-            button(Component.literal("‹"), area.x(), y, 16, () -> { namesPage--; rebuildWidgets(); }).active = namesPage > 0;
-            button(Component.literal("›"), area.right() - 16, y, 16, () -> { namesPage++; rebuildWidgets(); }).active = namesPage + 1 < pages;
+            addRenderableWidget(BookTheme.iconButton(UiIcon.LEFT, () -> { namesPage--; rebuildWidgets(); },
+                    new BookLayout.Rect(area.x(), y, 16, 14))).active = namesPage > 0;
+            addRenderableWidget(BookTheme.iconButton(UiIcon.RIGHT, () -> { namesPage++; rebuildWidgets(); },
+                    new BookLayout.Rect(area.right() - 16, y, 16, 14))).active = namesPage + 1 < pages;
         }
     }
 

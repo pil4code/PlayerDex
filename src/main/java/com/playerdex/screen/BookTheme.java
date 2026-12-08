@@ -97,7 +97,12 @@ final class BookTheme {
                     slot.width(), slot.height(), null, true);
             if (font.width(tab.label) + 5 > slot.width()) {
                 var shortLabel = Component.translatable("playerdex.tab.short." + tab.name().toLowerCase(java.util.Locale.ROOT));
-                button.caption = font.width(shortLabel) + 5 <= slot.width() ? shortLabel : Component.literal(tab.mark);
+                if (font.width(shortLabel) + 5 <= slot.width()) {
+                    button.caption = shortLabel;
+                } else {
+                    button.mark = tab.mark;
+                    button.iconOnly = true;
+                }
             }
             button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(tab.label));
             button.active = tab != selected;
@@ -130,18 +135,46 @@ final class BookTheme {
         return new PaperButton(label, press, x, y, w, h, icon, false);
     }
 
+    static Button iconButton(UiIcon mark, Runnable press, BookLayout.Rect area) {
+        var label = mark.controlLabel();
+        var button = markedButton(label, mark, true, ignored -> press.run(), area);
+        button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(label));
+        return button;
+    }
+
+    static Button markedButton(Component label, UiIcon mark, boolean only, Button.OnPress press, BookLayout.Rect area) {
+        var button = new PaperButton(label, press, area.x(), area.y(), area.width(), area.height(), null, false);
+        button.mark = mark;
+        button.iconOnly = only;
+        return button;
+    }
+
+    static void bindingConflict(Button button, boolean conflict) {
+        ((PaperButton) button).mark = conflict ? UiIcon.WARNING : null;
+    }
+
+    static UiIcon rarityMark(Rarity rarity) {
+        return switch (rarity) {
+            case COMMON -> UiIcon.CIRCLE;
+            case UNCOMMON -> UiIcon.SQUARE;
+            case RARE -> UiIcon.DIAMOND;
+            case EPIC -> UiIcon.STAR;
+            case LEGENDARY -> UiIcon.SPARK;
+        };
+    }
+
     enum Tab {
-        DEX(Component.translatable("playerdex.ui.dex"), "▤"),
-        GALLERY(Component.translatable("playerdex.ui.gallery"), "▣"),
-        AWARDS(Component.translatable("playerdex.ui.awards"), "★"),
-        EDITOR(Component.translatable("playerdex.editor.title"), "✎"),
-        SETTINGS(Component.translatable("screen.playerdex.settings"), "⚙"),
-        PROFILE(Component.translatable("playerdex.profile.bookmark"), "♟");
+        DEX(Component.translatable("playerdex.ui.dex"), UiIcon.BOOK),
+        GALLERY(Component.translatable("playerdex.ui.gallery"), UiIcon.PHOTO),
+        AWARDS(Component.translatable("playerdex.ui.awards"), UiIcon.STAR),
+        EDITOR(Component.translatable("playerdex.editor.title"), UiIcon.PENCIL),
+        SETTINGS(Component.translatable("screen.playerdex.settings"), UiIcon.SETTINGS),
+        PROFILE(Component.translatable("playerdex.profile.bookmark"), UiIcon.GROUP);
 
         private final Component label;
-        private final String mark;
+        private final UiIcon mark;
 
-        Tab(Component label, String mark) {
+        Tab(Component label, UiIcon mark) {
             this.label = label;
             this.mark = mark;
         }
@@ -152,6 +185,8 @@ final class BookTheme {
         private final boolean tab;
         private long pressedAt;
         private Component caption;
+        private UiIcon mark;
+        private boolean iconOnly;
 
         private PaperButton(Component label, OnPress action, int x, int y, int w, int h, Identifier icon, boolean tab) {
             super(x, y, w, h, label, action, DEFAULT_NARRATION);
@@ -174,11 +209,16 @@ final class BookTheme {
             Identifier art = tab ? (!active ? TAB_OPEN : hover || pressed ? PRESSED : TAB)
                     : pressed ? PRESSED : hover ? HOVER : BUTTON;
             PlayerDexArt.panel(g, art, getX(), getY(), getWidth(), getHeight());
+            int color = tab && active && !hover && !pressed ? 0xFFFFE8BF : active || tab ? INK : MUTED;
+            if (iconOnly && mark != null) {
+                mark.centered(g, new BookLayout.Rect(getX(), getY(), getWidth(), getHeight()), color);
+                return;
+            }
             var font = Minecraft.getInstance().font;
             String label = (caption == null ? getMessage() : caption).getString();
-            boolean showIcon = icon != null && getWidth() >= font.width(label) + 15;
+            boolean showIcon = mark != null || icon != null && getWidth() >= font.width(label) + 15;
             int labelSpace = Math.max(0, getWidth() - (showIcon ? 16 : 5));
-            if (!tab && icon == null && getHeight() >= 22 && font.width(label) > labelSpace) {
+            if (!tab && !showIcon && getHeight() >= 22 && font.width(label) > labelSpace) {
                 var lines = font.split(getMessage(), Math.max(1, labelSpace));
                 int textY = getY() + (getHeight() - Math.min(lines.size(), 2) * 9) / 2;
                 for (int i = 0; i < Math.min(lines.size(), 2); i++) {
@@ -192,8 +232,8 @@ final class BookTheme {
             int iconSpace = showIcon ? 12 : 0;
             int x = getX() + (getWidth() - font.width(displayed) - iconSpace) / 2;
             int y = getY() + (getHeight() - 8) / 2 + (pressed ? 1 : 0);
-            if (showIcon) sprite(g, icon, x, y - 1, 10, 10);
-            int color = tab && active && !hover && !pressed ? 0xFFFFE8BF : active || tab ? INK : MUTED;
+            if (mark != null) mark.draw(g, x, y - 1, 9, color);
+            else if (showIcon) sprite(g, icon, x, y - 1, 10, 10);
             g.text(font, displayed, x + iconSpace, y, color, false);
             if (!displayed.equals(label) && isHoveredOrFocused()) g.setTooltipForNextFrame(getMessage(), mouseX, mouseY);
 

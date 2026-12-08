@@ -1,6 +1,5 @@
 package com.playerdex.screen;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -20,17 +19,23 @@ public final class Keycaps {
         return display;
     }
 
-    public static Component hint(KeyMapping key) {
-        return Component.translatable("playerdex.key.cap", name(key)).withStyle(ChatFormatting.GOLD);
-    }
+    public static int width(Font font, Component name) { return font.width(name) + 6; }
 
     static void draw(GuiGraphicsExtractor g, Font font, KeyMapping key, BookLayout.Rect area, int x, int y) {
-        var name = name(key);
-        int width = Math.min(area.width(), font.width(name) + 6);
-        if (width < 7 || area.height() < 11) return;
-        g.fill(area.x(), area.y(), area.x() + width, area.y() + 11, 0xFF947254);
-        g.fill(area.x() + 1, area.y() + 1, area.x() + width - 1, area.y() + 9, 0xFFFFEAC3);
-        TextFit.draw(g, font, name, new BookLayout.Rect(area.x() + 3, area.y() + 1, width - 6, 8),
+        draw(g, font, name(key), area.x(), area.y(), area.width(), area.height(), x, y);
+    }
+
+    public static void draw(GuiGraphicsExtractor g, Font font, Component name, int left, int top, int available) {
+        draw(g, font, name, left, top, available, 11, -1, -1);
+    }
+
+    private static void draw(GuiGraphicsExtractor g, Font font, Component name,
+                             int left, int top, int available, int height, int x, int y) {
+        int width = Math.min(available, width(font, name));
+        if (width < 7 || height < 11) return;
+        g.fill(left, top, left + width, top + 11, 0xFF947254);
+        g.fill(left + 1, top + 1, left + width - 1, top + 9, 0xFFFFEAC3);
+        TextFit.draw(g, font, name, new BookLayout.Rect(left + 3, top + 1, width - 6, 8),
                 true, BookTheme.INK, x, y);
     }
 }

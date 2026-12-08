@@ -7,6 +7,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
+
+import java.util.List;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -76,7 +81,8 @@ final class CameraShortcut extends AbstractButton {
             var key = PlayerDexClient.cameraKeyName();
             int tipX = area.midX();
             int tipY = layout.placement() == CameraShortcutLayout.Placement.BOTTOM ? area.y() - 4 : area.bottom();
-            g.setTooltipForNextFrame(Component.translatable("screen.playerdex.take_photos_key", key), tipX, tipY);
+            g.tooltip(Minecraft.getInstance().font, List.of(new ShortcutTip(getMessage(), key)),
+                    tipX, tipY, DefaultTooltipPositioner.INSTANCE, null);
         }
     }
 
@@ -114,6 +120,16 @@ final class CameraShortcut extends AbstractButton {
         g.pose().pushMatrix().rotateAbout(wiggle, body.midX(), body.y());
         BookTheme.sprite(g, PlayerDexArt.CAMERA, body.x(), body.y(), body.width(), body.height());
         g.pose().popMatrix();
+    }
+
+    private record ShortcutTip(Component caption, Component key) implements ClientTooltipComponent {
+        @Override public int getWidth(Font font) { return font.width(caption) + 5 + Keycaps.width(font, key); }
+        @Override public int getHeight(Font font) { return 11; }
+
+        @Override public void extractText(GuiGraphicsExtractor g, Font font, int x, int y) {
+            g.text(font, caption, x, y + 1, 0xFFFFFFFF, true);
+            Keycaps.draw(g, font, key, x + font.width(caption) + 5, y, Keycaps.width(font, key));
+        }
     }
 
     @Override protected void updateWidgetNarration(NarrationElementOutput output) { defaultButtonNarrationText(output); }

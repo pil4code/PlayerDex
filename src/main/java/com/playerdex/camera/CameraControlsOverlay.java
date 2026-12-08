@@ -1,5 +1,8 @@
 package com.playerdex.camera;
 
+import com.playerdex.screen.Keycaps;
+import net.minecraft.network.chat.Component;
+
 import com.playerdex.DexControls;
 import com.playerdex.data.CameraSettings;
 import com.playerdex.data.PhotoStore.SavedPhoto;
@@ -106,14 +109,15 @@ final class CameraControlsOverlay {
             var action = hovered.action;
             String label = stateLabel(action, settings, selfie, playback != null, deletePending);
             var binding = controls.actions().get(action);
-            if (binding != null) label += "  " + com.playerdex.screen.Keycaps.hint(binding).getString();
-            label = font.plainSubstrByWidth(label, g.guiWidth() - 12);
+            Component key = binding == null ? null : Keycaps.name(binding);
+            int keySpace = key == null ? 0 : Keycaps.width(font, key) + 4;
+            label = font.plainSubstrByWidth(label, Math.max(0, g.guiWidth() - 12 - keySpace));
             var occupied = new ArrayList<>(playback == null ? layout.occupied() : drawn.stream().map(Hit::area).toList());
             if (playback == null) occupied.add(layout.aperture());
-            var tip = CameraControlLayout.tooltip(layout.screen(), hovered.area, font.width(label) + 8, font.lineHeight + 8,
+            var tip = CameraControlLayout.tooltip(layout.screen(), hovered.area, font.width(label) + 8 + keySpace, font.lineHeight + 8,
                     occupied);
             if (tip != null && !label.isEmpty()) {
-                tooltip = new Tooltip(tip, label);
+                tooltip = new Tooltip(tip, label, key);
             }
         }
     }
@@ -123,7 +127,13 @@ final class CameraControlsOverlay {
         var tip = tooltip.area;
         g.nextStratum();
         PlayerDexArt.panel(g, PlayerDexArt.CAMERA_LCD, tip.x(), tip.y(), tip.width(), tip.height());
-        CameraUi.text(g, font, tip, tooltip.label, LIGHT, 1, 4, false);
+        if (tooltip.key == null) {
+            CameraUi.text(g, font, tip, tooltip.label, LIGHT, 1, 4, false);
+        } else {
+            g.text(font, tooltip.label, tip.x() + 4, tip.y() + (tip.height() - font.lineHeight) / 2, LIGHT, false);
+            int width = Keycaps.width(font, tooltip.key);
+            Keycaps.draw(g, font, tooltip.key, tip.right() - width - 4, tip.y() + (tip.height() - 11) / 2, width);
+        }
     }
 
     private static void drawButton(GuiGraphicsExtractor g, Font font, Hit hit, CameraSettings settings, int color,
@@ -189,5 +199,5 @@ final class CameraControlsOverlay {
     }
 
     private record Hit(CameraAction action, CameraBounds area, boolean wide) { }
-    private record Tooltip(CameraBounds area, String label) { }
+    private record Tooltip(CameraBounds area, String label, Component key) { }
 }

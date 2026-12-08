@@ -65,15 +65,15 @@ final class AchievementScreen extends Screen {
         clear = button(Component.empty(), split.column(1, 2, 4), () -> ribbons.clear());
         var foot = body.line(body.bottom() - 14, 14);
         int navWidth = Math.min(20, foot.width() / 4);
-        previous = button(Component.literal("‹"), new Rect(foot.x(), foot.y(), navWidth, foot.height()), () -> turn(-1));
-        next = button(Component.literal("›"), new Rect(foot.right() - navWidth, foot.y(), navWidth, foot.height()), () -> turn(1));
+        previous = addRenderableWidget(BookTheme.iconButton(UiIcon.LEFT, () -> turn(-1), new Rect(foot.x(), foot.y(), navWidth, foot.height())));
+        next = addRenderableWidget(BookTheme.iconButton(UiIcon.RIGHT, () -> turn(1), new Rect(foot.right() - navWidth, foot.y(), navWidth, foot.height())));
         previous.setTooltip(Tooltip.create(Component.translatable("playerdex.ui.previous_page")));
         next.setTooltip(Tooltip.create(Component.translatable("playerdex.ui.next_page")));
         ribbons = new BookRibbons(filters, this::addRenderableWidget, this::reset, dex.collectionSettings().uiEffects(),
                 dex.cameraSettings().preferences().enabled(com.playerdex.data.CameraPreferences.Option.HIGH_CONTRAST),
-                layout, List.of(new BookRibbons.Spec("earned", "✓", null), new BookRibbons.Spec("locked", "□", null),
-                        new BookRibbons.Spec("category", "◆", AchievementScreen::categories),
-                        new BookRibbons.Spec("earned_recent", "◷", null)));
+                layout, List.of(new BookRibbons.Spec("earned", UiIcon.CHECK, null), new BookRibbons.Spec("locked", UiIcon.LOCK, null),
+                        new BookRibbons.Spec("category", UiIcon.DIAMOND, AchievementScreen::categories),
+                        new BookRibbons.Spec("earned_recent", UiIcon.CLOCK, null)));
         apply();
     }
 

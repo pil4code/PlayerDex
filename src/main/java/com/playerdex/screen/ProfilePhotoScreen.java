@@ -53,8 +53,8 @@ final class ProfilePhotoScreen extends Screen {
         }
         var foot = layout.right();
         int y = foot.bottom() - 14;
-        previous = addRenderableWidget(BookTheme.button(Component.literal("‹"), ignored -> move(-1), foot.x(), y, 16, 14));
-        next = addRenderableWidget(BookTheme.button(Component.literal("›"), ignored -> move(1), foot.right() - 16, y, 16, 14));
+        previous = addRenderableWidget(BookTheme.iconButton(UiIcon.LEFT, () -> move(-1), new BookLayout.Rect(foot.x(), y, 16, 14)));
+        next = addRenderableWidget(BookTheme.iconButton(UiIcon.RIGHT, () -> move(1), new BookLayout.Rect(foot.right() - 16, y, 16, 14)));
         var back = layout.left().line(layout.left().bottom() - 14, 14).column(0, 2, 3);
         addRenderableWidget(BookTheme.button(Component.translatable("gui.back"), ignored -> onClose(), back.x(), back.y(), back.width(), back.height()));
         var clear = layout.left().line(layout.left().bottom() - 14, 14).column(1, 2, 3);

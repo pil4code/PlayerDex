@@ -152,7 +152,7 @@ public final class ScreenshotTour {
         Files.createDirectories(parent);
         Path folder = Files.createTempDirectory(parent, stamp + "-");
         run = new Run(client.gui.screen(), client.level, client.options.guiScale().get(), client.options.getCameraType(),
-                client.mouseHandler.isMouseGrabbed(), folder, steps, options, originalWindow, dimensions);
+                client.mouseHandler.isMouseGrabbed(), folder, steps, options, originalWindow, dimensions, new TourFontAudit(client.font));
         run.manifest.addAll(skipped);
     }
 
@@ -279,6 +279,7 @@ public final class ScreenshotTour {
         var current = run;
         if (current == null) return;
         current.finished = true;
+        current.glyphReport = current.fontAudit.report();
         clearPreview(client);
         var dataset = data;
         data = null;
@@ -302,7 +303,7 @@ public final class ScreenshotTour {
                     current.manifest.add(current.pendingLine);
                 }
                 var report = "# PlayerDex screenshot tour\n\n" + outcome + "\n\n" + current.options.dataset() + "\n\n"
-                        + current.dimensions + "\n\n" + String.join("\n", current.manifest) + "\n";
+                        + current.dimensions + "\n\n" + current.glyphReport + "\n\n" + String.join("\n", current.manifest) + "\n";
                 return Files.writeString(current.folder.resolve("manifest.md"), report);
             })
                     .exceptionally(failure -> {
@@ -310,6 +311,10 @@ public final class ScreenshotTour {
                         return null;
                     });
         }
+    }
+
+    void auditText(net.minecraft.client.gui.Font font, String text) {
+        if (run != null) run.fontAudit.check(font, text);
     }
 
     public int pointerX(int fallback) { return run == null || run.pointer == null ? fallback : run.pointer.midX(); }
@@ -633,6 +638,8 @@ public final class ScreenshotTour {
         final Options options;
         final WindowSize originalWindow;
         final String dimensions;
+        final TourFontAudit fontAudit;
+        String glyphReport;
         WindowSize resizedTo;
         int resizeTicks;
         BookLayout.Rect pointer;
@@ -646,7 +653,7 @@ public final class ScreenshotTour {
         volatile boolean finished;
 
         Run(Screen previous, ClientLevel level, int option, CameraType perspective, boolean grabbed,
-            Path folder, List<Shot> shots, Options options, WindowSize originalWindow, String dimensions) {
+            Path folder, List<Shot> shots, Options options, WindowSize originalWindow, String dimensions, TourFontAudit fontAudit) {
             this.previous = previous;
             this.level = level;
             this.option = option;
@@ -657,6 +664,7 @@ public final class ScreenshotTour {
             this.options = options;
             this.originalWindow = originalWindow;
             this.dimensions = dimensions;
+            this.fontAudit = fontAudit;
         }
     }
 }

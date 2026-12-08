@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.playerdex.DexControls;
 import com.playerdex.data.DexStore;
 import com.playerdex.data.CameraPreferences.Option;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -73,8 +72,8 @@ public final class DexSettingsScreen extends Screen {
                 listening = key;
                 refreshKeys();
             }, Component.translatable(key.getName()));
-            Button reset = button(Component.literal("↺"), new BookLayout.Rect(area.right() - resetWidth, y, resetWidth, 14),
-                    () -> setBinding(key, key.getDefaultKey()), Component.translatable("controls.reset"));
+            Button reset = addRenderableWidget(BookTheme.iconButton(UiIcon.RESET,
+                    () -> setBinding(key, key.getDefaultKey()), new BookLayout.Rect(area.right() - resetWidth, y, resetWidth, 14)));
             keys.add(new BindingRow(key, bind, reset));
         }
         button(Component.translatable("playerdex.settings.more_keys"), area.line(area.bottom() - (parent instanceof DexBookScreen ? 30 : 42), 22),
@@ -134,10 +133,8 @@ public final class DexSettingsScreen extends Screen {
         if (maxScroll > 0) {
             int w = Math.min(22, area.width() / 3);
             var footer = area.bottom() - 14;
-            button(Component.literal("↑"), new BookLayout.Rect(area.x(), footer, w, 14), () -> scroll(-1),
-                    Component.translatable("playerdex.ui.previous_settings")).active = scroll > 0;
-            button(Component.literal("↓"), new BookLayout.Rect(area.right() - w, footer, w, 14), () -> scroll(1),
-                    Component.translatable("playerdex.ui.more_settings")).active = scroll < maxScroll;
+            addRenderableWidget(BookTheme.iconButton(UiIcon.UP, () -> scroll(-1), new BookLayout.Rect(area.x(), footer, w, 14))).active = scroll > 0;
+            addRenderableWidget(BookTheme.iconButton(UiIcon.DOWN, () -> scroll(1), new BookLayout.Rect(area.right() - w, footer, w, 14))).active = scroll < maxScroll;
         }
     }
 
@@ -240,7 +237,7 @@ public final class DexSettingsScreen extends Screen {
             var conflicts = key.isUnbound() ? java.util.List.<String>of() : java.util.Arrays.stream(minecraft.options.keyMappings)
                     .filter(other -> other != key && key.same(other))
                     .map(other -> Component.translatable(other.getName()).getString()).distinct().sorted().toList();
-            if (!conflicts.isEmpty()) message = Component.translatable("playerdex.settings.key_conflict", message).withStyle(ChatFormatting.GOLD);
+            BookTheme.bindingConflict(row.bind(), !conflicts.isEmpty());
             row.bind().setTooltip(Tooltip.create(conflicts.isEmpty() ? Component.translatable(key.getName())
                     : Component.translatable("playerdex.settings.conflict_detail", String.join(", ", conflicts))));
             row.bind().setMessage(message);

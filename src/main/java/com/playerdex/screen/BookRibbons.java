@@ -154,15 +154,14 @@ final class BookRibbons {
         int end = Math.min(first + perPage, options.size());
         int wanted = 84;
         for (int i = first; i < end; i++) {
-            wanted = Math.max(wanted, font.width(Component.translatable("playerdex.ribbon.selected", options.get(i).label())) + 17);
+            wanted = Math.max(wanted, font.width(options.get(i).label()) + 31);
         }
         panel = panelBounds(usable, open.getY(), wanted, 9 + (end - first + 1) * ROW_HEIGHT);
         int y = panel.y() + 4;
         for (int i = first; i < end; i++) {
             var option = options.get(i);
-            var label = filters.values(open.spec.key()).contains(option.id())
-                    ? Component.translatable("playerdex.ribbon.selected", option.label()) : option.label();
-            place(label, panel.x() + 4, y, panel.width() - 8, () -> {
+            boolean selected = filters.values(open.spec.key()).contains(option.id());
+            place(option.label(), option.mark(), selected, panel.x() + 4, y, panel.width() - 8, () -> {
                 filters.toggle(open.spec.key(), option.id());
                 update();
                 showPanel();
@@ -171,10 +170,10 @@ final class BookRibbons {
         }
         int nav = options.size() > perPage ? Math.min(15, panel.width() / 5) : 0;
         if (nav > 0) {
-            place(Component.literal("‹"), panel.x() + 4, y, nav, () -> { if (page > 0) { page--; showPanel(); } });
-            place(Component.literal("›"), panel.right() - nav - 4, y, nav, () -> { if (end < options.size()) { page++; showPanel(); } });
+            place(Component.translatable("playerdex.ui.page_previous"), UiIcon.LEFT, false, panel.x() + 4, y, nav, () -> { if (page > 0) { page--; showPanel(); } });
+            place(Component.translatable("playerdex.ui.page_next"), UiIcon.RIGHT, false, panel.right() - nav - 4, y, nav, () -> { if (end < options.size()) { page++; showPanel(); } });
         }
-        place(Component.translatable("gui.done"), panel.x() + 4 + nav, y, panel.width() - 8 - nav * 2, this::closePanel);
+        place(Component.translatable("gui.done"), null, false, panel.x() + 4 + nav, y, panel.width() - 8 - nav * 2, this::closePanel);
         setFocus(0);
     }
 
@@ -199,21 +198,45 @@ final class BookRibbons {
         for (var button : buttons) button.extractRenderState(g, x, y, delta);
     }
 
-    private void place(Component label, int x, int y, int width, Runnable action) {
-        buttons.add(new PanelButton(label, x, y, width, action));
+    private void place(Component label, UiIcon mark, boolean selected, int x, int y, int width, Runnable action) {
+        buttons.add(new PanelButton(label, mark, selected, x, y, width, action));
     }
 
     private static final class PanelButton extends Button {
         private final int targetY;
-        PanelButton(Component label, int x, int y, int width, Runnable action) {
-            super(x, y, width, ROW_HEIGHT - 1, label, b -> action.run(), DEFAULT_NARRATION);
+        private final Component label;
+        private final UiIcon mark;
+        private final boolean selected;
+
+        PanelButton(Component label, UiIcon mark, boolean selected, int x, int y, int width, Runnable action) {
+            super(x, y, width, ROW_HEIGHT - 1, selected ? Component.translatable("playerdex.ribbon.selected", label) : label,
+                    b -> action.run(), DEFAULT_NARRATION);
+            this.label = label;
+            this.mark = mark;
+            this.selected = selected;
             targetY = y;
         }
         @Override protected void extractContents(GuiGraphicsExtractor g, int x, int y, float delta) {
             PlayerDexArt.panel(g, isHoveredOrFocused() ? BookTheme.CARD_SELECTED : BookTheme.CARD,
                     getX(), getY(), getWidth(), getHeight());
-            TextFit.draw(g, Minecraft.getInstance().font, getMessage(),
-                    new BookLayout.Rect(getX() + 3, getY(), getWidth() - 6, getHeight()), true, BookTheme.INK, x, y);
+            var area = new BookLayout.Rect(getX() + 3, getY(), getWidth() - 6, getHeight());
+            if (mark == UiIcon.LEFT || mark == UiIcon.RIGHT) {
+                mark.centered(g, area, BookTheme.INK);
+                return;
+            }
+            int iconY = getY() + (getHeight() - 9) / 2;
+            int leading = 0;
+            if (selected) {
+                UiIcon.CHECK.draw(g, area.x(), iconY, 9, BookTheme.INK);
+                leading += 11;
+            }
+            if (mark != null && area.width() >= leading + 15) {
+                mark.draw(g, area.x() + leading, iconY, 9, BookTheme.INK);
+                leading += 11;
+            }
+            TextFit.draw(g, Minecraft.getInstance().font, label,
+                    new BookLayout.Rect(area.x() + leading, area.y(), area.width() - leading, area.height()),
+                    leading == 0, BookTheme.INK, x, y);
         }
     }
 
@@ -255,13 +278,14 @@ final class BookRibbons {
             String texture = contrast ? "ribbon" : "ribbon_" + spec.key();
             var art = PlayerDexArt.texture(texture + (pulled || isHoveredOrFocused() ? "_active" : ""));
             BookTheme.sprite(g, art, edge, getY(), tail - edge, getHeight());
-            TextFit.draw(g, Minecraft.getInstance().font, spec.mark(),
-                    new BookLayout.Rect(edge + 2, getY(), 17, getHeight()), true, 0xFFFFEAC8, x, y);
+            spec.mark().centered(g, new BookLayout.Rect(edge + 2, getY(), 17, getHeight()), 0xFFFFEAC8);
         }
     }
 
-    record Spec(String key, String mark, Supplier<List<Choice>> choices) {}
-    record Choice(String id, Component label) {}
+    record Spec(String key, UiIcon mark, Supplier<List<Choice>> choices) {}
+    record Choice(String id, Component label, UiIcon mark) {
+        Choice(String id, Component label) { this(id, label, null); }
+    }
 
     static List<Choice> recentChoices() {
         return List.of(new Choice("today", Component.translatable("playerdex.ribbon.today")),

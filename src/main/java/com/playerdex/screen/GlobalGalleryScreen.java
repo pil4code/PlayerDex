@@ -76,15 +76,17 @@ final class GlobalGalleryScreen extends Screen {
         }
         int footer = right.bottom() - 14;
         int nav = Math.min(24, right.width() / 4);
-        previous = addRenderableWidget(BookTheme.button(Component.literal("‹"), b -> { page--; updateCells(); }, right.x(), footer, nav, 14));
-        next = addRenderableWidget(BookTheme.button(Component.literal("›"), b -> { page++; updateCells(); }, right.right() - nav, footer, nav, 14));
+        previous = addRenderableWidget(BookTheme.iconButton(UiIcon.LEFT, () -> { page--; updateCells(); },
+                new BookLayout.Rect(right.x(), footer, nav, 14)));
+        next = addRenderableWidget(BookTheme.iconButton(UiIcon.RIGHT, () -> { page++; updateCells(); },
+                new BookLayout.Rect(right.right() - nav, footer, nav, 14)));
 
         ribbons = new BookRibbons(filters, this::addRenderableWidget, () -> { page = 0; apply(); },
                 dex.collectionSettings().uiEffects(), dex.cameraSettings().preferences()
                         .enabled(com.playerdex.data.CameraPreferences.Option.HIGH_CONTRAST), layout, List.of(
-                new BookRibbons.Spec("selfies", "☺", null), new BookRibbons.Spec("group", "♟", null),
-                new BookRibbons.Spec("aspect", "↔", this::aspects), new BookRibbons.Spec("zoomed", "+", null),
-                new BookRibbons.Spec("recent", "◷", BookRibbons::recentChoices)));
+                new BookRibbons.Spec("selfies", UiIcon.SELFIE, null), new BookRibbons.Spec("group", UiIcon.GROUP, null),
+                new BookRibbons.Spec("aspect", UiIcon.ASPECT, this::aspects), new BookRibbons.Spec("zoomed", UiIcon.PLUS, null),
+                new BookRibbons.Spec("recent", UiIcon.CLOCK, BookRibbons::recentChoices)));
         search.setResponder(text -> { query = text; page = 0; apply(); });
         apply();
     }

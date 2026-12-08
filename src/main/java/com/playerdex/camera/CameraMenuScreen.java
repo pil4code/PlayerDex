@@ -6,6 +6,7 @@ import com.playerdex.data.CameraPreferences.Option;
 import com.playerdex.data.CameraSettings;
 import com.playerdex.data.DexStore;
 import com.playerdex.screen.PlayerDexArt;
+import com.playerdex.screen.UiIcon;
 import com.playerdex.screen.TextFit;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -91,9 +92,9 @@ public final class CameraMenuScreen extends Screen {
         button(Component.translatable("gui.done"), panelX + panelWidth - 42, foot, 37,
                 this::onClose, Component.translatable("playerdex.ui.close_this_menu"));
         if (limit > 0) {
-            button(Component.literal("↑"), panelX + 5, foot, 17, () -> scroll--,
+            arrow(UiIcon.UP, panelX + 5, foot, 17, () -> scroll--,
                     Component.translatable("playerdex.ui.previous_settings")).active = scroll > 0;
-            button(Component.literal("↓"), panelX + 24, foot, 17, () -> scroll++,
+            arrow(UiIcon.DOWN, panelX + 24, foot, 17, () -> scroll++,
                     Component.translatable("playerdex.ui.more_settings")).active = scroll < limit;
         }
     }
@@ -232,6 +233,12 @@ public final class CameraMenuScreen extends Screen {
     }
     private static Row note(String key) { return new Row(Component.translatable(key), null, null, false); }
 
+    private Button arrow(UiIcon mark, int x, int y, int width, Runnable change, Component tip) {
+        var button = (MenuButton) button(mark.controlLabel(), x, y, width, change, tip);
+        button.arrow = mark;
+        return button;
+    }
+
     private Button button(Component label, int x, int y, int width, Runnable change, Component tip) {
         var button = new MenuButton(label, x, y, width, ignored -> {
             change.run();
@@ -243,6 +250,7 @@ public final class CameraMenuScreen extends Screen {
 
     private final class MenuButton extends Button {
         private int styleIcon = -1;
+        private UiIcon arrow;
         private Component shortName;
         MenuButton(Component label, int x, int y, int width, OnPress press) {
             super(x, y, width, step - 2, label, press, DEFAULT_NARRATION);
@@ -250,6 +258,11 @@ public final class CameraMenuScreen extends Screen {
         @Override protected void extractContents(GuiGraphicsExtractor g, int x, int y, float delta) {
             g.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), isHoveredOrFocused() ? 0xFF355058 : 0xFF27383F);
             if (!active) g.outline(getX(), getY(), getWidth(), getHeight(), 0xFF6DC6B1);
+            if (arrow != null) {
+                int size = Math.min(9, getHeight() - 2);
+                arrow.draw(g, getX() + (getWidth() - size) / 2, getY() + (getHeight() - size) / 2, size, INK);
+                return;
+            }
             String label = (shortName == null ? getMessage() : shortName).getString();
             int icon = styleIcon >= 0 && getWidth() >= Math.round(font.width(label) * textScale) + 18 ? 14 : 0;
             if (icon > 0) {
