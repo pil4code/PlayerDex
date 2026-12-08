@@ -48,12 +48,14 @@ public final class RarityListTests {
         var result = dex.rarityDetails(dex.get(id));
         check(result.tier() == Rarity.COMMON && result.tags().size() == 2 && result.note().equals("hello"), "Pin lowers tier and contributes one tag");
         list.lockName(UUID.randomUUID(), "Ab");
-        check(list.rules().pins().size() == 1, "Pending name can't match twice");
+        check(list.rules().pins().size() == RarityList.DEFAULTS.pins().size() + 1 && !list.rules().pending("Ab"),
+                "Pending name can't match twice");
         list.set(id, "Ab", Rarity.LEGENDARY);
         check(dex.rarity(dex.get(id)) == Rarity.LEGENDARY, "Pin raises tier and invalidates cache");
         var export = LocalJson.read(list.export(), com.google.gson.JsonObject.class);
         check(export.has("_help") && export.getAsJsonObject("tiers").keySet().equals(java.util.Set.of("nameLength"))
-                && export.getAsJsonArray("players").size() == 1, "Export includes only the active pin");
+                && export.getAsJsonArray("players").size() == RarityList.DEFAULTS.players().size() + 1,
+                "Export includes the shipped roster and the single active local pin");
         var migrated = list.rules().players().get(new RarityList.Ref(id, "Ab").key());
         check(migrated.tags().size() == 1 && list.rules().tags().get(migrated.tags().getFirst()).label().equals("Creator"),
                 "Free-text assignments migrate to neutral tag definitions");

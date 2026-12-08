@@ -44,9 +44,11 @@ public final class FreshInstallTests {
             check(dex.profile().frame().equals("leather") && dex.profile().background().equals("paper")
                     && dex.profile().motto().isEmpty() && dex.profile().featuredPhoto() == null, "Default Profile card");
             var rarity = dex.rarityList().rules();
-            check(rarity.players().isEmpty() && rarity.tags().isEmpty() && rarity.nameLength().equals(Map.of(
+            check(rarity == RarityList.DEFAULTS && Files.notExists(dex.rarityList().path()),
+                    "Clean profiles use the shipped roster without a local list");
+            check(rarity.nameLength().equals(Map.of(
                     "1-2", Rarity.EPIC, "3", Rarity.RARE, "4", Rarity.UNCOMMON, "5+", Rarity.COMMON)),
-                    "Clean profiles use only the shipped tier rules");
+                    "Players without a pin use the shipped name-length tiers");
         } finally {
             try (var paths = Files.walk(profile)) {
                 for (var path : paths.sorted(java.util.Comparator.reverseOrder()).toList()) Files.deleteIfExists(path);

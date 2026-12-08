@@ -6,6 +6,7 @@
 - Includes the searchable encounter Book, filters, custom Profile card, and achievement patches.
 - Includes three manual camera styles, shared group photos, a local Gallery, and PNG export.
 - Includes the round Full-body shutter, font-independent Book icons, and on-device data controls.
+- Bundles a curated list of player rarity pins and tags for the Book.
 
 ## 0.0.13
 

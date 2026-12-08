@@ -46,7 +46,8 @@ public final class EditorLookupTests {
             check(get(queue.lookup("Sample", false)).state() == EditorLookup.State.FOUND, "Cache created");
             check(get(queue.lookup("sample", false)).profile().name().equals("Sample") && calls.get() == 1, "Cache is case-insensitive");
             check(get(queue.resolve(List.of(id))).count() == 1, "Resolve fills UUID-only records");
-            check(list.rules().players().values().iterator().next().name().equals("Sample"), "Exact resolved name persisted");
+            var resolved = list.rules().players().get(new RarityList.Ref(id, null).key());
+            check(resolved.name().equals("Sample"), "Exact resolved name persisted");
         }
         for (String name : List.of("Missing", "Pausing", "Offline")) {
             try (var queue = new EditorLookup(list, fake(calls, value -> switch (value) {

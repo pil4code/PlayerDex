@@ -10,8 +10,9 @@ The player card cycles Auto through Legendary, shows the computed tier and reaso
 
 Changes write atomically to `config/playerdex/rarity_list.json`. The previous five files are kept as `rarity_list.backup.1.json` through `rarity_list.backup.5.json`. **Undo last change** restores the first backup. **Reload list** validates changed JSON and retains the live rules after a failed reload. **Export for release** writes `rarity_list_export.json` with the bundled format, including `tagDefinitions` and entries referencing their IDs. Review it before replacing the bundled list. Profile lookup cache values are omitted from the export.
 
-The shipped list starts without player pins or tag definitions. Here is a
-disabled example of the local format.
+The shipped list is stored in the mod as the default rarity roster. The
+Editor can layer local changes on top. Here is a disabled example of the
+local format.
 
 ```json
 {

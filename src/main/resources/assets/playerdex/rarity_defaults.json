@@ -1,7 +1,337 @@
 {
   "_help": "Each player supports uuid and/or name, tier (COMMON, UNCOMMON, RARE, EPIC, LEGENDARY), optional note and tags, and optional disabled. Prefer UUIDs for permanent matches. tiers.nameLength holds the default tiers for each length band.",
-  "tagDefinitions": [],
-  "players": [],
+  "tagDefinitions": [
+    {
+      "id": "tag-d05b553c-e66",
+      "label": "Hypixel Stuff",
+      "color": "rose",
+      "icon": "flag"
+    },
+    {
+      "id": "tag-a2ae96b0-2ec",
+      "label": "YouTuber",
+      "color": "rose",
+      "icon": "camera"
+    }
+  ],
+  "players": [
+    {
+      "uuid": "c46c8923-19e4-4628-ac2f-16949195ac67",
+      "name": "pil4",
+      "tier": "LEGENDARY",
+      "tags": []
+    },
+    {
+      "uuid": "16751f79-c0b1-4e53-a0b5-90d31fc1d80d",
+      "name": "TimeDeo",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-d05b553c-e66"
+      ]
+    },
+    {
+      "uuid": "0220dff8-a109-4e18-bef1-699a405798f6",
+      "name": "Candypat",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-a2ae96b0-2ec"
+      ]
+    },
+    {
+      "uuid": "f7c77d99-9f15-4a66-a87d-c4a51ef30d19",
+      "name": "Hypixel",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-d05b553c-e66"
+      ]
+    },
+    {
+      "uuid": "dd480f03-3279-4b5b-9b8e-231967e3aef3",
+      "name": "RachieCutie",
+      "tier": "EPIC",
+      "tags": []
+    },
+    {
+      "uuid": "9b2a30ec-f8b3-4dfe-bf49-9c5c367383f8",
+      "name": "Rezzus",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-d05b553c-e66"
+      ]
+    },
+    {
+      "uuid": "fb178c95-d152-459e-b8dc-efd127894e38",
+      "name": "Jayavarmen",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-d05b553c-e66"
+      ]
+    },
+    {
+      "uuid": "0e410e56-0df2-4000-b585-d51ab67b1099",
+      "name": "xHascox",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-d05b553c-e66"
+      ]
+    },
+    {
+      "uuid": "8bb6dd7f-b3de-43ec-af7e-1be7975e7bca",
+      "name": "Heatran",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-d05b553c-e66"
+      ]
+    },
+    {
+      "uuid": "77c0db17-0437-4b83-a419-8d4cd32f0b87",
+      "name": "aPunch",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-d05b553c-e66"
+      ]
+    },
+    {
+      "uuid": "70e847bc-79ff-4a17-958a-f62779f791d0",
+      "name": "Cerus",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-d05b553c-e66"
+      ]
+    },
+    {
+      "uuid": "c2189a91-4ed8-46b9-a137-ed92cec5257f",
+      "name": "mrkeith",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-d05b553c-e66"
+      ]
+    },
+    {
+      "uuid": "ed32a066-0fc9-4837-8dcf-8ed717d1188c",
+      "name": "Nitroholic_",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-d05b553c-e66"
+      ]
+    },
+    {
+      "uuid": "56d9ab39-7944-44d7-ad77-d8f3cb20ac78",
+      "name": "Relenter",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-d05b553c-e66"
+      ]
+    },
+    {
+      "uuid": "1460c760-829b-4a3c-8db7-ebf19d724113",
+      "name": "skyerzz",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-d05b553c-e66"
+      ]
+    },
+    {
+      "uuid": "d43323f0-66b3-48d8-92d6-59511f173c06",
+      "name": "TacNayn",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-d05b553c-e66"
+      ]
+    },
+    {
+      "uuid": "3ed02f6e-d12c-4040-9eb1-2da94d063cd9",
+      "name": "TheBirmanator",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-d05b553c-e66"
+      ]
+    },
+    {
+      "uuid": "c3f82c10-348e-4ab5-b2a0-d9a4f6c67602",
+      "name": "TheMGRF",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-d05b553c-e66"
+      ]
+    },
+    {
+      "uuid": "e72660b1-8b88-424e-a23f-2cdd3597c581",
+      "name": "bugfroggy",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-d05b553c-e66"
+      ]
+    },
+    {
+      "uuid": "da31873c-2799-4202-ac75-be58a2a7602e",
+      "name": "Fadest",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-d05b553c-e66"
+      ]
+    },
+    {
+      "uuid": "fc7e31ef-7bfe-41e7-aa5d-7e2db14bedd0",
+      "name": "Kazius1",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-d05b553c-e66"
+      ]
+    },
+    {
+      "uuid": "73f12143-8d3f-4c2c-a0d6-1b06fcf682db",
+      "name": "MotorGorilla",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-d05b553c-e66"
+      ]
+    },
+    {
+      "uuid": "73c62196-2af7-463d-8be1-a7a2270f4696",
+      "name": "2008Choco",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-d05b553c-e66"
+      ]
+    },
+    {
+      "uuid": "5d24ba0b-288c-4293-8ba1-0ec99064d259",
+      "name": "iCeeker",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-d05b553c-e66"
+      ]
+    },
+    {
+      "uuid": "39a8ee42-400f-4d50-bc2f-c9c6083e7ad3",
+      "name": "Hulk_",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-d05b553c-e66"
+      ]
+    },
+    {
+      "uuid": "43db704e-10b1-40b3-a38d-ce059de35a59",
+      "name": "RapidTheNerd",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-d05b553c-e66"
+      ]
+    },
+    {
+      "uuid": "6bf241b1-db72-468f-8aad-b5fb294bc49d",
+      "name": "Sethkins",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-d05b553c-e66"
+      ]
+    },
+    {
+      "uuid": "c3b94027-47b1-433d-8b20-cd54c7da3f5d",
+      "name": "thirtyvirus",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-a2ae96b0-2ec"
+      ]
+    },
+    {
+      "uuid": "da95fea2-b712-4a62-bd61-554f6f7a22cf",
+      "name": "Toadstar0",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-a2ae96b0-2ec"
+      ]
+    },
+    {
+      "uuid": "74f1dc53-15cd-4fd7-a77f-d0375a557cf5",
+      "name": "Derailious",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-a2ae96b0-2ec"
+      ]
+    },
+    {
+      "uuid": "bbcbb9f6-7821-47ba-83cd-fab865df41b5",
+      "name": "Future77",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-a2ae96b0-2ec"
+      ]
+    },
+    {
+      "uuid": "7975915f-d0a4-4550-aea9-85b9a2f0e428",
+      "name": "V1dd",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-a2ae96b0-2ec"
+      ]
+    },
+    {
+      "uuid": "ee590354-ace0-46b5-acf7-b03ae69cd8e6",
+      "name": "im_a_squid_kid",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-a2ae96b0-2ec"
+      ]
+    },
+    {
+      "uuid": "1277d71f-3380-46e2-98d9-0c9fe4055f00",
+      "name": "56ms",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-a2ae96b0-2ec"
+      ]
+    },
+    {
+      "uuid": "fa3aa10b-a2fd-461a-8c5e-64ab5340461c",
+      "name": "MashClash",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-a2ae96b0-2ec"
+      ]
+    },
+    {
+      "uuid": "14eed4b9-62ef-42e0-b563-60ca5c86c7c0",
+      "name": "Yadi",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-a2ae96b0-2ec"
+      ]
+    },
+    {
+      "uuid": "bb3c62c3-4283-4078-9779-d1b0db7a7743",
+      "name": "HellCastleBTW",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-a2ae96b0-2ec"
+      ]
+    },
+    {
+      "uuid": "827f9c63-340c-403b-99dd-54ee7a26dba6",
+      "name": "iKalazar",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-a2ae96b0-2ec"
+      ]
+    },
+    {
+      "uuid": "1ca32a90-25ac-4fe4-a758-434fd7c0fb89",
+      "name": "Dra2oon",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-a2ae96b0-2ec"
+      ]
+    },
+    {
+      "uuid": "25f8fb4a-5379-4898-a464-5f3edb76ae99",
+      "name": "Pigical",
+      "tier": "LEGENDARY",
+      "tags": [
+        "tag-a2ae96b0-2ec"
+      ]
+    }
+  ],
   "tiers": {
     "nameLength": {
       "1-2": "EPIC",
