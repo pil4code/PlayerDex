@@ -126,12 +126,33 @@ public final class ScreenshotTour {
             else skipped.add("- Skipped GUI " + scale + " (window too small).");
         }
         if (steps.isEmpty()) throw new IOException("The window is too small for the chosen scales");
+        var originalWindow = new WindowSize(window.getScreenWidth(), window.getScreenHeight());
+        String scales = steps.stream().map(Shot::scale).distinct().map(String::valueOf)
+                .collect(java.util.stream.Collectors.joining(", "));
+        String version = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("playerdex")
+                .orElseThrow().getMetadata().getVersion().getFriendlyString();
+        String dimensions = "Minecraft " + net.minecraft.SharedConstants.getCurrentVersion().name() + " · PlayerDex " + version
+                + "\n\nWindow " + originalWindow.label() + " · Framebuffer " + window.getWidth() + " × " + window.getHeight()
+                + " · GUI scales " + scales;
+        if (options.full() && options.dataset() == TourData.Dataset.REAL) {
+            if (window.isFullscreen()) {
+                skipped.add("- Skipped window-size comparison in fullscreen.");
+            } else {
+                for (var size : List.of(new WindowSize(1280, 720), new WindowSize(1920, 1080))) {
+                    for (int scale : List.of(2, 3)) {
+                        steps.add(new Shot(scale, "camera_auto_" + size.width + "x" + size.height,
+                                "Book and Auto camera shortcut stay clear of the tabs and ribbons",
+                                "GUI scale unavailable", clientForShot -> shortcut(clientForShot, "auto", false), size));
+                    }
+                }
+            }
+        }
         var stamp = DIRECTORY.format(LocalDateTime.now()) + "-" + options.dataset().name().toLowerCase(Locale.ROOT);
         var parent = client.gameDirectory.toPath().resolve("playerdex/tour");
         Files.createDirectories(parent);
         Path folder = Files.createTempDirectory(parent, stamp + "-");
         run = new Run(client.gui.screen(), client.level, client.options.guiScale().get(), client.options.getCameraType(),
-                client.mouseHandler.isMouseGrabbed(), folder, steps, options);
+                client.mouseHandler.isMouseGrabbed(), folder, steps, options, originalWindow, dimensions);
         run.manifest.addAll(skipped);
     }
 
@@ -173,7 +194,21 @@ public final class ScreenshotTour {
         clearPreview(client);
         if (current.index == current.shots.size()) { finish(client, "Complete"); return; }
         var shot = current.shots.get(current.index);
-        if (client.getWindow().getGuiScale() != shot.scale || client.options.guiScale().get() != shot.scale) {
+        var window = client.getWindow();
+        if (shot.window != null && !shot.window.equals(current.resizedTo)) {
+            current.resizedTo = shot.window;
+            window.setWindowed(shot.window.width, shot.window.height);
+            return;
+        }
+        if (shot.window != null && (window.getScreenWidth() != shot.window.width || window.getScreenHeight() != shot.window.height)) {
+            if (++current.resizeTicks < 20) return;
+            current.resizeTicks = 0;
+            current.manifest.add("- Skipped " + shot.name + " at GUI " + shot.scale + " (window size unavailable).");
+            current.index++;
+            return;
+        }
+        current.resizeTicks = 0;
+        if (window.getGuiScale() != shot.scale || client.options.guiScale().get() != shot.scale) {
             client.options.guiScale().set(shot.scale);
             client.resizeGui();
         }
@@ -195,7 +230,9 @@ public final class ScreenshotTour {
                 current.options.lossless() ? "png" : "jpg");
         current.waiting = true;
         current.pendingName = filename;
-        current.pendingLine = "- " + filename + " — " + shot.check;
+        var window = client.getWindow();
+        current.pendingLine = "- " + filename + " — " + shot.check + " (" + window.getWidth() + " × "
+                + window.getHeight() + ", GUI " + window.getGuiScale() + ")";
         current.age = 1;
         try {
             Screenshot.takeScreenshot(target, image ->
@@ -246,6 +283,9 @@ public final class ScreenshotTour {
         var dataset = data;
         data = null;
         try {
+            if (current.resizedTo != null) {
+                client.getWindow().setWindowed(current.originalWindow.width, current.originalWindow.height);
+            }
             client.options.guiScale().set(current.option);
             client.options.setCameraType(current.perspective);
             client.resizeGui();
@@ -261,7 +301,8 @@ public final class ScreenshotTour {
                 if (current.pendingName != null && Files.isRegularFile(current.folder.resolve(current.pendingName))) {
                     current.manifest.add(current.pendingLine);
                 }
-                var report = "# PlayerDex screenshot tour\n\n" + outcome + "\n\n" + current.options.dataset() + "\n\n" + String.join("\n", current.manifest) + "\n";
+                var report = "# PlayerDex screenshot tour\n\n" + outcome + "\n\n" + current.options.dataset() + "\n\n"
+                        + current.dimensions + "\n\n" + String.join("\n", current.manifest) + "\n";
                 return Files.writeString(current.folder.resolve("manifest.md"), report);
             })
                     .exceptionally(failure -> {
@@ -570,7 +611,15 @@ public final class ScreenshotTour {
         else client.setScreenAndShow(screen);
     }
 
-    private record Shot(int scale, String name, String check, String skip, Predicate<Minecraft> open) {}
+    private record WindowSize(int width, int height) {
+        String label() { return width + " × " + height; }
+    }
+
+    private record Shot(int scale, String name, String check, String skip, Predicate<Minecraft> open, WindowSize window) {
+        Shot(int scale, String name, String check, String skip, Predicate<Minecraft> open) {
+            this(scale, name, check, skip, open, null);
+        }
+    }
 
     private static final class Run {
         final Screen previous;
@@ -581,6 +630,10 @@ public final class ScreenshotTour {
         final Path folder;
         final List<Shot> shots;
         final Options options;
+        final WindowSize originalWindow;
+        final String dimensions;
+        WindowSize resizedTo;
+        int resizeTicks;
         BookLayout.Rect pointer;
         net.minecraft.client.gui.components.AbstractWidget pressed;
         BookToast toast;
@@ -592,7 +645,7 @@ public final class ScreenshotTour {
         volatile boolean finished;
 
         Run(Screen previous, ClientLevel level, int option, CameraType perspective, boolean grabbed,
-            Path folder, List<Shot> shots, Options options) {
+            Path folder, List<Shot> shots, Options options, WindowSize originalWindow, String dimensions) {
             this.previous = previous;
             this.level = level;
             this.option = option;
@@ -601,6 +654,8 @@ public final class ScreenshotTour {
             this.folder = folder;
             this.shots = shots;
             this.options = options;
+            this.originalWindow = originalWindow;
+            this.dimensions = dimensions;
         }
     }
 }

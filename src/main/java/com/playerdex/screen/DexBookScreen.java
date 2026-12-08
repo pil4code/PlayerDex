@@ -337,7 +337,11 @@ public final class DexBookScreen extends Screen {
     }
 
     boolean tourShortcutMatches(String choice) {
-        return choice.equals("pocket") ? shortcutLayout.pocket() : shortcutLayout.placement() == CameraShortcutLayout.Placement.MINI;
+        return switch (choice) {
+            case "pocket" -> shortcutLayout.pocket();
+            case "mini" -> shortcutLayout.placement() == CameraShortcutLayout.Placement.MINI;
+            default -> shortcutLayout.placement() != CameraShortcutLayout.Placement.OFF;
+        };
     }
 
     void prepareTour(UUID entry, String search) {

@@ -40,7 +40,8 @@ public final class TourGameTest implements FabricClientGameTest {
             if (!timingOnly && spec.dataset() == com.playerdex.data.TourData.Dataset.REAL) addFixtures(dex);
             test.waitTicks(5);
             var saved = test.computeOnClient(client -> new Snapshot(client.options.guiScale().get(),
-                    client.options.getCameraType(), client.gui.screen(), client.mouseHandler.isMouseGrabbed(), dex.cameraSettings()));
+                    client.options.getCameraType(), client.gui.screen(), client.mouseHandler.isMouseGrabbed(), dex.cameraSettings(),
+                    client.getWindow().getScreenWidth(), client.getWindow().getScreenHeight()));
             long started = System.nanoTime();
             test.runOnClient(client -> {
                 try {
@@ -56,6 +57,8 @@ public final class TourGameTest implements FabricClientGameTest {
                     spec.full() ? "full" : "quick", (System.nanoTime() - started) / 1_000_000_000.0);
             System.out.println("PlayerDex inspected tour manifest: " + report.lines().filter(line -> line.contains(".png") || line.contains(".jpg")).count() + " screenshots");
             if (!report.contains("\nComplete\n")) throw new AssertionError("Tour did not complete: " + report);
+            if (!report.contains("Minecraft 26.2 · PlayerDex ") || !report.contains("Framebuffer") || !report.contains("GUI scales"))
+                throw new AssertionError("The tour manifest is missing the build and viewport context");
             for (int gui = spec.full() ? 1 : 2; gui <= (spec.full() ? 4 : 3); gui++) {
                 var required = new java.util.ArrayList<>(List.of("dex_default", "settings_bottom",
                         "camera_mini", "minimal_portrait", "camera_menu_more", "welcome", "dex_empty",
@@ -73,7 +76,8 @@ public final class TourGameTest implements FabricClientGameTest {
             }
             test.runOnClient(client -> {
                 var current = new Snapshot(client.options.guiScale().get(), client.options.getCameraType(),
-                        client.gui.screen(), client.mouseHandler.isMouseGrabbed(), dex.cameraSettings());
+                        client.gui.screen(), client.mouseHandler.isMouseGrabbed(), dex.cameraSettings(),
+                        client.getWindow().getScreenWidth(), client.getWindow().getScreenHeight());
                 if (!saved.equals(current)) throw new AssertionError("The tour did not restore the original client state");
             });
             if (!timingOnly) verifyPickup(test, saved.guiScale());
@@ -154,5 +158,6 @@ public final class TourGameTest implements FabricClientGameTest {
     }
 
     private record Snapshot(int guiScale, net.minecraft.client.CameraType perspective,
-            net.minecraft.client.gui.screens.Screen screen, boolean grabbed, com.playerdex.data.CameraSettings settings) {}
+            net.minecraft.client.gui.screens.Screen screen, boolean grabbed, com.playerdex.data.CameraSettings settings,
+            int width, int height) {}
 }
