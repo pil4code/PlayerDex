@@ -93,7 +93,7 @@ class GenerateArt {
             return;
         }
         if (args.length > 0 && args[0].equals("--camera")) {
-            save("camera_back", 880, 555, GenerateArt::cameraBack);
+            cameraArt();
             return;
         }
         releaseArt();
@@ -102,7 +102,7 @@ class GenerateArt {
         patches();
         profileArt();
         if (args.length > 0 && args[0].equals("--release")) return;
-        save("camera_back", 880, 555, GenerateArt::cameraBack);
+        cameraArt();
         panel("camera_body", 0x171A20, 0x454C56, 0x303640, 0x101318);
         panel("camera_lcd", 0x121F23, 0x4C5C5C, 0x252F31, 0x101619);
         panel("camera_control", 0x182229, 0x52696D, 0x303F45, 0x142028);
@@ -358,6 +358,26 @@ class GenerateArt {
         });
     }
 
+    private static void cameraArt() throws IOException {
+        save("camera_back", 880, 555, GenerateArt::cameraBack);
+        save("camera_shutter", 96, 32, g -> {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            shutter(g, 0, 0xF2DFCC, false);
+            shutter(g, 32, 0x86DFC3, false);
+            shutter(g, 64, 0xF2DFCC, true);
+        });
+    }
+
+    private static void shutter(Graphics2D g, int x, int ring, boolean pressed) {
+        oval(g, x + 1, 1, 30, 30, 0x12171A);
+        gradient(g, new Ellipse2D.Float(x + 3, 3, 26, 26), 3, 29, 0x4B565B, 0x20262C);
+        int inset = pressed ? 7 : 5;
+        int diameter = 32 - inset * 2;
+        oval(g, x + inset, inset, diameter, diameter, ring);
+        gradient(g, new Ellipse2D.Float(x + inset + 2, inset + 2, diameter - 4, diameter - 4),
+                inset + 2, 30 - inset, pressed ? 0xFFC18D : 0xF4A36A, pressed ? 0xDD8953 : 0xC36E43);
+    }
+
     private static void cameraBack(Graphics2D g) {
         // The live LCD starts at (68, 128) and ends at (708, 488).
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -392,8 +412,6 @@ class GenerateArt {
         button(g, 103, 96, 39, 22);
         button(g, 151, 96, 45, 22);
         button(g, 217, 96, 39, 22);
-        button(g, 798, 78, 42, 33);
-        round(g, 808, 87, 21, 15, 5, 0xB27758, 0x684538);
 
         // Rubber eyecup and its recessed glass.
         round(g, 308, 5, 190, 112, 35, 0x676B6C, 0x151619);

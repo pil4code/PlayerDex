@@ -70,16 +70,6 @@ final class CameraUi {
                 g.fill(6, 3, 7, 6, color);
                 g.fill(4, 5, 5, 8, color);
             }
-            case SHUTTER -> {
-                g.fill(3, 0, 6, 1, color);
-                g.fill(3, 8, 6, 9, color);
-                g.fill(0, 3, 1, 6, color);
-                g.fill(8, 3, 9, 6, color);
-                g.fill(1, 1, 3, 3, color);
-                g.fill(6, 1, 8, 3, color);
-                g.fill(1, 6, 3, 8, color);
-                g.fill(6, 6, 8, 8, color);
-            }
             case PERSON -> {
                 g.fill(3, 0, 6, 3, color);
                 g.fill(2, 4, 7, 6, color);
@@ -99,5 +89,5 @@ final class CameraUi {
         g.pose().popMatrix();
     }
 
-    enum Icon { ASPECT, GRID, FLASH, PLUS, MINUS, MENU, SHUTTER, PERSON, ZOOM, FILM }
+    enum Icon { ASPECT, GRID, FLASH, PLUS, MINUS, MENU, PERSON, ZOOM, FILM }
 }

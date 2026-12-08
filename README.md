@@ -147,7 +147,7 @@ Run from the PlayerDex project directory.
 | Run unit tests | `./gradlew test` | `.\gradlew.bat test` |
 | Start the development client | `./gradlew runClient` | `.\gradlew.bat runClient` |
 
-The build produces `build/libs/playerdex-0.0.12+26.2.jar`. For a regular installation, put it and Fabric API for 26.2 into the `mods` folder of your Minecraft 26.2 Fabric profile.
+The build produces `build/libs/playerdex-0.0.13+26.2.jar`. For a regular installation, put it and Fabric API for 26.2 into the `mods` folder of your Minecraft 26.2 Fabric profile.
 
 Use **Camera Menu → More → Camera rendering hooks** to disable the camera if a renderer or zoom mod conflicts with it. See the manual compatibility checklist in `docs/TESTING.md`. Mod Menu 20.0.3 is optional. Pass `-PwithoutModMenu` to omit it from a development run.
 

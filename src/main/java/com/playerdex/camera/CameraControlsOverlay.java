@@ -86,22 +86,20 @@ final class CameraControlsOverlay {
                 case FLASH -> settings.flash();
                 default -> false;
             };
-            boolean raised = compact && hit.action == CameraAction.SHUTTER;
-            if (!raised && (free || hit.wide || compact)) {
+            boolean shutter = hit.action == CameraAction.SHUTTER;
+            if (!shutter && (free || hit.wide || compact)) {
                 PlayerDexArt.panel(g, PlayerDexArt.CAMERA_CONTROL, area.x(), area.y(), area.width(), area.height());
             }
             if (hover) {
-                g.outline(area.x(), area.y(), area.width(), area.height(), ACCENT);
+                if (!shutter || compact) g.outline(area.x(), area.y(), area.width(), area.height(), ACCENT);
                 hovered = hit;
             }
             int color = external ? 0xFF7D8C91 : lit || hover ? ACCENT
                     : hit.action == CameraAction.GRID || hit.action == CameraAction.FLASH ? 0xFF8A9C9D : LIGHT;
-            if (!raised) {
-                if (hit.action == CameraAction.SHUTTER && shutterPressed) {
-                    CameraUi.icon(g, area.inset(1), CameraUi.Icon.SHUTTER, 1, 0xFFFFBB84);
-                } else {
-                    drawButton(g, font, hit, settings, color, selfie, playback != null, deletePending, compact ? window.getGuiScale() : 0);
-                }
+            if (shutter) {
+                if (!compact) drawShutter(g, area, hover, shutterPressed);
+            } else {
+                drawButton(g, font, hit, settings, color, selfie, playback != null, deletePending, compact ? window.getGuiScale() : 0);
             }
         }
         g.pose().popMatrix();
@@ -136,6 +134,12 @@ final class CameraControlsOverlay {
         }
     }
 
+    private static void drawShutter(GuiGraphicsExtractor g, CameraBounds area, boolean hover, boolean pressed) {
+        int frame = pressed ? 2 : hover ? 1 : 0;
+        g.blit(PlayerDexArt.CAMERA_SHUTTER, area.x(), area.y(), area.right(), area.bottom(),
+                frame / 3f, (frame + 1) / 3f, 0, 1);
+    }
+
     private static void drawButton(GuiGraphicsExtractor g, Font font, Hit hit, CameraSettings settings, int color,
                                    boolean selfie, boolean playback, boolean deletePending, int compactScale) {
         if (hit.wide) {
@@ -156,7 +160,6 @@ final class CameraControlsOverlay {
             case MENU -> CameraUi.Icon.MENU;
             case ZOOM_IN -> CameraUi.Icon.PLUS;
             case ZOOM_OUT -> CameraUi.Icon.MINUS;
-            case SHUTTER -> CameraUi.Icon.SHUTTER;
             default -> throw new IllegalArgumentException("Missing camera control icon: " + hit.action);
         };
         CameraUi.icon(g, hit.area, icon, settings.preferences().aspect().ratio(), color, compactScale);

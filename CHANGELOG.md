@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.13
+
+- Redrew the Full-body camera shutter as a centered, round orange button with a dark bezel and thin light ring.
+
 ## 0.0.12
 
 - Replaced font-dependent interface icons with PlayerDex artwork and added a glyph audit to screenshot manifests.
