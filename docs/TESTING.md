@@ -224,3 +224,24 @@ This session compiled the main, unit-test and client-test sources directly
 with Java 25 and the cached Loom dependencies. The sandbox blocked the
 Gradle daemon's loopback connection. The same cached Fabric loader launched
 the separate Minecraft test profiles.
+
+## Phase 10.2 icon regression checks
+
+Compare the Dex, Gallery and Achievements ribbons, all stress tag icons,
+Settings reset buttons, and the keycaps in both camera shortcut tooltips
+through GUI 4. Verify that an empty Dex and Gallery have no navigation and
+that a maintainer's empty pages retain the Editor tab. Check the four Profile
+tiles and both ranking headings at GUI 2 and 3.
+
+The icon unit test scans bundled translations and Java string literals for
+non-ASCII UI symbols and verifies the atlas has a painted cell for every
+icon. The manifest's glyph check probes Minecraft's active default font
+for rendered text passed through PlayerDex's text-fit helper. Vanilla
+widgets and text rendered by other mods are outside this check.
+
+The offline launcher for Minecraft 26.2 must use the cached asset index
+name 26.2-32. The earlier 0.0.11 launcher passed 32, which dropped the
+fallback font and exposed the text-dependent icons. Both tour versions
+used Minecraft 26.2.
+
+Compat matrix skipped: nothing fundamental changed

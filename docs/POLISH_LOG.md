@@ -65,3 +65,29 @@ The visual review covered all 648 screenshots from the first complete
 2 and 3, Pocket at 1920 × 1080 on GUI scale 2, and Mini on GUI scale 3.
 The client test confirmed that the original window size, GUI scale, screen,
 perspective, and mouse-grab state returned after the tour.
+
+## Phase 10.2 follow-up
+
+| Review finding | Change |
+| --- | --- |
+| Ribbons, tag chips and resets show missing-glyph rectangles in 0.0.11 | Draw icons from PlayerDex's atlas and labels with the game font. The offline launcher now resolves the cached asset index and loads the normal fallback font. |
+| Pocket key hint uses fullwidth bracket characters | Draw the actual binding in the shared keycap component in both Pocket and Mini tooltips. |
+| Profile summary used three rows | Restore four tiles in two rows and use tighter statistics rows so both rankings are visible. |
+| Welcome camera keys sat in separate halves of the card | Fit adjacent keycaps with a short separator. |
+| Empty Dex and Gallery showed inactive arrows and 1 / 1 | Hide navigation when there is only one page. |
+| New achievement sparkles floated above their patches | Anchor to the upper-right edge of the patch shape. |
+| Empty tour Dex and Gallery hid the Editor | Preserve the maintainer flag on the separate empty preview store. |
+
+The 0.0.10 launcher loaded Unifont. The 0.0.11 launcher requested the
+missing filename 32.json, while the cached index was 26.2-32.json. The
+ribbon, reset and tag glyphs predated that launcher change. Phase 10.1
+also introduced font-dependent fullwidth key brackets. The atlas and
+keycap fixes make these controls independent of the font provider.
+
+The final visual review covered all 828 JPEGs. Both full tours (real and
+stress) produced 344 frames at GUI scales 1–4. The empty tour produced 140
+frames at GUI scales 2 and 3. The manifests found no missing glyphs in
+PlayerDex fitted text. Pocket was checked at scales 1 and 2 and the Mini
+keycap at all four scales. The real and stress runs show both Profile
+rankings without scrolling at scales 2 and 3. The empty Dex and Gallery
+show the Editor for the tour's maintainer profile and omit page controls.

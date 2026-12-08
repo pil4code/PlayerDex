@@ -23,3 +23,8 @@
 
 - Recheck Modrinth's current content disclosures, especially the optional Mojang fetch and data policy. Review any generated-content disclosure options.
 - Confirm the download contains the intended client-only JAR and license. Fill in the screenshot placeholders with images you are authorized to share.
+
+## Icon and layout spot check
+
+- On a regular profile, check the Dex, Gallery and Achievements ribbons, four stress tag shapes, Settings reset buttons and camera shortcut keycaps at GUI scales 1–4. Check with the default resource pack and any font pack you normally use.
+- Confirm that Editor stays hidden on an ordinary fresh install. With maintainer tools enabled, check that the tab stays visible on an empty Dex and Gallery.

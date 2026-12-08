@@ -2,7 +2,9 @@
 
 ## 0.0.12
 
-- Follow-up icon and Book layout fixes.
+- Replaced font-dependent interface icons with PlayerDex artwork and added a glyph audit to screenshot manifests.
+- Restored the compact Profile tiles, grouped welcome keycaps, hid single-page Dex and Gallery navigation, and attached achievement sparkles to the patches.
+- Kept the Editor tab visible in empty maintainer tour previews.
 
 ## 0.0.11
 
