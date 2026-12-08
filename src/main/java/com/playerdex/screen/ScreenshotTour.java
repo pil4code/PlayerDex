@@ -133,7 +133,7 @@ public final class ScreenshotTour {
                 .orElseThrow().getMetadata().getVersion().getFriendlyString();
         String dimensions = "Minecraft " + net.minecraft.SharedConstants.getCurrentVersion().name() + " · PlayerDex " + version
                 + "\n\nWindow " + originalWindow.label() + " · Framebuffer " + window.getWidth() + " × " + window.getHeight()
-                + " · GUI scales " + scales;
+                + " · Requested GUI scales " + scales;
         if (options.full() && options.dataset() == TourData.Dataset.REAL) {
             if (window.isFullscreen()) {
                 skipped.add("- Skipped window-size comparison in fullscreen.");
@@ -556,6 +556,7 @@ public final class ScreenshotTour {
     private boolean shortcut(Minecraft client, String mode, boolean hover) {
         var book = book();
         book.prepareTourShortcut(mode, hover);
+        if (mode.equals("auto")) run.pointer = new BookLayout.Rect(0, 0, 1, 1);
         show(client, book);
         return book.tourShortcutMatches(mode);
     }
