@@ -1,0 +1,49 @@
+# Gradle and Fabric development output
+/.gradle/
+/build/
+/out/
+/logs/
+/run/
+/runs/
+
+# Local Minecraft data
+/config/
+/saves/
+/screenshots/
+/options.txt
+
+# Local tooling and secrets
+/.idea/
+/.vscode/
+*.iml
+.env
+.env.*
+/local.properties
+
+# PlayerDex runtime data and generated screenshots
+/playerdex/
+/tour/
+**/config/playerdex/
+**/playerdex/tour/
+dex.json
+dex.broken-*.json
+achievements.json
+achievements.broken-*.json
+rarity_list.json
+rarity_list_export.json
+skin-fetch.json
+*.log
+*.log.gz
+hs_err_pid*.log
+
+# Editor and machine-specific data
+/.settings/
+/.classpath
+/.project
+/.fleet/
+.DS_Store
+Thumbs.db
+
+# Optional local compatibility fixtures
+/test-mods/
+/test-shaders/

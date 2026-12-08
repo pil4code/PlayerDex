@@ -1,0 +1,42 @@
+name: Bug report
+description: Report a problem you can reproduce in PlayerDex.
+body:
+  - type: input
+    id: playerdex
+    attributes:
+      label: PlayerDex version
+    validations:
+      required: true
+  - type: input
+    id: minecraft
+    attributes:
+      label: Minecraft version
+    validations:
+      required: true
+  - type: input
+    id: fabric
+    attributes:
+      label: Fabric Loader and Fabric API versions
+    validations:
+      required: true
+  - type: textarea
+    id: other-mods
+    attributes:
+      label: Other mods and versions
+  - type: input
+    id: shaders
+    attributes:
+      label: Shader pack and version
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Include the steps, what you expected, and what you saw.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: latest.log
+      description: Attach the log from the affected run. Remove any private information before posting.
+      render: text

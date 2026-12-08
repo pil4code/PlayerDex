@@ -1,0 +1,1 @@
+{"required":true,"package":"com.playerdex.testing.mixin","compatibilityLevel":"JAVA_25","client":["OverlayTimingMixin", "MouseGrabTestMixin"]}
