@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0
+
+- First public release candidate for Minecraft 26.2 on Fabric.
+- Includes the searchable encounter Book, filters, custom Profile card, and achievement patches.
+- Includes three manual camera styles, shared group photos, a local Gallery, and PNG export.
+- Includes the round Full-body shutter, font-independent Book icons, and on-device data controls.
+
 ## 0.0.13
 
 - Redrew the Full-body camera shutter as a centered, round orange button with a dark bezel and thin light ring.
