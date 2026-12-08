@@ -53,7 +53,7 @@ public final class RarityListTests {
         check(dex.rarity(dex.get(id)) == Rarity.LEGENDARY, "Pin raises tier and invalidates cache");
         var export = LocalJson.read(list.export(), com.google.gson.JsonObject.class);
         check(export.has("_help") && export.getAsJsonObject("tiers").keySet().equals(java.util.Set.of("nameLength"))
-                && export.getAsJsonArray("players").size() == 2, "Export has built-in schema, example and active pin");
+                && export.getAsJsonArray("players").size() == 1, "Export includes only the active pin");
         var migrated = list.rules().players().get(new RarityList.Ref(id, "Ab").key());
         check(migrated.tags().size() == 1 && list.rules().tags().get(migrated.tags().getFirst()).label().equals("Creator"),
                 "Free-text assignments migrate to neutral tag definitions");

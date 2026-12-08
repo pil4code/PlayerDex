@@ -10,6 +10,16 @@ The player card cycles Auto through Legendary, shows the computed tier and reaso
 
 Changes write atomically to `config/playerdex/rarity_list.json`. The previous five files are kept as `rarity_list.backup.1.json` through `rarity_list.backup.5.json`. **Undo last change** restores the first backup. **Reload list** validates changed JSON and retains the live rules after a failed reload. **Export for release** writes `rarity_list_export.json` with the bundled format, including `tagDefinitions` and entries referencing their IDs. Review it before replacing the bundled list. Profile lookup cache values are omitted from the export.
 
+The shipped list starts without player pins or tag definitions. Here is a
+disabled example of the local format.
+
+```json
+{
+  "tagDefinitions": [{"id": "example", "label": "Example tag", "color": "neutral", "icon": "none"}],
+  "players": [{"name": "ExampleOnly", "tier": "COMMON", "disabled": true, "tags": ["example"]}]
+}
+```
+
 ## Profile lookup
 
 **Look up** sends the entered username to Mojang's `api.minecraftservices.com` profile-by-name endpoint after a click. The current UUID and exact name are cached locally for seven days. When needed, the associated skin uses the existing Mojang UUID and texture lookup. **Resolve names** uses the local Dex first, then queries Mojang's UUID profile service for the remaining names, one at a time. It can be cancelled. Neither action creates an encounter.

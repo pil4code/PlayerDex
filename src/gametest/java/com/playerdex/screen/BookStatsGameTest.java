@@ -231,7 +231,7 @@ public final class BookStatsGameTest implements FabricClientGameTest {
                 if (!defaults.add(binding.getDefaultKey()) || vanilla.contains(binding.getDefaultKey()))
                     throw new AssertionError("Default key conflicts: " + binding.getName());
             }
-            if (defaults.size() != 6) throw new AssertionError("Expected six PlayerDex defaults");
+            if (defaults.size() != 4) throw new AssertionError("Expected four assigned PlayerDex defaults");
         });
     }
 
