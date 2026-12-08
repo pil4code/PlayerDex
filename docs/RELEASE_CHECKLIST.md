@@ -15,6 +15,7 @@
 ## Fresh install and upgrade
 
 - Install the JAR and Fabric API in a new profile. Test the welcome spread, default keybinds, Settings and optional Mod Menu entry.
+- In a fresh profile on a non-US layout, verify J opens the Book, Y opens the camera, Enter shoots, and Right Shift releases the cursor. Check the key labels, rebind a key, and test mouse-wheel zoom.
 - Upgrade a backed-up older profile. Compare the Dex, achievements, settings, photo links and exported PNGs. Check a profile with real filesystem access restrictions and failure recovery after an interrupted save.
 - If you intend to exercise the optional skin service, confirm the disclosure, cancel behavior, and data usage with a deliberate test. The release checks here used fake transports.
 

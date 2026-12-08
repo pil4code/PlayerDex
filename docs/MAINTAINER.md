@@ -40,7 +40,10 @@ GUI scale, perspective, and mouse-grab state.
 
 Find the screenshots and `manifest.md` under
 `<game directory>/playerdex/tour/<date>-<dataset>-<id>/`. The manifest records
-the intended review point and any skipped states. Real-dataset screenshots can
+the Minecraft and mod versions, window and framebuffer dimensions, GUI
+scales, intended review points, and any skipped states. A full real-data
+tour in a window also captures Auto at 1280 × 720 and 1920 × 1080, then restores
+the starting size. Real-dataset screenshots can
 contain names and photographs from your local collection.
 
 The isolated developer test runs the same client command with

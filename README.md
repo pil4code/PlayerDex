@@ -1,6 +1,6 @@
 # PlayerDex
 
-PlayerDex is a client-side encounter book and camera for Hypixel SkyBlock. Press **[** or enter **`/playerdex`** in-game to open the book. The command runs on the client. Open **Settings** from the book to edit PlayerDex controls, or use **Mods → PlayerDex → Configure** if [Mod Menu](https://modrinth.com/mod/modmenu/version/iRo7AZXf) is installed. The **Issues** button on the same page opens the [PlayerDex issue tracker](https://github.com/pil4code/PlayerDex/issues).
+PlayerDex is a client-side encounter book and camera for Hypixel SkyBlock. Press **J** or enter **`/playerdex`** in-game to open the book. The command runs on the client. Open **Settings** from the book to edit PlayerDex controls, or use **Mods → PlayerDex → Configure** if [Mod Menu](https://modrinth.com/mod/modmenu/version/iRo7AZXf) is installed. The **Issues** button on the same page opens the [PlayerDex issue tracker](https://github.com/pil4code/PlayerDex/issues).
 
 In the keybind editor, select a binding and press a key or mouse button. **Backspace** clears it, **Esc** cancels the edit, and **Reset** restores the default. Changes also appear in Minecraft's regular Key Binds menu.
 
@@ -49,19 +49,19 @@ Both modes send only UUIDs for entries without saved skins to `sessionserver.moj
 
 ## Camera
 
-1. Press **Semicolon** or click the camera shortcut on the Book. **Semicolon**, **Escape**, or opening the Book exits camera mode.
-2. Move and aim manually. With **PlayerDex zoom** on, scroll or use **]** and **'** to zoom from **1× to 4×** by default. **Scale sensitivity** slows mouse turns while using that zoom. With PlayerDex zoom off, the wheel and zoom keys are available to Minecraft or your zoom mod. Zoomify, Ok Zoomer, and Logical Zoom are detected by their Fabric IDs.
+1. Press **Y** or click the camera shortcut on the Book. **Y**, **Escape**, or opening the Book exits camera mode.
+2. Move and aim manually. With **PlayerDex zoom** on, scroll to zoom from **1× to 4×** by default. **Scale sensitivity** slows mouse turns while using that zoom. With PlayerDex zoom off, the wheel and any configured zoom keys are available to Minecraft or your zoom mod. Zoomify, Ok Zoomer, and Logical Zoom are detected by their Fabric IDs.
 3. Aim with the LCD's corner guides and center focus box. Ticks mark credited players, and the main subject's name appears below the LCD. The smaller status display on the camera body shows effective zoom and the credited count. The exposure counter includes shots later removed from the gallery.
 4. Press **left click** or **Enter** to shoot. The shutter can skip the raise animation and has a 750 ms cooldown. The PNG shows the visible scene inside the aperture, including terrain and visible nametags. Camera controls, glare, markers, and the vanilla HUD stay out of the PNG. A successful shot can close and open the shutter blades, flash, freeze the scene, and eject a developing polaroid. With nobody eligible, it shows **No one in frame**.
 5. Open the **Gallery** of any credited player to see the shot. One PNG can appear in several galleries. The closest subject to the center is the main subject, and up to three visible players receive credit by default.
 
-**Settings → Display → Camera shortcut** offers **Auto**, **Pocket**, **Mini**, and **Off**. Auto places the leather pocket below the Book when it fits, tries the top edge next, and falls back to the anchored Mini. Hover to see the bound camera key. On a pocket, click to lift the camera into view. With UI effects off the camera opens immediately. Off hides the shortcut and keeps the camera key available.
+**Settings → Display → Camera shortcut** offers **Auto**, **Pocket**, **Mini**, and **Off**. Auto fits the leather pocket below the Book in whole-pixel steps, tries the top edge next, and falls back to the anchored Mini. Hover to see the bound camera key. On a pocket, click to lift the camera into view. With UI effects off the camera opens immediately. Off hides the shortcut and keeps the camera key available.
 
 **Full body** brings a handheld camera close to the viewer. **Compact** uses a thin bezel, a raised shutter, and a slim strip below a smaller window. **Minimal** uses translucent guides. Choose Wide 16:9, Classic 3:2, Square 1:1, or Portrait 3:4 in the Camera Menu or cycle through the format control on the viewfinder. Standard 4:3 and all quality presets are in **Camera Menu → Photo**. Find Dot markers in **More**. Saved selections of these options still work. **UI effects** controls resizing, camera animations, and book motion.
 
 In **Camera Menu → Camera**, **Compact window size** targets 40%, 50% (default), or 65% of the screen height. Wide formats and small windows can constrain the aperture further. At the default size, the whole Compact camera fits within 60% of the screen width and height. The strip drops the film counter first, then shortens the readout, then wraps the controls. A smaller window captures fewer source pixels at 1×. Photo quality settings never upscale the source.
 
-Hold **Right Ctrl** in camera mode and use the sliders icon to open the Camera Menu. The live preview stays beside it. **Photo** has capture format, quality, flash, shutter sound and playback. **Camera** has styles, grid and Compact-only window size. **Scene** has camera-only nametag hiding, selfie mode and built-in zoom. **Subjects** has marker style and main-only display. **More** has the remaining camera options, including sensitivity and dimming. Open the same settings using **Open Camera Menu** in the Book. **Escape** or **Done** closes the menu.
+Hold **Right Shift** in camera mode and use the sliders icon to open the Camera Menu. The live preview stays beside it. **Photo** has capture format, quality, flash, shutter sound and playback. **Camera** has styles, grid and Compact-only window size. **Scene** has camera-only nametag hiding, selfie mode and built-in zoom. **Subjects** has marker style and main-only display. **More** has the remaining camera options, including sensitivity and dimming. Open the same settings using **Open Camera Menu** in the Book. **Escape** or **Done** closes the menu.
 
 **Photo → View last photo** opens playback. Use its buttons for photo actions. Delete in playback removes the shared exposure. Delete from a player's Book gallery removes just that gallery's link.
 
@@ -73,11 +73,11 @@ By default, credited subjects get brackets. The main subject gets a name plate w
 
 | Control | Default |
 | --- | --- |
-| Open PlayerDex | [ |
-| Toggle camera | Semicolon |
+| Open PlayerDex | J |
+| Toggle camera | Y |
 | Take photo | Enter |
-| Zoom in / out | ] / ' |
-| Hold camera cursor | Right Ctrl |
+| Zoom in / out | Unbound. Use the mouse wheel |
+| Hold camera cursor | Right Shift |
 
 Left click takes a photo within camera mode and scrolling adjusts built-in zoom. With UI effects on, shots play a short focus, shutter, flash and developing sequence. The shutter can be used while the prior print is developing. Additional bindings, including pause tracking, start unbound. Copy, Save, Delete and Show in book use playback buttons.
 
@@ -147,7 +147,7 @@ Run from the PlayerDex project directory.
 | Run unit tests | `./gradlew test` | `.\gradlew.bat test` |
 | Start the development client | `./gradlew runClient` | `.\gradlew.bat runClient` |
 
-The build produces `build/libs/playerdex-0.0.11+26.2.jar`. PlayerDex versions follow the phase number, from `0.0.1` onward. For a regular installation, put it and Fabric API for 26.2 into the `mods` folder of your Minecraft 26.2 Fabric profile.
+The build produces `build/libs/playerdex-0.0.11+26.2.jar`. For a regular installation, put it and Fabric API for 26.2 into the `mods` folder of your Minecraft 26.2 Fabric profile.
 
 Use **Camera Menu → More → Camera rendering hooks** to disable the camera if a renderer or zoom mod conflicts with it. See the manual compatibility checklist in `docs/TESTING.md`. Mod Menu 20.0.3 is optional. Pass `-PwithoutModMenu` to omit it from a development run.
 

@@ -11,7 +11,7 @@ Use a separate Minecraft 26.2 Fabric profile. Record versions, resolution, GUI s
 | Two zoom mods | Try Zoomify and Ok Zoomer in separate profiles. With PlayerDex zoom off, use each mod's zoom and wheel. Compare framing, markers, and the saved crop. Exit and check your normal sensitivity and hotbar wheel. |
 | Skyblocker or another SkyBlock mod | Rebind conflicts, then verify overlays, tooltips, label hiding, and hotbar scrolling return after exit. |
 | Fullscreen and GUI scales | Test windowed and fullscreen, resize, change GUI scale, and try all camera styles and portrait orientation. Check the frame, controls, cursor, crop, and Data text on a small window. |
-| Exit and focus recovery | Enter from first and third person, toggle selfie, try Right Ctrl cursor mode, hide labels, zoom, and leave with Escape, Book, Alt-Tab, disconnect, or Quit. Relaunch and confirm HUD, perspective, labels, mouse capture, and ordinary camera behavior. |
+| Exit and focus recovery | Enter from first and third person, toggle selfie, try Right Shift cursor mode, hide labels, zoom, and leave with Escape, Book, Alt-Tab, disconnect, or Quit. Relaunch and confirm HUD, perspective, labels, mouse capture, and ordinary camera behavior. |
 | Crowded lobby | Check scan and overlay responsiveness, visibility at walls and frame edges, invisible avatars, small subjects, and markers near the edges. Verify the camera credits only eligible subjects and uses the actual viewfinder scene. |
 | Upgrade a previous release | Back up the profile, update, and compare old entries, notes, favorites, gallery links, PNGs, and achievements. Start with fewer than 25 entries and then test at and above the threshold. |
 | Data actions and storage | Cancel and confirm each destructive prompt. Delete one participant in a group photo, then delete its final gallery link. Verify Reset dex keeps unlocked achievements and separate exports. Lower the cap and confirm that a blocked shot reports the limit while existing files remain. |
@@ -53,7 +53,7 @@ The isolated client captured the same subject setup before and after adding a cy
 - Pull the recent, tag, and name-length ribbons. Click between choices over an entry, then click outside the panel. Neither click should change the underlying entry. Watch the ribbon's anchored tail and the active count.
 - Resize the Gallery to show one, two, or three columns per page. Check captions, date lines, legacy uncropped cards, and consistent cover cropping of known PNG scene bounds. Open each type in the viewer. Test subject jumps and the separate per-player and global delete confirmations.
 - Take a fresh wide and portrait shot after enabling camera guides and markers. Compare each raw PNG to the actual aperture. Check the paper shape, absence of old gray bars, and lower edge. If a band or stray color reappears, preserve the original PNG and a screenshot of the same scene. Repeat with a nearby world label or particles to distinguish world content.
-- On a fresh profile, verify that the PlayerDex defaults are [, semicolon, Enter, ], apostrophe, and Right Ctrl. Extra actions should be unbound. In camera playback check Copy image, Save PNG, Delete, and Show in book from their buttons.
+- On a fresh profile, verify that the assigned defaults are J, Y, Enter, and Right Shift. Zoom keys and extra actions start unbound. Test zoom with the wheel and rebind one key to check its actual name on the welcome cards, in Settings, and in a tooltip. In camera playback check Copy image, Save PNG, Delete, and Show in book from their buttons.
 - At GUI scales 1 and 2, compare all three styles and all five Camera Menu tabs. Check the live preview stays beside the panel, the Full body shutter is a ring, and Compact/Minimal open without surround dimming by default.
 
 The isolated Phase 7.1 client run exercised Book bounds and modal clicks with actual widgets, tested the six default mappings against the runtime vanilla defaults, and saved the Book views, three camera styles, and each Camera Menu tab at GUI scales 1 and 2. A fresh PNG checked the saved scene rectangle and wider paper. It contains the deliberately added in-world text and excludes the PlayerDex guides and camera body.
@@ -185,3 +185,42 @@ All eight inspected PNGs show the known world label and player models without
 the camera UI. Normal client shots remain PNG while the maintainer tour uses
 JPEG by default. Live servers, external link availability, and a second machine
 remain manual release checks.
+
+## Phase 10.1 review
+
+The fresh-profile test loads an empty directory. The client suite checks
+registered defaults against Minecraft and the active mods, presses the actual
+Reset dex button, verifies Cancel has initial keyboard focus, and checks that
+Escape leaves the collection intact. Layout tests cover the parchment dialog,
+welcome cards, Gallery, and camera shortcut through GUI scale 6. The Auto
+shortcut uses the following placements when the requested scale is available.
+
+| Window | GUI 1 | GUI 2 | GUI 3 | GUI 4 |
+| --- | --- | --- | --- | --- |
+| 854 × 480 | Pocket | Mini | Mini | Mini |
+| 1280 × 720 | Pocket | Mini | Mini | Mini |
+| 1440 × 900 | Pocket | Pocket | Mini | Mini |
+| 1920 × 1080 | Pocket | Pocket | Mini | Mini |
+| 2560 × 1440 | Pocket | Pocket | Pocket | Mini |
+
+Minecraft may select a lower effective scale in a small window. The table
+tests geometry at all requested scales. The full maintainer tour compares
+1280 × 720 and 1920 × 1080 in a window and tests restoration of the initial
+size and GUI scale.
+
+The built-in keys J, Y, Enter and Right Shift have no duplicate assignments
+in Minecraft 26.2, Sodium, Iris, Zoomify or Mod Menu. Bytecode inspection
+also found no conflict with Skyblocker. Left Alt is already used by Skyblocker.
+Ok Zoomer and Xaero’s Minimap were absent from the local fixtures.
+
+The confirmation layer changed, so the compatibility matrix ran offline.
+Fabric API, Sodium, both Iris packs (Solas and Complementary Reimagined),
+Zoomify and Mod Menu passed. Their saved shots show the world text and
+subjects with the camera HUD absent. Complementary reported its optional
+ice-caves uniform warning. Skyblocker and the combined stack stopped before
+display initialization because the sandbox blocked Java's loopback connection.
+
+This session compiled the main, unit-test and client-test sources directly
+with Java 25 and the cached Loom dependencies. The sandbox blocked the
+Gradle daemon's loopback connection. The same cached Fabric loader launched
+the separate Minecraft test profiles.

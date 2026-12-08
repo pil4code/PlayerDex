@@ -60,3 +60,13 @@ record to show lookup results. The screenshot tour and the test fixtures issue n
 - The offline clients routed external Java HTTP and SOCKS through an unused
   loopback port. Vanilla and optional mods logged refused requests. PlayerDex
   network gates were checked using fakes and the idle-queue assertion.
+
+## Phase 10.1 package check
+
+The JAR includes no built-in player pins or tag definitions. The four
+name-length tiers are unchanged. The fresh-profile assertions and editor
+lookup tests check that the maintainer flag defaults to off and the lookup
+is unreachable with the flag off. The shipping language resource includes
+the translations used by the gated tools. The fresh-client checks exercise
+the normal Book without the Editor tab or entry controls. The follow-up
+changes add no transport, packet handling, or world-data reads.

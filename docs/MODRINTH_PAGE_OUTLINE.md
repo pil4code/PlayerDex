@@ -10,7 +10,10 @@ TODO — Describe the Book, search, name-length rarity, tags, filter bookmarks, 
 
 ## Controls
 
-TODO — Summarize [ or /playerdex for the Book, semicolon for the camera, left click or Enter for the shutter, wheel for built-in zoom, and hold Right Ctrl to open the Camera Menu using its sliders icon. Controls are rebindable.
+Press **J** or use **/playerdex** to open the Book. Press **Y** to raise the
+camera, scroll to zoom, and press **Enter** or left-click to take a photo
+in camera mode. Hold **Right Shift** to use the camera's on-screen controls.
+The zoom keys start unbound. You can edit every binding in Settings.
 
 ## Installation
 

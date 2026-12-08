@@ -4,11 +4,11 @@ The defaults below apply to a fresh profile. Minecraft keeps existing key mappin
 
 | Setting | Where | Default | Effect | Level |
 | --- | --- | --- | --- | --- |
-| Open Book | Book Settings or Minecraft Key Binds | Left bracket | Open the Dex | Basic |
-| Toggle camera | Book Settings or Minecraft Key Binds | Semicolon | Raise or lower the camera | Basic |
+| Open Book | Book Settings or Minecraft Key Binds | J | Open the Dex | Basic |
+| Toggle camera | Book Settings or Minecraft Key Binds | Y | Raise or lower the camera | Basic |
 | Take photo | Key Binds or camera | Enter or left click in camera | Capture the current aperture | Basic |
-| Zoom in / out | Key Binds or camera | Right bracket / apostrophe or wheel | Adjust built-in zoom | Basic |
-| Camera cursor | Book Settings or Minecraft Key Binds | Right Ctrl | Hold to use viewfinder buttons | Basic |
+| Zoom in / out | Key Binds or camera | Unbound. Mouse wheel works in camera mode | Adjust built-in zoom | Basic |
+| Camera cursor | Book Settings or Minecraft Key Binds | Right Shift | Hold to use viewfinder buttons | Basic |
 | Other camera actions and Pause tracking | Minecraft Key Binds | Unbound | Optional shortcuts | Advanced |
 | UI effects | Book Settings → Display | On | Page and camera animations and their local sounds | Basic |
 | Photo display quality | Book Settings → Display | Original | Viewer resolution cap | Basic |
@@ -52,7 +52,7 @@ The defaults below apply to a fresh profile. Minecraft keeps existing key mappin
 | Achievement toasts | JSON `collection.achievementToasts` | On | Allow achievement toasts when Notifications is on | Advanced |
 | Note length limit | JSON `collection.noteMaxLength` | 200 characters | Cap new note edits | Advanced |
 
-The audit retained the player-facing defaults. The Hypixel scope, opt-in skin
-fetch, visible nametags, enabled encounter notifications, and Auto shortcut
-all match a clean install. The retired first-world tips options are ignored
-when older saves load. Other saved options continue to migrate.
+The fresh-profile test starts before any Dex file exists. It checks the
+settings above, the default Profile card, and the opt-in Mojang skin fetch.
+Minecraft stores keybinds separately. Reset a binding in Settings to get its
+current default.

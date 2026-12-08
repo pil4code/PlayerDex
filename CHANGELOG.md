@@ -2,7 +2,10 @@
 
 ## 0.0.11
 
-- Follow-up polish from the screenshot review.
+- Set fresh keybinds to J, Y, Enter, and Right Shift. Zoom keys start unbound.
+- Restyled welcome cards, Book confirmations, achievement slots, and notifications.
+- Tightened Gallery captions, Profile statistics, Editor tags, and Auto camera shortcut sizing.
+- Removed bundled rarity examples and added fresh-profile checks and screenshot manifest metadata.
 
 ## 0.0.10
 

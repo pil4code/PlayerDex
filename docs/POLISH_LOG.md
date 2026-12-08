@@ -40,3 +40,28 @@ portrait, and ultrawide sizes. The visual tours ran at 1440 × 900, and a separa
 states are skipped with a reason, including empty viewers and the Pocket when it
 does not fit. Physical display behavior and multiplayer checks are listed in the
 [release checklist](RELEASE_CHECKLIST.md).
+
+## Phase 10.1 follow-up
+
+| Review finding | Severity | Change |
+| --- | --- | --- |
+| Defaults depended on punctuation keys | Medium | Assign J, Y, Enter and Right Shift. Zoom keys start unbound. Use the actual binding in keycap labels. |
+| Welcome steps were split across the spine | Medium | Stack equal cards on one page and align Got it with their footer. |
+| Destructive confirmations used the vanilla gray background | Medium | Wrap the confirmation in a parchment panel over the dimmed Book. Keep Cancel in focus. |
+| Gallery captions could split names and left gaps between rows | Low | Use one name line with space reserved for extra subjects. Display compact relative times and put expanded times in the tooltip. Use the available grid height. |
+| Profile displayed “Since 4 days ago” and rounded small positive shares to zero | Low | Use plural-aware tracking text, show shares under 1%, and hide unavailable scroll directions. |
+| Editor chip text was clipped | Low | Use an icon chip when the available width cannot fit the label. |
+| New achievement labels crossed stitched borders and locked shapes looked flat | Low | Put a sparkle above the patch and deepen the inset lighting on the locked slots. |
+| Initial parchment toast clipped its achievement heading | Low | Shorten it to “Achievement unlocked” and keep the existing notification and sound gates. |
+| The Pocket needed more clearance than available at GUI 2 in 1440 × 900 | Medium | Shrink the Pocket by whole pixels and connect the fallback Mini to an anchor on the cover. |
+| The default rarity resource carried an example player and tag | Medium | Ship an empty player list and tag definitions. Keep the example in the maintainer guide. |
+| 251_camera_playback_gui3.jpg | Low | The Open in Book label was ellipsized in the camera playback footer. | Use the shorter Book label. |
+
+The real-data tour can show a legacy example tag from its saved local rarity
+list. The packaged rarity resource has empty player and tag-definition arrays.
+
+The visual review covered all 648 screenshots from the first complete
+0.0.11 review pass. The real-data run showed Mini at 1280 × 720 on GUI scales
+2 and 3, Pocket at 1920 × 1080 on GUI scale 2, and Mini on GUI scale 3.
+The client test confirmed that the original window size, GUI scale, screen,
+perspective, and mouse-grab state returned after the tour.
