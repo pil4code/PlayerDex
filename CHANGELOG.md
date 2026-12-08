@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.11
+
+- Follow-up polish from the screenshot review.
+
 ## 0.0.10
 
 - Polished Book layouts, labels, navigation, and the Data and privacy page.
