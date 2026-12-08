@@ -376,7 +376,7 @@
   "playerdex.awards.unlocked": "Unlocked · %s",
   "playerdex.gallery.results": "%s photos",
   "playerdex.gallery.extra_subjects": "%s +%s",
-  "playerdex.gallery.thumb_tooltip": "%s · %s",
+  "playerdex.gallery.thumb_tooltip": "%s\n%s · %s",
   "playerdex.gallery.details": "Photo details",
   "playerdex.gallery.quality_unknown": "Unknown (legacy)",
   "playerdex.gallery.photo_settings": "%s · %s · %s",

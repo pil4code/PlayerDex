@@ -206,8 +206,11 @@ final class GlobalGalleryScreen extends Screen {
             int additional = photo.metadata().subjects().size() - 1;
             caption = additional == 0 ? getMessage() : Component.translatable("playerdex.gallery.extra_subjects", name, com.playerdex.UiText.number(additional));
             extra = additional == 0 ? "" : Component.translatable("playerdex.gallery.extra_count", com.playerdex.UiText.number(additional)).getString();
-            date = TimeText.compact(photo.metadata().timestamp(), System.currentTimeMillis()).getString();
-            setTooltip(Tooltip.create(Component.translatable("playerdex.gallery.thumb_tooltip", caption, TimeText.exact(photo.metadata().timestamp()))));
+            long time = photo.metadata().timestamp();
+            long now = System.currentTimeMillis();
+            date = TimeText.compact(time, now).getString();
+            setTooltip(Tooltip.create(Component.translatable("playerdex.gallery.thumb_tooltip",
+                    caption, TimeText.relative(time, now), TimeText.exact(time))));
         }
         @Override public void onPress(net.minecraft.client.input.InputWithModifiers input) {
             if (photo != null) minecraft.setScreenAndShow(new PhotoGalleryScreen(GlobalGalleryScreen.this, book,
