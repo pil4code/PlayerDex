@@ -139,8 +139,9 @@ public final class BookLayoutTests {
                 .findFirst().orElseThrow();
         var stats = new com.playerdex.collection.DexStats(62, 0, 0, 0, 0, java.util.Map.of(), null, null, 0, 0, 0, 0, 0);
         var tip = AchievementScreen.tooltip(new com.playerdex.collection.AchievementQuery.Patch(record, null), stats);
-        check(((net.minecraft.network.chat.contents.TranslatableContents) tip.getContents()).getKey().equals(record.descriptionKey()),
-                "A locked slot shows its description instead of a name");
+        check(((net.minecraft.network.chat.contents.TranslatableContents) tip.getContents()).getKey().equals(record.nameKey())
+                        && tip.getSiblings().stream().anyMatch(part -> part.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text
+                                && text.getKey().equals(record.descriptionKey())), "A locked slot shows its name and goal");
         var progress = (net.minecraft.network.chat.contents.TranslatableContents) tip.getSiblings().getLast().getContents();
         check(java.util.Arrays.equals(progress.getArgs(), new Object[]{UiText.number(62), UiText.number(100)}),
                 "Locked tooltip shows localized progress and goal");

@@ -40,6 +40,7 @@ final class AchievementScreen extends Screen {
     private Button clear, previous, next, sort;
     private int spread;
     private int earned;
+    private long revision;
     private boolean newest;
 
     AchievementScreen(DexBookScreen book, DexStore dex, AchievementLog log) {
@@ -57,8 +58,7 @@ final class AchievementScreen extends Screen {
         var leftBody = layout.body(false);
         left = grid(gridArea(leftBody));
         right = grid(gridArea(body));
-        stats = DexStats.from(dex);
-        earned = (int) Achievement.DEFINITIONS.stream().filter(a -> log.unlockedAt(a.id()) != null).count();
+        readProgress();
         var split = body.line(body.y(), 15);
         sort = button(sortCaption(), split.column(0, 2, 4), () -> { newest = !newest; reset(); });
         sort.setTooltip(Tooltip.create(Component.translatable("playerdex.ui.change_sort_order")));
@@ -74,6 +74,22 @@ final class AchievementScreen extends Screen {
                 layout, List.of(new BookRibbons.Spec("earned", UiIcon.CHECK, null), new BookRibbons.Spec("locked", UiIcon.LOCK, null),
                         new BookRibbons.Spec("category", UiIcon.DIAMOND, AchievementScreen::categories),
                         new BookRibbons.Spec("earned_recent", UiIcon.CLOCK, null)));
+        apply();
+    }
+
+    private void readProgress() {
+        revision = dex.collectionRevision();
+        stats = DexStats.from(dex);
+        earned = countEarned();
+    }
+
+    private int countEarned() {
+        return (int) Achievement.DEFINITIONS.stream().filter(a -> log.unlockedAt(a.id()) != null).count();
+    }
+
+    @Override public void tick() {
+        if (revision == dex.collectionRevision() && earned == countEarned()) return;
+        readProgress();
         apply();
     }
 
@@ -131,8 +147,8 @@ final class AchievementScreen extends Screen {
         if (pageCount() > 1) TextFit.draw(g, font, Component.translatable("playerdex.ui.page_count",
                 UiText.number(spread + 1), UiText.number(pageCount())),
                 new Rect(footer.x() + 22, footer.bottom() - 14, footer.width() - 44, 14), true, BookTheme.MUTED, x, y);
-        if (patches.isEmpty()) TextFit.draw(g, font, Component.translatable("playerdex.ribbon.no_matches"),
-                layout.body(false).line(layout.body(false).y() + 30, 12), false, BookTheme.MUTED, x, y);
+        if (patches.isEmpty()) TextFit.wrapped(g, font, Component.translatable("playerdex.ribbon.no_matches"),
+                layout.body(false).after(32), BookTheme.MUTED);
         super.extractRenderState(g, ribbons.modal() ? -1 : x, ribbons.modal() ? -1 : y, delta);
         ribbons.drawPanel(g, x, y, delta);
     }
@@ -145,8 +161,18 @@ final class AchievementScreen extends Screen {
             boolean locked = item.earnedAt() == null;
             var art = PlayerDexArt.texture("patch_" + achievement.shape().name().toLowerCase(Locale.ROOT) + (locked ? "_slot" : ""));
             BookTheme.sprite(g, art, area.x(), area.y(), area.width(), area.height());
-            if (!locked) {
-                var icon = area.inset(area.width() / 4);
+            var icon = area.inset(area.width() / 4);
+            if (locked) {
+                // A faded print of the patch, so an empty slot still shows what goes there.
+                g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, PlayerDexArt.texture("patch_icon_" + achievement.icon()),
+                        icon.x(), icon.y(), 0f, 0f, icon.width(), icon.height(), icon.width(), icon.height(), 0x70503420);
+                if (achievement.goal() > 1 && area.width() >= 20) {
+                    var bar = new Rect(area.x() + area.width() / 5, area.bottom() - 2, area.width() * 3 / 5, 3);
+                    g.fill(bar.x(), bar.y(), bar.right(), bar.bottom(), 0xFFB99A73);
+                    int filled = (int) (bar.width() * achievement.progress(stats) / achievement.goal());
+                    g.fill(bar.x(), bar.y(), bar.x() + filled, bar.bottom(), 0xFF5F8148);
+                }
+            } else {
                 BookTheme.sprite(g, PlayerDexArt.texture("patch_icon_" + achievement.icon()), icon.x(), icon.y(), icon.width(), icon.height());
                 if (log.isFresh(achievement.id())) {
                     var sparkle = sparkleBounds(area, achievement.shape());
@@ -180,7 +206,8 @@ final class AchievementScreen extends Screen {
 
     static Component tooltip(AchievementQuery.Patch item, DexStats stats) {
         var achievement = item.achievement();
-        if (item.earnedAt() == null) return Component.translatable(achievement.descriptionKey()).append("\n")
+        if (item.earnedAt() == null) return Component.translatable(achievement.nameKey()).append("\n")
+                .append(Component.translatable(achievement.descriptionKey())).append("\n")
                 .append(Component.translatable("playerdex.awards.progress",
                         UiText.number(achievement.progress(stats)), UiText.number(achievement.goal())));
         var date = DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).withLocale(UiText.locale())
@@ -214,7 +241,7 @@ final class AchievementScreen extends Screen {
         return ribbons.mouseClicked(event, doubleClick) || super.mouseClicked(event, doubleClick);
     }
 
-    @Override public boolean keyPressed(KeyEvent event) { return ribbons.keyPressed(event) || super.keyPressed(event); }
+    @Override public boolean keyPressed(KeyEvent event) { return ribbons.keyPressed(event) || PlayerDexClient.closeBook(this, event) || super.keyPressed(event); }
     @Override public boolean isPauseScreen() { return false; }
     @Override public void onClose() { minecraft.setScreenAndShow(book); }
 }

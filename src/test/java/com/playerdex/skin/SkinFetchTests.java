@@ -98,12 +98,42 @@ public final class SkinFetchTests {
         finally { cancel.shutdown(); }
 
         automaticTests(root, only, dex.get(only));
+        brokenProfile(root);
 
         var epoch = dex.skinDeletionRevision();
         check(disk.save(only, epoch, hash, 10, new SkinDisk.Pixels(new int[4096], false), false), "Write local skin");
         var photos = new com.playerdex.data.PhotoStore(root.resolve("photos"), dex);
         check(photos.clear(only, true) && !disk.available(only), "Deleting an entry clears the skin");
         check(!disk.save(only, epoch, hash, 11, new SkinDisk.Pixels(new int[4096], false), true), "Late reply cannot recreate a deleted skin");
+    }
+
+    private static void brokenProfile(Path root) {
+        var dex = DexStore.load(root.resolve("broken-profile.json"));
+        var bad = UUID.randomUUID();
+        dex.put(new DexEntry(bad, "Broken", 1, 1, 1, "unknown", List.of()));
+        for (int i = 0; i < 5; i++) dex.put(new DexEntry(UUID.randomUUID(), "Player" + i, 1, 1, 1, "unknown", List.of()));
+        dex.setSkinFetchPreferences(dex.skinFetchPreferences().withAutomatic(true, true));
+        var badCalls = new AtomicInteger();
+        var goodCalls = new AtomicInteger();
+        var queue = new SkinFetchQueue(dex, new SkinDisk(dex), id -> {
+            if (id.equals(bad)) {
+                badCalls.incrementAndGet();
+                throw new IOException("Unexpected skin dimensions");
+            }
+            goodCalls.incrementAndGet();
+            return null;
+        }, Duration.ofMillis(1), Duration.ZERO, Duration.ZERO, System::currentTimeMillis);
+        try {
+            queue.start();
+            waitFor(() -> queue.progress().state() == SkinFetchQueue.State.DONE);
+            int attempts = badCalls.get();
+            check(goodCalls.get() == 5 && attempts >= 1 && attempts <= 8 && queue.progress().done() == 6,
+                    "One broken profile cannot keep the queue running");
+            queue.pollAutomatic();
+            waitFor(() -> queue.progress().state() == SkinFetchQueue.State.DONE);
+            try { Thread.sleep(50); } catch (InterruptedException ex) { throw new AssertionError(ex); }
+            check(badCalls.get() == attempts, "Automatic fetching skips a profile that already failed");
+        } finally { queue.shutdown(); }
     }
 
     private static void automaticTests(Path root, UUID id, DexEntry entry) {

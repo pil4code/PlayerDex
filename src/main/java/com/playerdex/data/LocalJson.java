@@ -23,6 +23,10 @@ final class LocalJson {
         }
     }
 
+    static <T> T convert(com.google.gson.JsonElement json, Class<T> type) {
+        return GSON.fromJson(json, type);
+    }
+
     static void write(Path path, Object value) throws IOException {
         replace(path, temporary -> {
             try (var writer = Files.newBufferedWriter(temporary)) {
@@ -51,12 +55,22 @@ final class LocalJson {
         void write(Path path) throws IOException;
     }
 
-    static Path backup(Path path) throws IOException {
+    private static Path brokenName(Path path) throws IOException {
         if (Files.isDirectory(path)) {
             throw new IOException("Expected a PlayerDex file at " + path);
         }
         String name = path.getFileName().toString();
-        Path backup = path.resolveSibling(name.substring(0, name.length() - 5) + ".broken-" + UUID.randomUUID() + ".json");
+        return path.resolveSibling(name.substring(0, name.length() - 5) + ".broken-" + UUID.randomUUID() + ".json");
+    }
+
+    /** Keeps the damaged original beside the repaired file. */
+    static Path copyBackup(Path path) throws IOException {
+        try { return Files.copy(path, brokenName(path)); }
+        catch (NoSuchFileException ignored) { return null; }
+    }
+
+    static Path backup(Path path) throws IOException {
+        Path backup = brokenName(path);
         try {
             return Files.move(path, backup);
         } catch (NoSuchFileException ignored) {

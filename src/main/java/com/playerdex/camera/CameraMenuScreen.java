@@ -67,8 +67,8 @@ public final class CameraMenuScreen extends Screen {
         panelWidth = panelWidth(width, camera != null);
         panelX = camera == null ? (width - panelWidth) / 2 : 6;
         var items = rows();
-        int visible = Math.clamp((height - 3 * step - 14) / step, 1, Math.max(1, items.size()));
-        panelHeight = 3 * step + 5 + visible * step;
+        int visible = Math.clamp((height - 3 * step - 17) / step, 1, Math.max(1, items.size()));
+        panelHeight = 3 * step + 8 + visible * step;
         panelY = Math.max(3, (height - panelHeight) / 2);
         limit = Math.max(0, items.size() - visible);
         scroll = Math.clamp(scroll, 0, limit);
@@ -88,7 +88,7 @@ public final class CameraMenuScreen extends Screen {
             }
             rowY += step;
         }
-        int foot = panelY + panelHeight - step;
+        int foot = panelY + panelHeight - step - 3;
         button(Component.translatable("gui.done"), panelX + panelWidth - 42, foot, 37,
                 this::onClose, Component.translatable("playerdex.ui.close_this_menu"));
         if (limit > 0) {
@@ -163,22 +163,27 @@ public final class CameraMenuScreen extends Screen {
             case Subjects -> {
                 rows.add(value(Option.MARKERS.title(), settings.preferences().label(Option.MARKERS), this::cycleMarkers, null));
                 rows.add(option(Option.MAIN_ONLY, false));
-            }
-            case More -> {
-                rows.add(toggle("playerdex.ui.freeze_frame", settings.freezeFrame(), () -> capture(1)));
-                rows.add(toggle("playerdex.ui.develop_preview", settings.developPreview(), () -> capture(2)));
-                rows.add(value(UiText.get("playerdex.ui.max_subjects"), UiText.number(settings.maxSubjects()), () -> capture(3), null));
                 rows.add(option(Option.MARKER_NAMES, false));
-                rows.add(note("playerdex.camera.marker_accent"));
-                rows.add(toggle("playerdex.camera.dot_markers", settings.preferences().get(Option.MARKERS).equals("dot"),
-                        () -> dex.updateCameraPreferences(settings().preferences().with(Option.MARKERS,
-                                settings().preferences().get(Option.MARKERS).equals("dot") ? "brackets" : "dot"))));
+                rows.add(value(UiText.get("playerdex.ui.max_subjects"), UiText.number(settings.maxSubjects()), () -> capture(3), Component.translatable("playerdex.ui.max_subjects_tip")));
                 rows.add(value(UiText.get("playerdex.ui.minimum_size_suffix"), UiText.number(settings.preferences().minimumSubjectPercent()) + "%",
                         () -> {
                             var pref = settings().preferences();
                             int current = pref.minimumSubjectPercent();
                             dex.updateCameraPreferences(pref.withMinimum(current >= 50 ? 0 : current + 1 + (current % 2 == 0 ? 1 : 0)));
                         }, Component.translatable("playerdex.ui.minimum_projected_fraction_of_frame_height_for_photo_credit")));
+                rows.add(value(UiText.get("playerdex.ui.photo_distance"), UiText.get("playerdex.value.blocks", UiText.number(settings.maxPhotoDistance())),
+                        () -> {
+                            var s = settings();
+                            dex.updateCameraSettings(s.withLimits(nextDistance(s.maxPhotoDistance()), s.maxPhotosPerPlayer(), s.savedMessage()));
+                        }, Component.translatable("playerdex.ui.photo_distance_tip")));
+            }
+            case More -> {
+                rows.add(toggle("playerdex.ui.freeze_frame", settings.freezeFrame(), () -> capture(1), "playerdex.ui.freeze_frame_tip"));
+                rows.add(toggle("playerdex.ui.develop_preview", settings.developPreview(), () -> capture(2), "playerdex.ui.develop_preview_tip"));
+                rows.add(toggle("playerdex.ui.saved_message", settings.savedMessage(), () -> {
+                    var s = settings();
+                    dex.updateCameraSettings(s.withLimits(s.maxPhotoDistance(), s.maxPhotosPerPlayer(), !s.savedMessage()));
+                }));
                 rows.add(value(UiText.get("playerdex.ui.max_zoom"), settings.maxZoom() + "×", () -> capture(4), null));
                 rows.add(toggle("playerdex.ui.scale_sensitivity", settings.scaleSensitivity(),
                         () -> dex.updateViewfinder(null, !settings().scaleSensitivity(), null, null)));
@@ -190,10 +195,16 @@ public final class CameraMenuScreen extends Screen {
         return rows;
     }
 
+    static int nextDistance(int current) {
+        for (int blocks : new int[]{8, 16, 24, 32, 48, 64}) if (blocks > current) return blocks;
+        return 8;
+    }
+
     private void cycleMarkers() {
         var preferences = settings().preferences();
         String next = switch (preferences.get(Option.MARKERS)) {
-            case "brackets" -> "name_only";
+            case "brackets" -> "dot";
+            case "dot" -> "name_only";
             case "name_only" -> "off";
             default -> "brackets";
         };
@@ -220,13 +231,23 @@ public final class CameraMenuScreen extends Screen {
 
     private Row option(Option option, boolean advanced) {
         var pref = settings().preferences();
-        var tip = option == Option.QUALITY ? Component.literal(pref.quality().estimate()) : null;
+        Component tip = switch (option) {
+            case QUALITY -> Component.literal(pref.quality().estimate());
+            case HOOKS -> Component.translatable("playerdex.ui.camera_enabled_tip");
+            case MARKER_NAMES -> Component.translatable("playerdex.ui.other_marker_names_tip");
+            case MAIN_ONLY -> Component.translatable("playerdex.ui.main_marker_only_tip");
+            case DIMMING -> Component.translatable("playerdex.ui.viewfinder_dimming_tip");
+            default -> null;
+        };
         return value(option.title(), pref.label(option),
                 () -> dex.updateCameraPreferences(settings().preferences().cycle(option, advanced)), tip);
     }
 
     private static Row toggle(String key, boolean enabled, Runnable action) {
         return value(UiText.get(key), UiText.get(enabled ? "playerdex.ui.on_suffix" : "playerdex.ui.off_suffix"), action, null);
+    }
+    private static Row toggle(String key, boolean enabled, Runnable action, String tip) {
+        return value(UiText.get(key), UiText.get(enabled ? "playerdex.ui.on_suffix" : "playerdex.ui.off_suffix"), action, Component.translatable(tip));
     }
     private static Row value(String label, String value, Runnable action, Component tip) {
         return new Row(Component.translatable("playerdex.settings.value", label, value), action, tip, false);
@@ -264,7 +285,7 @@ public final class CameraMenuScreen extends Screen {
                 return;
             }
             String label = (shortName == null ? getMessage() : shortName).getString();
-            int icon = styleIcon >= 0 && getWidth() >= Math.round(font.width(label) * textScale) + 18 ? 14 : 0;
+            int icon = styleIcon >= 0 && getWidth() >= Math.round(font.width(label) * textScale) + 21 ? 14 : 0;
             if (icon > 0) {
                 int xx = getX() + 3, yy = getY() + 4;
                 if (styleIcon == 0) g.blit(PlayerDexArt.CAMERA_BACK, xx, yy - 1, xx + 11, yy + 7, 0, 1, 0, 1);

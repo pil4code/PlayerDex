@@ -25,9 +25,11 @@ final class CameraFeedback {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("playerdex", "camera_preview");
     private static final long FREEZE = 125_000_000;
     private static final long LIFETIME = 1_200_000_000;
+    private static final long STATUS_LIFETIME = 3_000_000_000L;
     private ClientLevel level;
     private long savedAt;
     private long messageAt;
+    private long messageLife = LIFETIME;
     private ClientLevel messageLevel;
     private Component message;
     private boolean hasTexture;
@@ -55,10 +57,11 @@ final class CameraFeedback {
     void status(Minecraft client, String key, long now) {
         message = Component.translatable(key);
         messageAt = now;
+        messageLife = STATUS_LIFETIME;
         messageLevel = client.level;
     }
 
-    void saved(Minecraft client, PhotoFrame.Composed photo, String name, CameraSettings options,
+    void saved(Minecraft client, PhotoFrame.Composed photo, Component caption, CameraSettings options,
                boolean effects, long shutterAt, long now) {
         clear(client);
         this.level = client.level;
@@ -75,8 +78,9 @@ final class CameraFeedback {
         v0 = scene.y / (float) image.getHeight();
         v1 = (scene.y + scene.height) / (float) image.getHeight();
         if (options.savedMessage()) {
-            message = Component.translatable("playerdex.camera.saved", name);
+            message = caption;
             messageAt = now;
+            messageLife = 2_000_000_000L;
             messageLevel = client.level;
         }
         if (!freeze && !develop) {
@@ -123,7 +127,7 @@ final class CameraFeedback {
             long now = System.nanoTime();
             var muted = settings.withCapture(false, false, true, settings.maxSubjects(), settings.maxZoom());
             saved(client, new PhotoFrame.Composed(image, new Rectangle(image.getWidth(), image.getHeight())),
-                    "", muted, true, now - ViewfinderOverlay.IRIS, now);
+                    Component.empty(), muted, true, now - ViewfinderOverlay.IRIS, now);
             image.flush();
             flash = false;
             message = null;
@@ -141,7 +145,7 @@ final class CameraFeedback {
         if (level != null && (level != client.level || now - savedAt >= LIFETIME)) {
             clear(client);
         }
-        if (message != null && (messageLevel != client.level || now - messageAt >= LIFETIME)) {
+        if (message != null && (messageLevel != client.level || now - messageAt >= messageLife)) {
             message = null;
             messageLevel = null;
         }
@@ -159,7 +163,7 @@ final class CameraFeedback {
     }
 
     void draw(Minecraft client, GuiGraphicsExtractor graphics, ViewfinderFrame frame, CompactCameraLayout compact,
-              boolean handheld, long now) {
+              boolean handheld, Component hint, long now) {
         if (level == client.level && level != null) {
             long elapsed = now - savedAt;
             if (sound && flash && !flashPlayed && elapsed >= 0) {
@@ -198,13 +202,18 @@ final class CameraFeedback {
                 graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), (alpha << 24) | 0xFFFFFF);
             }
         }
-        if (message != null && messageLevel == client.level) {
+        var shown = message != null && messageLevel == client.level ? message : hint;
+        if (shown != null) {
             var camera = frame != null && handheld ? new HandheldCameraLayout(frame) : null;
             int y = compact != null ? compact.shutter().y() - client.font.lineHeight - 3
                     : camera != null ? Math.min(graphics.guiHeight() - 11, camera.y(555) + 4)
                     : frame == null ? Math.max(8, graphics.guiHeight() - 38) : frame.top() - 12;
             if (y >= 0) {
-                String label = client.font.plainSubstrByWidth(message.getString(), Math.max(0, graphics.guiWidth() - 4));
+                String label = client.font.plainSubstrByWidth(shown.getString(), Math.max(0, graphics.guiWidth() - 4));
+                int half = client.font.width(label) / 2 + 4;
+                // The developing print slides underneath, and a bright world can wash out plain text.
+                graphics.nextStratum();
+                graphics.fill(graphics.guiWidth() / 2 - half, y - 2, graphics.guiWidth() / 2 + half, y + 10, 0xB8151B1F);
                 graphics.centeredText(client.font, label, graphics.guiWidth() / 2, y, 0xFFF4EEE5);
             }
         }

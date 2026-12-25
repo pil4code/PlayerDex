@@ -11,7 +11,8 @@ public record ProfileCard(String motto, String featuredPhoto, String frame, Stri
         motto = motto == null ? "" : motto.strip();
         int length = motto.codePointCount(0, motto.length());
         if (length > 40) motto = motto.substring(0, motto.offsetByCodePoints(0, 40));
-        featuredPhoto = featuredPhoto != null && featuredPhoto.matches("(?:[0-9a-f-]{36}/[0-9]{1,19}|shared-[0-9a-f-]{36})\\.png")
+        // Null shows the newest selfie. An empty name means the player wants no photo.
+        featuredPhoto = featuredPhoto != null && featuredPhoto.matches("|(?:[0-9a-f-]{36}/[0-9]{1,19}|shared-[0-9a-f-]{36})\\.png")
                 ? featuredPhoto : null;
         frame = frame != null && FRAMES.contains(frame) ? frame : FRAMES.getFirst();
         background = background != null && BACKGROUNDS.contains(background) ? background : BACKGROUNDS.getFirst();

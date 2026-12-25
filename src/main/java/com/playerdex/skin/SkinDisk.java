@@ -28,6 +28,9 @@ public final class SkinDisk {
     // Owned by the client thread. Prevents duplicate pixel copies while a write is queued.
     private final HashMap<UUID, String> queued = new HashMap<>();
 
+    // Checked once per session, so a skin file deleted by hand is saved again.
+    private final java.util.HashSet<UUID> checked = new java.util.HashSet<>();
+
     public SkinDisk(DexStore dex) { this.dex = dex; root = dex.folder().resolve("skins"); }
 
     public Path path(UUID id) { return root.resolve(id + ".png"); }
@@ -42,7 +45,8 @@ public final class SkinDisk {
         if (skin == null || !(skin.body() instanceof ClientAsset.DownloadedTexture body)) return;
         String hash = textureHash(body.url());
         var entry = dex.get(id);
-        if (hash == null || entry == null || hash.equals(entry.identity().skinTexture()) || hash.equals(queued.get(id))) return;
+        if (hash == null || entry == null || hash.equals(queued.get(id))) return;
+        if (hash.equals(entry.identity().skinTexture()) && (!checked.add(id) || available(id))) return;
         var texture = client.getTextureManager().getTexture(body.texturePath());
         if (!(texture instanceof DynamicTexture dynamic)) return;
         NativeImage image = dynamic.getPixels();

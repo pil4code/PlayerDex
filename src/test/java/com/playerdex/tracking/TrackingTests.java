@@ -15,6 +15,11 @@ public final class TrackingTests {
         CollectionTests.run();
         com.playerdex.collection.AchievementTests.run();
         PhotoStoreTests.run();
+        var recovery = java.nio.file.Files.createTempDirectory("playerdex-recovery-");
+        com.playerdex.data.RecoveryTests.run(recovery);
+        try (var files = java.nio.file.Files.walk(recovery)) {
+            for (var path : files.sorted(java.util.Comparator.reverseOrder()).toList()) java.nio.file.Files.delete(path);
+        }
         com.playerdex.data.FreshInstallTests.run();
         com.playerdex.screen.BookLayoutTests.run();
         com.playerdex.screen.UiIconTests.run();

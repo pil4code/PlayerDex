@@ -37,22 +37,25 @@ public final class DataScreen extends Screen {
         return Component.translatable("playerdex.data." + key, args);
     }
 
+    @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        return com.playerdex.PlayerDexClient.closeBook(this, event) || super.keyPressed(event);
+    }
+
     @Override protected void init() {
         layout = BookLayout.fit(width, height);
         var controls = layout.body(false);
         var details = layout.body(true);
         var options = new ArrayList<Action>();
-        for (var option : List.of(Option.SCOPE, Option.PAUSED, Option.STORAGE_CAP)) {
-            options.add(new Action(tr(option.name(), dex.cameraSettings().preferences().label(option)), () -> {
-                dex.cycleCameraOption(option);
-                rebuildWidgets();
-            }));
-        }
+        options.add(new Action(tr("STORAGE_CAP", dex.cameraSettings().preferences().label(Option.STORAGE_CAP)), () -> {
+            dex.cycleCameraOption(Option.STORAGE_CAP);
+            rebuildWidgets();
+        }));
+        int limit = dex.cameraSettings().maxPhotosPerPlayer();
+        options.add(new Action(tr("photo_limit", com.playerdex.UiText.number(limit)), () -> changePhotoLimit(limit)));
         options.add(new Action(tr("folder"), () -> {
             try { Util.getPlatform().openPath(dex.folder()); }
             catch (RuntimeException failure) { status = tr("error"); }
         }));
-        options.add(new Action(Component.translatable("playerdex.skin.now"), () -> SkinSettingsScreen.startFrom(minecraft, this)));
         options.add(new Action(tr("photos"), () -> confirm(minecraft, this, dex, photos, null, false)));
         options.add(new Action(tr("reset"), () -> confirm(minecraft, this, dex, photos, null, true)));
         int slots = controlSlots(controls);
@@ -82,6 +85,35 @@ public final class DataScreen extends Screen {
             stepButton(footer.column(2, 3, 3), 1, true);
         }
         if (!usageRequested) requestUsage();
+    }
+
+    static int nextPhotoLimit(int current) {
+        for (int limit : new int[]{10, 20, 40, 60, 100}) if (limit > current) return limit;
+        return 10;
+    }
+
+    private void changePhotoLimit(int current) {
+        int next = nextPhotoLimit(current);
+        if (next > current) {
+            applyPhotoLimit(next);
+            rebuildWidgets();
+            return;
+        }
+        // Lowering the limit deletes photos, so ask first.
+        var count = com.playerdex.UiText.number(next);
+        minecraft.setScreenAndShow(new SafeConfirmation(this, ok -> {
+            if (ok) {
+                applyPhotoLimit(next);
+                LocalFiles.submit(() -> { photos.applyConfiguredLimit(); return null; })
+                        .whenComplete((done, failure) -> minecraft.execute(this::requestUsage));
+            }
+            minecraft.setScreenAndShow(this);
+        }, tr("photo_limit_lower"), tr("photo_limit_confirm", count), tr("photo_limit_lower")));
+    }
+
+    private void applyPhotoLimit(int limit) {
+        var settings = dex.cameraSettings();
+        dex.updateCameraSettings(settings.withLimits(settings.maxPhotoDistance(), limit, settings.savedMessage()));
     }
 
     static int controlSlots(BookLayout.Rect area) { return Math.max(0, (area.height() - 19) / 17); }
@@ -168,5 +200,6 @@ public final class DataScreen extends Screen {
 
     private record Action(Component label, Runnable run) {}
 
+    @Override public boolean isPauseScreen() { return false; }
     @Override public void onClose() { minecraft.setScreenAndShow(parent); }
 }

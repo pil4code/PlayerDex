@@ -15,8 +15,8 @@ record BookLayout(Rect cover, Rect left, Rect right, Rect spine) {
         int spine = SPINE_HALF;
         var cover = new Rect(x, y, coverWidth, coverHeight);
         return new BookLayout(cover,
-                new Rect(x + pad, y + 9, middle - spine - 3 - x - pad, coverHeight - 19),
-                new Rect(middle + spine + 3, y + 9, cover.right() - pad - middle - spine - 3, coverHeight - 19),
+                new Rect(x + pad, y + 9, middle - spine - 3 - x - pad, coverHeight - 24),
+                new Rect(middle + spine + 3, y + 9, cover.right() - pad - middle - spine - 3, coverHeight - 24),
                 new Rect(middle - spine, y, spine * 2, coverHeight));
     }
 

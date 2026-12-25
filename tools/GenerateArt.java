@@ -119,8 +119,6 @@ class GenerateArt {
         save("note", 24, 24, g -> {
             rect(g, 0, 0, 24, 24, 0xC89868);
             rect(g, 1, 1, 22, 21, 0xFAEBD0);
-            rect(g, 2, 16, 20, 1, 0xD7B693);
-            rect(g, 2, 19, 20, 1, 0xE6CDA8);
         });
         save("spine", 16, 24, g -> {
             for (int x = 0; x < 16; x++) {
@@ -253,8 +251,8 @@ class GenerateArt {
             int light = locked ? (y - 16) - 14 - innerShadow : (16 - y) / 2 + noise.nextInt(13) - 6;
             int rgb = new Color(Math.clamp(base.getRed() + light, 0, 255),
                     Math.clamp(base.getGreen() + light, 0, 255), Math.clamp(base.getBlue() + light, 0, 255)).getRGB();
-            if (rim) rgb = locked ? (y < 16 ? 0x644934 : 0xC19E6F) : 0x4C342B;
-            else if (locked && stitch) rgb = y < 16 ? 0x6E513A : 0xA08464;
+            if (rim) rgb = locked ? 0x6B4F39 : 0x4C342B;
+            else if (locked && stitch) rgb = 0x7B5D45;
             else if (!locked && stitch && (x + y) % 4 < 2) rgb = 0xEDD3A6;
             rect(g, x, y, 1, 1, rgb);
         }

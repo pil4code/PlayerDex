@@ -47,10 +47,7 @@ public final class WelcomeScreen extends Screen {
     @Override protected void init() {
         layout = BookLayout.fit(width, height);
         var r = buttonArea(layout.right());
-        addRenderableWidget(BookTheme.button(Component.translatable("playerdex.welcome.done"), button -> {
-            if (!preview) dex.updateCameraPreferences(dex.cameraSettings().preferences().with(Option.WELCOME_SEEN, "on"));
-            minecraft.setScreenAndShow(book instanceof WelcomeScreen welcome ? welcome.book : book);
-        }, r.x(), r.y(), r.width(), r.height()));
+        addRenderableWidget(BookTheme.button(Component.translatable("playerdex.welcome.done"), button -> finish(true), r.x(), r.y(), r.width(), r.height()));
     }
 
     @Override public void extractRenderState(GuiGraphicsExtractor g, int x, int y, float delta) {
@@ -108,6 +105,12 @@ public final class WelcomeScreen extends Screen {
         if (area.contains(x, y)) g.setTooltipForNextFrame(description, x, y);
     }
 
-    @Override public void onClose() { minecraft.setScreenAndShow(parent); }
+    private void finish(boolean openBook) {
+        if (!preview) dex.updateCameraPreferences(dex.cameraSettings().preferences().with(Option.WELCOME_SEEN, "on"));
+        minecraft.setScreenAndShow(!openBook ? parent : book instanceof WelcomeScreen welcome ? welcome.book : book);
+    }
+
+    /** Escape skips the welcome. Someone who pressed the Book key still gets the Book. */
+    @Override public void onClose() { finish(parent == null); }
     @Override public boolean isPauseScreen() { return false; }
 }

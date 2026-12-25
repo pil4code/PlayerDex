@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.2.0
+
+### New
+
+- Press F5 while the camera is up to take a selfie.
+- The first photos show short control hints. The camera says when someone is too far away or too small.
+- Photos credit players up to 48 blocks away by default, up from 24. Saved settings are kept.
+- Search covers notes.
+- Locked achievements show a faded icon, their name, and your progress. The page updates while it is open.
+- Your newest selfie appears on your Profile until you pick or clear a photo.
+- New-player notifications show the player's face, and people met within a few seconds share one.
+- Empty Dex and Gallery pages show where players and photos will go. The empty Gallery has a camera button.
+- The Book key also closes the Book.
+- Photo distance, photos per player, the saved message, and achievement notifications have in-game settings. New photos default to Medium quality.
+- The Editor can undo up to five changes.
+
+### Fixed
+
+- A double-click can no longer delete all photos or reset the Dex. Delete buttons unlock after a second.
+- Notifications wait until the camera is lowered instead of running out behind it.
+- Photos are saved even if the camera closes right after the shutter, and save errors are always shown.
+- One damaged value no longer empties the Book. The original file is kept, and data from a newer version opens read-only.
+- Notes stay with the player you are writing about when new players appear or the window is resized.
+- Holding the camera key or Book key no longer flickers.
+- The camera explains why it will not open when it is turned off, and why PlayerDex is paused.
+- Skin fetching gives up on a profile that keeps failing and finishes the rest.
+- Saving no longer makes the game wait for the disk.
+
+### Changed
+
+- Regrouped Settings, Data, and the Camera Menu, with fewer duplicates and plainer descriptions.
+- Rarity filters and high contrast use the same gem shapes as the list.
+- Narrow Compact cameras show the zoom while zooming and the number of players otherwise.
+
 ## 0.1.0
 
 - First public release candidate for Minecraft 26.2 on Fabric.

@@ -29,6 +29,7 @@ final class GlobalGalleryScreen extends Screen {
     private Button previous;
     private Button next;
     private Button clear;
+    private Button takePhotos;
     private BookLayout layout;
     private int page;
     private long revision;
@@ -81,6 +82,10 @@ final class GlobalGalleryScreen extends Screen {
         next = addRenderableWidget(BookTheme.iconButton(UiIcon.RIGHT, () -> { page++; updateCells(); },
                 new BookLayout.Rect(right.right() - nav, footer, nav, 14)));
 
+        var start = layout.body(true).line(layout.body(true).y() + 40, 15);
+        takePhotos = addRenderableWidget(BookTheme.button(Component.translatable("screen.playerdex.take_photos_key",
+                com.playerdex.PlayerDexClient.cameraKeyName()), b -> com.playerdex.PlayerDexClient.camera().openFromBook(minecraft, false),
+                start.x(), start.y(), start.width(), start.height()));
         ribbons = new BookRibbons(filters, this::addRenderableWidget, () -> { page = 0; apply(); },
                 dex.collectionSettings().uiEffects(), dex.cameraSettings().preferences()
                         .enabled(com.playerdex.data.CameraPreferences.Option.HIGH_CONTRAST), layout, List.of(
@@ -147,6 +152,7 @@ final class GlobalGalleryScreen extends Screen {
         previous.visible = next.visible = pages > 1;
         previous.active = page > 0;
         next.active = page + 1 < pages;
+        takePhotos.visible = takePhotos.active = catalog.photos().isEmpty() && minecraft.player != null && !minecraft.player.isSpectator();
     }
 
     void showTourRibbon(String key) { ribbons.showForTour(key); }
@@ -167,7 +173,7 @@ final class GlobalGalleryScreen extends Screen {
     }
 
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-        return ribbons.keyPressed(event) || super.keyPressed(event);
+        return ribbons.keyPressed(event) || com.playerdex.PlayerDexClient.closeBook(this, event) || super.keyPressed(event);
     }
 
     @Override public void extractRenderState(GuiGraphicsExtractor g, int x, int y, float delta) {
@@ -178,14 +184,32 @@ final class GlobalGalleryScreen extends Screen {
         TextFit.draw(g, font, Component.translatable(matches.size() == 1 ? "playerdex.gallery.one_result" : "playerdex.gallery.results",
                         com.playerdex.UiText.number(matches.size())),
                 right.line(right.y(), 12), false, BookTheme.MUTED, x, y);
-        if (matches.isEmpty()) TextFit.draw(g, font, Component.translatable(filters.count() == 0 && query.isBlank()
-                ? "playerdex.gallery.empty" : "playerdex.ribbon.no_matches"),
-                right.line(layout.body(true).y() + 25, 12), false, BookTheme.INK, x, y);
+        boolean nothingYet = filters.count() == 0 && query.isBlank();
+        if (nothingYet && !next.visible) mounts(g, matches.isEmpty());
+        if (matches.isEmpty()) TextFit.wrapped(g, font, Component.translatable(nothingYet
+                ? "playerdex.gallery.empty" : filters.count() == 0 ? "playerdex.gallery.no_search_matches" : "playerdex.ribbon.no_matches"),
+                layout.body(true).after(27), BookTheme.INK);
         int nav = Math.min(26, right.width() / 4 + 2);
-        if (previous.visible) TextFit.draw(g, font, pageLabel, new BookLayout.Rect(right.x() + nav, right.bottom() - 14,
+        if (next.visible) TextFit.draw(g, font, pageLabel, new BookLayout.Rect(right.x() + nav, right.bottom() - 14,
                 right.width() - nav * 2, 14), true, BookTheme.MUTED, x, y);
         super.extractRenderState(g, ribbons.modal() ? -1 : x, ribbons.modal() ? -1 : y, delta);
         ribbons.drawPanel(g, x, y, delta);
+    }
+
+    /** Album corners where the next photos will go. */
+    private void mounts(GuiGraphicsExtractor g, boolean leftOnly) {
+        for (var cell : cells) {
+            if (cell.visible || leftOnly && cell.getX() >= layout.right().x()) continue;
+            int x = cell.getX() + 2, y = cell.getY() + 2, right = cell.getRight() - 2, bottom = cell.getBottom() - 2;
+            int size = Math.min(8, cell.getHeight() / 4);
+            for (int i = 0; i < size; i++) {
+                int wide = size - i;
+                g.fill(x, y + i, x + wide, y + i + 1, 0x40835632);
+                g.fill(right - wide, y + i, right, y + i + 1, 0x40835632);
+                g.fill(x, bottom - i - 1, x + wide, bottom - i, 0x40835632);
+                g.fill(right - wide, bottom - i - 1, right, bottom - i, 0x40835632);
+            }
+        }
     }
 
     @Override public void removed() { textures.close(); }
@@ -222,7 +246,7 @@ final class GlobalGalleryScreen extends Screen {
         @Override protected void extractContents(GuiGraphicsExtractor g, int x, int y, float delta) {
             var art = isHoveredOrFocused() ? BookTheme.CARD_SELECTED : BookTheme.CARD;
             PlayerDexArt.panel(g, art, getX(), getY(), getWidth(), getHeight());
-            int captionHeight = 20;
+            int captionHeight = getHeight() >= 32 ? 23 : 20;
             int imageHeight = Math.max(0, getHeight() - captionHeight - 4);
             int imageWidth = Math.max(0, getWidth() - 6);
             int imageX = getX() + (getWidth() - imageWidth) / 2;
@@ -238,9 +262,9 @@ final class GlobalGalleryScreen extends Screen {
             String line = name.isEmpty() ? extra : extra.isEmpty() ? name : name + " " + extra;
             g.text(font, line, getX() + (getWidth() - font.width(line)) / 2, nameY, BookTheme.INK, false);
             if (getHeight() >= 22) {
-                int max = Math.max(0, Math.round((getWidth() - 6) / 0.84f));
-                String label = TextFit.ellipsis(font, date, max);
-                g.pose().pushMatrix().translate(getX() + getWidth() / 2f, bottom - 10).scale(0.84f);
+                float scale = Math.clamp((getWidth() - 8f) / Math.max(1, font.width(date)), 0.7f, 0.84f);
+                String label = TextFit.ellipsis(font, date, Math.max(0, (int) ((getWidth() - 8) / scale)));
+                g.pose().pushMatrix().translate(getX() + getWidth() / 2f, bottom - 12).scale(scale);
                 g.text(font, label, -font.width(label) / 2, 0, BookTheme.MUTED, false);
                 g.pose().popMatrix();
             }

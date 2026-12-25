@@ -110,6 +110,9 @@ public final class PlayerCamera {
     private Preview lastFrame;
     private ClientLevel lastFrameLevel;
     private Exposure pending;
+    private final com.playerdex.KeyPresses keyPresses = new com.playerdex.KeyPresses();
+    private long deleteArmedAt;
+    private String emptyReason = "playerdex.camera.no_target";
 
     public PlayerCamera(DexStore dex, PhotoStore photos, DexControls controls) {
         this.dex = dex;
@@ -127,7 +130,12 @@ public final class PlayerCamera {
             aspectStart = aspectTarget = settings().apertureAspect();
             aspectAt = entered;
             modeLevel = client.level;
-            if (!trackingAllowed(client)) feedback.status(client, "playerdex.paused", entered);
+            if (!trackingAllowed(client)) feedback.status(client, com.playerdex.tracking.EncounterTracker.pauseReason(client, dex), entered);
+        } else if (client.player != null && client.gui.screen() == null) {
+            String reason = renderFault ? "playerdex.camera.hooks_failed"
+                    : !settings().preferences().enabled(Option.HOOKS) ? "playerdex.camera.turned_off"
+                    : client.player.isSpectator() ? "playerdex.camera.spectating" : null;
+            if (reason != null) client.gui.hud.setOverlayMessage(Component.translatable(reason), false);
         }
     }
 
@@ -166,7 +174,7 @@ public final class PlayerCamera {
             controlOverlay.clear();
             closePlayback();
         }
-        pending = null;
+        // A shot that was already taken still gets saved. Only close() discards it.
         candidates.clear();
         modeLevel = null;
         selfie = false;
@@ -204,6 +212,11 @@ public final class PlayerCamera {
         updateCursor(client);
         for (CameraAction action : CameraAction.values()) {
             var binding = controls.actions().get(action);
+            boolean repeats = action == CameraAction.ZOOM_IN || action == CameraAction.ZOOM_OUT || action == CameraAction.SHUTTER;
+            if (!repeats && binding != null) {
+                if (keyPresses.fresh(binding) && !controls.viewfinder().same(binding)) perform(client, action);
+                continue;
+            }
             while (binding != null && binding.consumeClick()) {
                 if (!controls.viewfinder().same(binding)) {
                     perform(client, action);
@@ -382,8 +395,11 @@ public final class PlayerCamera {
         }
         if (!confirmDelete) {
             confirmDelete = true;
+            deleteArmedAt = System.nanoTime();
             return;
         }
+        // The second half of a double-click is not an answer to "Confirm?".
+        if (System.nanoTime() - deleteArmedAt < 600_000_000L) return;
         var photo = playback;
         closePlayback();
         com.playerdex.data.LocalFiles.submit(() -> { synchronized (dex) { return photos.deleteCapture(photo); } })
@@ -460,7 +476,7 @@ public final class PlayerCamera {
 
     public void request(Minecraft client) {
         if (!trackingAllowed(client)) {
-            feedback.status(client, "playerdex.paused", System.nanoTime());
+            feedback.status(client, com.playerdex.tracking.EncounterTracker.pauseReason(client, dex), System.nanoTime());
             return;
         }
         long now = System.nanoTime();
@@ -537,6 +553,7 @@ public final class PlayerCamera {
         var transform = new Matrix4f(projection).mul(camera.viewRotationMatrix);
         double limit = settings().maxPhotoDistance();
         boolean nametagsHidden = hidesLabel(client, true);
+        boolean tooFar = false;
         candidates.clear();
         if (trackingAllowed(client)) for (var rendered : state.levelRenderState.entityRenderStates) {
             if (!(rendered instanceof AvatarRenderState avatar) || avatar.isInvisible || avatar.isSpectator) {
@@ -564,6 +581,9 @@ public final class PlayerCamera {
             }
             double distance = Math.max(camera.pos.distanceToSqr(feet), client.player.position().distanceToSqr(feet));
             if (distance > limit * limit) {
+                // Only trace distant players for a shot, to explain why it found nobody.
+                tooFar |= request != null && !tooFar && visiblePoint(client, transform, camera.pos, feet, avatar.boundingBoxHeight,
+                        target.width, target.height, frame) != null;
                 continue;
             }
             var point = visiblePoint(client, transform, camera.pos, feet, avatar.boundingBoxHeight,
@@ -588,6 +608,7 @@ public final class PlayerCamera {
             }
         }
         var ordered = TargetSelection.ordered(candidates, frame, limit, settings.preferences().minimumSubjectPercent());
+        emptyReason = tooFar ? "playerdex.camera.too_far" : candidates.isEmpty() ? "playerdex.camera.no_target" : "playerdex.camera.too_small";
         preview = new Preview(frame, compact, settings, target.width, target.height, magnification, ordered.size(),
                 TargetSelection.markers(ordered, settings.maxSubjects()), aspect, settings.preferences().quality());
     }
@@ -697,7 +718,7 @@ public final class PlayerCamera {
         }
         if (playback == null && active(client) && client.gui.screen() == null) {
             feedback.draw(client, graphics, frame == null ? null : frame.frame, frame == null ? null : frame.compact,
-                    settings().hasCameraBody(), now);
+                    settings().hasCameraBody(), frame == null ? null : hint(client), now);
         }
         if (frame != null && client.gui.screen() == null) {
             controlOverlay.drawTooltip(graphics, client.font);
@@ -757,7 +778,7 @@ public final class PlayerCamera {
         Request shutter = request;
         request = null;
         if (subjects.isEmpty()) {
-            feedback.status(client, "playerdex.camera.no_target", System.nanoTime());
+            feedback.status(client, emptyReason, System.nanoTime());
             return;
         }
         shutterAt = System.nanoTime();
@@ -804,15 +825,36 @@ public final class PlayerCamera {
                     exposure.preview.aspect, image.image(), image.region(), exposure.preview.quality);
             return true;
         }).whenComplete((ok, failure) -> client.execute(() -> {
-            if (client.level != exposure.level || !active(client)) return;
+            boolean full = failure != null && failure.getCause() instanceof PhotoStore.StorageLimitException;
+            if (failure != null && !full) LOGGER.warn("Could not save photo", failure);
+            if (client.level == null || client.level != exposure.level) return;
             if (failure != null) {
-                if (!(failure.getCause() instanceof PhotoStore.StorageLimitException)) LOGGER.warn("Could not save photo", failure);
-                feedback.status(client, failure.getCause() instanceof PhotoStore.StorageLimitException
-                        ? "playerdex.storage.full" : "playerdex.camera.error", System.nanoTime());
+                String key = full ? "playerdex.storage.full" : "playerdex.camera.error";
+                if (active(client)) feedback.status(client, key, System.nanoTime());
+                else client.gui.hud.setOverlayMessage(Component.translatable(key), false);
                 return;
             }
             savedFeedback(client, exposure, image, newcomers);
         }));
+    }
+
+    /** Teaches the mouse controls until the first few photos exist, then stays out of the way. */
+    private Component hint(Minecraft client) {
+        long taken = dex.lifetimePhotos();
+        if (tourSettings != null || taken > 2 || !trackingAllowed(client)) return null;
+        if (taken == 0) return Component.translatable(settings().zoomEnabled() ? "playerdex.camera.hint_shoot_zoom" : "playerdex.camera.hint_shoot");
+        return controls.cursor().isUnbound()
+                ? Component.translatable("playerdex.camera.hint_selfie", client.options.keyTogglePerspective.getTranslatedKeyMessage())
+                : Component.translatable("playerdex.camera.hint_buttons", client.options.keyTogglePerspective.getTranslatedKeyMessage(),
+                        com.playerdex.screen.Keycaps.name(controls.cursor()));
+    }
+
+    private Component savedMessage(Exposure exposure) {
+        var bookKey = com.playerdex.PlayerDexClient.bookKeyName();
+        if (dex.lifetimePhotos() == 1 && bookKey != null) return Component.translatable("playerdex.camera.saved_first", bookKey);
+        var subject = exposure.subjects.getFirst();
+        return DexStore.ME.equals(subject.uuid()) ? Component.translatable("playerdex.camera.saved_selfie")
+                : Component.translatable("playerdex.camera.saved", subject.name());
     }
 
     private void savedFeedback(Minecraft client, Exposure exposure, PhotoFrame.Composed image, List<PhotoStore.Subject> newcomers) {
@@ -826,11 +868,14 @@ public final class PlayerCamera {
         }
         if (dex.notificationsEnabled()) {
             for (var subject : newcomers) {
-                com.playerdex.PlayerDexClient.newEntryToast(client, subject.name());
+                com.playerdex.PlayerDexClient.newEntryToast(client, subject.uuid(), subject.name());
             }
         }
-        if (exposure.shutterAt == shutterAt) {
-            feedback.saved(client, image, exposure.subjects.getFirst().name(), settings(),
+        if (!active(client)) {
+            if (settings().savedMessage()) client.gui.hud.setOverlayMessage(
+                    savedMessage(exposure), false);
+        } else if (exposure.shutterAt == shutterAt) {
+            feedback.saved(client, image, savedMessage(exposure), settings(),
                     dex.collectionSettings().uiEffects(), exposure.shutterAt, System.nanoTime());
         }
     }

@@ -25,8 +25,62 @@ import java.time.Duration;
 
 public final class PlayerDexClient implements ClientModInitializer {
     private static final long SAVE_INTERVAL = Duration.ofSeconds(30).toNanos();
-    public static void newEntryToast(Minecraft client, String username) {
-        BookToast.show(client.gui.toastManager(), BookToast.Kind.ENTRY, Component.literal(username));
+    private static final long TOAST_GROUP = Duration.ofSeconds(5).toNanos();
+    private static long lastToast;
+    private static int toastCount;
+    private static final java.util.List<Newcomer> hiddenToasts = new java.util.ArrayList<>();
+    private static final java.util.Map<java.util.UUID, Long> announced = new java.util.HashMap<>();
+
+    private record Newcomer(java.util.UUID id, String name) {}
+
+    /** Tracking can record someone while their photo is still being saved. Only announce them once. */
+    public static void newEntryToast(Minecraft client, java.util.UUID id, String username) {
+        long now = System.nanoTime();
+        announced.values().removeIf(time -> now - time > Duration.ofSeconds(10).toNanos());
+        if (announced.putIfAbsent(id, now) == null) newEntryToast(client, new Newcomer(id, username));
+    }
+
+    /** Players met within a few seconds share one toast. A second toast would replace the first. */
+    private static void newEntryToast(Minecraft client, Newcomer player) {
+        // Toasts are invisible behind the raised camera. Show them once it is lowered.
+        if (instance != null && instance.camera.active(client)) {
+            hiddenToasts.add(player);
+            return;
+        }
+        long now = System.nanoTime();
+        toastCount = toastCount > 0 && now - lastToast < TOAST_GROUP ? toastCount + 1 : 1;
+        lastToast = now;
+        com.playerdex.screen.BookToast.newEntry(client, player.id(), toastCount == 1 ? Component.literal(player.name())
+                        : Component.translatable("playerdex.settings.new_entry_more", player.name(), UiText.number(toastCount - 1)));
+    }
+
+    private void showHiddenToasts(Minecraft client) {
+        if (hiddenToasts.isEmpty() || client.player == null || camera.active(client)) return;
+        var names = java.util.List.copyOf(hiddenToasts);
+        hiddenToasts.clear();
+        names.forEach(player -> newEntryToast(client, player));
+    }
+
+    /** The welcome pages explain the keys, but only someone who knows the Book key ever sees them. */
+    private void introduce(Minecraft client) {
+        if (introduced || client.player == null || client.gui.screen() != null || camera.active(client) || ++introTicks < 100) return;
+        introduced = true;
+        if (store.cameraSettings().preferences().enabled(com.playerdex.data.CameraPreferences.Option.WELCOME_SEEN)) return;
+        client.gui.hud.getChat().addClientSystemMessage(controls.book().isUnbound() ? Component.translatable("playerdex.intro.command")
+                : Component.translatable("playerdex.intro.key", com.playerdex.screen.Keycaps.name(controls.book())));
+    }
+
+    private void explainLoadProblem(Minecraft client) {
+        if (loadExplained || client.player == null) return;
+        loadExplained = true;
+        String key = switch (store.loadStatus()) {
+            case OK -> null;
+            case REPAIRED -> "playerdex.load.repaired";
+            case RESET -> "playerdex.load.reset";
+            case NEWER -> "playerdex.load.newer";
+        };
+        if (key != null) client.gui.hud.getChat().addClientSystemMessage(
+                Component.translatable(key, store.backupName() == null ? "dex.json" : store.backupName()));
     }
 
     private static PlayerDexClient instance;
@@ -39,6 +93,11 @@ public final class PlayerDexClient implements ClientModInitializer {
     private PhotoStore photos;
     private AchievementLog achievementLog;
     private boolean openFromCommand;
+    private boolean loadExplained;
+    private boolean introduced;
+    private boolean bookKeyReady = true;
+    private final KeyPresses keyPresses = new KeyPresses();
+    private int introTicks;
     private com.playerdex.screen.ScreenshotTour tour;
     private com.playerdex.screen.ScreenshotTour.Options requestedTour;
     private long lastSave = System.nanoTime();
@@ -80,6 +139,8 @@ public final class PlayerDexClient implements ClientModInitializer {
             if (tour != null) tour.abort(client);
             camera.close(client);
             idleSince = 0;
+            hiddenToasts.clear();
+            toastCount = 0;
         });
         var openBook = controls.book();
         ScreenEvents.BEFORE_INIT.register((client, screen, width, height) -> {
@@ -102,15 +163,17 @@ public final class PlayerDexClient implements ClientModInitializer {
                 tour.start(client, options);
             }
             if (tour != null && tour.running()) return;
-            while (controls.pause().consumeClick()) {
+            if (keyPresses.fresh(controls.pause())) {
                 store.cycleCameraOption(com.playerdex.data.CameraPreferences.Option.PAUSED);
                 client.gui.hud.setOverlayMessage(Component.translatable(store.cameraSettings().preferences().enabled(
                         com.playerdex.data.CameraPreferences.Option.PAUSED) ? "playerdex.pause.on" : "playerdex.pause.off"), false);
             }
-            if (camera.isSelfie(client)) {
-                while (client.options.keyTogglePerspective.consumeClick()) {
-                    // The vanilla setting beneath the temporary view stays intact.
-                }
+            if (camera.active(client)) {
+                // The vanilla setting beneath the temporary view stays intact.
+                // A Selfie shortcut on the same key already does this.
+                var selfie = controls.actions().get(com.playerdex.camera.CameraAction.SELFIE);
+                if (keyPresses.fresh(client.options.keyTogglePerspective)
+                        && (selfie == null || !selfie.same(client.options.keyTogglePerspective))) camera.toggleSelfie(client);
             }
             if (openFromCommand && !(client.gui.screen() instanceof ChatScreen)) {
                 openFromCommand = false;
@@ -118,8 +181,9 @@ public final class PlayerDexClient implements ClientModInitializer {
                     client.setScreenAndShow(bookOpening(client.gui.screen()));
                 }
             }
+            if (!bookKeyDown(client)) bookKeyReady = true;
             while (openBook.consumeClick()) {
-                if (client.player != null && client.gui.screen() == null) {
+                if (bookKeyReady && client.player != null && client.gui.screen() == null) {
                     // Vanilla's Social Interactions also defaults to P. Handle the
                     // shared click here, before the vanilla screen can open.
                     if (openBook.same(client.options.keySocialInteractions)) {
@@ -127,10 +191,11 @@ public final class PlayerDexClient implements ClientModInitializer {
                             // Consume the duplicate for this physical key press.
                         }
                     }
+                    bookKeyReady = false;
                     client.setScreenAndShow(bookOpening(null));
                 }
             }
-            while (controls.viewfinder().consumeClick()) {
+            if (keyPresses.fresh(controls.viewfinder())) {
                 camera.toggleViewfinder(client);
             }
             camera.inputs(client);
@@ -140,7 +205,10 @@ public final class PlayerDexClient implements ClientModInitializer {
                 tour.tick(client);
                 return;
             }
+            explainLoadProblem(client);
+            introduce(client);
             camera.tick(client);
+            showHiddenToasts(client);
             if (!camera.active(client)) {
                 synchronized (store) { tracker.tick(client); }
             }
@@ -194,6 +262,29 @@ public final class PlayerDexClient implements ClientModInitializer {
 
     public static com.playerdex.screen.ScreenshotTour tour() {
         return instance == null ? null : instance.tour;
+    }
+
+    /** The Book key also closes the Book, the way the inventory key closes the inventory. */
+    public static boolean closeBook(Screen screen, net.minecraft.client.input.KeyEvent event) {
+        var client = Minecraft.getInstance();
+        if (instance == null || client.player == null || !instance.controls.book().matches(event)
+                || screen.getFocused() instanceof net.minecraft.client.gui.components.EditBox) return false;
+        if (instance.bookKeyReady) {
+            instance.bookKeyReady = false;
+            client.setScreenAndShow(null);
+        }
+        return true;
+    }
+
+    /** Key repeats look like new presses. Holding the Book key should only open or close the Book once. */
+    private boolean bookKeyDown(Minecraft client) {
+        var key = com.mojang.blaze3d.platform.InputConstants.getKey(controls.book().saveString());
+        return key.getType() == com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM && !controls.book().isUnbound()
+                && com.mojang.blaze3d.platform.InputConstants.isKeyDown(client.getWindow(), key.getValue());
+    }
+
+    public static Component bookKeyName() {
+        return instance.controls.book().isUnbound() ? null : com.playerdex.screen.Keycaps.name(instance.controls.book());
     }
 
     public static Component cameraKeyName() {

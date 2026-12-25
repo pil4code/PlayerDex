@@ -9,7 +9,7 @@ Minecraft keeps existing bindings when you upgrade. The reset icon restores a co
 ## Encounter book
 
 - On Hypixel, PlayerDex checks for nearby, visible players about once a second. It requires a loaded player entity and a matching client player-list entry, skips the local player, and uses the UUID version to filter typical NPCs.
-- The book lists players by most recently seen. Search by username, page through the results, and select an entry to see their portrait, first and last sightings, and encounter count.
+- The book lists players by most recently seen. Search by username or note text, page through the results, and select an entry to see their portrait, first and last sightings, and encounter count.
 - A return counts as a new encounter after at least 30 seconds out of view. Each record is keyed by UUID so it follows the player through username changes. Location is stored as `unknown`.
 - Use **Settings → Notifications** to control first-encounter and achievement toasts. Notifications never show rarity or tags.
 - Page turns and book sounds can be switched off with **Settings → UI effects**.
@@ -25,7 +25,7 @@ Minecraft keeps existing bindings when you upgrade. The reset icon restores a co
 
 ## Your profile
 
-Select your head on the Book’s top edge to open **Profile**. Your card uses the local skin and the same name-length rarity rules and built-in list as the collection. Choose a frame and backdrop, write a 40-character motto, and pick a featured photo from pictures you appear in, with selfies first. A removed photo returns to the empty polaroid.
+Select your head on the Book’s top edge to open **Profile**. Your card uses the local skin and the same name-length rarity rules and built-in list as the collection. Choose a frame and backdrop, write a 40-character motto, and pick a featured photo from pictures you appear in, with selfies first. Until you choose one, the card shows your newest selfie or photo. **Clear photo** or removing the chosen photo leaves an empty polaroid.
 
 The other page shows collection totals, rarity distribution, the five most seen and five newest players, progress toward achievements, and recent photo statistics. Click a player to open their entry. Scroll the right page to see more.
 
@@ -67,7 +67,7 @@ Hold **Right Shift** in camera mode and use the sliders icon to open the Camera 
 
 Use **Copy image** or **Save PNG** in playback or in a Book gallery. In the viewer, **Use as portrait** pins the open photo to its entry’s detail page. The newest remaining photo becomes the portrait if the pinned one is removed. Gallery dates show relative times with the exact local date and time on hover. Copy puts the full-resolution image on the system clipboard. Save makes a separate PNG in `screenshots/playerdex/` inside the Minecraft profile, with a numbered suffix when a file name is already taken. On Linux, image copy uses `wl-copy` on Wayland or `xclip` on X11.
 
-Switch **Selfie** in the live Camera Menu's **Scene** tab to use Minecraft's vanilla front-facing third person. A visible local avatar is credited in the global Gallery. **Say Cheese** unlocks for a selfie and **Photobomb** for a selfie with another eligible subject. **Hide nametags** is in the same tab.
+Press **F5** (Minecraft's perspective key) while the camera is up, or switch **Selfie** in the live Camera Menu's **Scene** tab, to use Minecraft's vanilla front-facing third person. A visible local avatar is credited in the global Gallery. **Say Cheese** unlocks for a selfie and **Photobomb** for a selfie with another eligible subject. **Hide nametags** is in the same tab.
 
 By default, credited subjects get brackets. The main subject gets a name plate when there is room. Existing marker selections are preserved. Enable **Other marker names** for extra name plates. PlayerDex uses plain profile names and skips a plate when that player's Minecraft nametag is already in the viewfinder. The main subject's credit remains on the camera's bottom line. The minimum projected subject height applies to both markers and photo credit. Tiny subjects may still get a marker without a name plate.
 
@@ -91,20 +91,20 @@ Left click takes a photo within camera mode and scrolling adjusts built-in zoom.
 
 **Book → Settings → Data** holds the local data controls. Data shows storage usage, explains the skin fetch, and opens the local data folder. Scroll either page to reach its remaining controls or details on smaller windows. **Delete all photos**, **Reset dex**, and **Delete entry** require confirmation. Reset deletes entries, notes, favorites, and internal photos and links. Unlocked achievements and separate exported PNGs are kept. Delete entry retains a group photo if another gallery still links to it.
 
-Tracking defaults to **Hypixel only**. **All servers** includes other multiplayer servers and local worlds. **Off** disables tracking. You can pause either active scope in Data or bind **Pause tracking**. When tracking is paused or out of scope, the viewfinder shows the paused status and the shutter cannot save or credit a shot. The first Book opening shows a welcome spread with your current bindings. Select **Got it** to remember it. **Show welcome again** is in Book Settings.
+Tracking defaults to **Hypixel only**. **All servers** includes other multiplayer servers and local worlds. **Off** disables tracking. You can pause either active scope in Settings or bind **Pause tracking**. When tracking is paused or out of scope, the viewfinder shows the paused status and the shutter cannot save or credit a shot. The first Book opening shows a welcome spread with your current bindings. Select **Got it** to remember it. **Show welcome again** is in Book Settings.
 
 Photo storage defaults to **1 GiB**. Choose a different limit or **Unlimited** in Data. If a new shot would exceed the limit, the camera shows a warning and skips the save. The Book shows a warning when the collection reaches the limit or has too little room for the last attempted shot. Existing photos are kept.
 
 - `config/playerdex/dex.json` holds UUID-keyed entries, gallery links, settings, featured portraits, your Profile card, and photo metadata including subject UUIDs, main subject, zoom, and timestamp. Format 6 migrates older books in place. Legacy images stay in their original galleries with a single credited subject and a 1× fallback. The film counter starts at the number of distinct photos still in the Dex when an older book migrates. Encounter and collection edits save about every 30 seconds and at orderly shutdown. Photo changes save immediately.
 - `config/playerdex/achievements.json` records achievement IDs and unlock dates separately from entries.
 - New PNGs are under `config/playerdex/photos/shared/`. Legacy PNGs stay under `config/playerdex/photos/<uuid>/`. When the per-player limit is exceeded, the oldest gallery link is removed. A shared PNG is deleted after its final link is removed. Lowering the limit prunes galleries at the next launch.
-- For malformed JSON, PlayerDex moves the original to `dex.broken-<id>.json` or `achievements.broken-<id>.json` before starting fresh. A missing or unreadable PNG shows **Photo unavailable** in the gallery. Unreadable PNGs are moved aside when possible.
+- If part of `dex.json` is damaged, PlayerDex skips that part, keeps the rest, and saves the original as `dex.broken-<id>.json`. If the file cannot be read at all, the original is kept under the same kind of name and a new Book starts. A chat message explains both cases. Data from a newer PlayerDex version opens read-only and is never changed. Unreadable achievements are kept as `achievements.broken-<id>.json`. A missing or unreadable PNG shows **Photo unavailable** in the gallery. Unreadable PNGs are moved aside when possible.
 
 See the [settings reference](docs/SETTINGS.md) for defaults and locations. Close Minecraft before editing `dex.json`, then restart to apply changes. Keep the existing `entries` object.
 
 | JSON field | Default | Purpose |
 | --- | --- | --- |
-| `camera.maxPhotoDistance` | `24` | Maximum distance in blocks, from 1 to 64 |
+| `camera.maxPhotoDistance` | `48` | Maximum distance in blocks, from 1 to 64 |
 | `camera.maxPhotosPerPlayer` | `20` | Photos retained per player, from 1 to 100 |
 | `camera.maxZoom` | `4` | Maximum viewfinder zoom, from 1× to 8× |
 | `camera.playerDexZoom` | automatic | On in a clean client, off when Fabric detects a known zoom mod. Set `true` or `false` to override |
@@ -115,7 +115,7 @@ See the [settings reference](docs/SETTINGS.md) for defaults and locations. Close
 | `camera.preferences.choices.COMPACT_SIZE` | `"medium"` | Compact window size. Use `"small"`, `"medium"`, or `"large"` |
 | `camera.preferences.choices.ASPECT` | `"wide"` | Wide, Classic, Standard, Square, or Portrait |
 | `camera.preferences.choices.GRID` | `"off"` | Rule-of-thirds guide |
-| `camera.preferences.choices.QUALITY` | `"low"` | Scene long edge up to 246, 640, 1024, 1536, or 2048 pixels. Native keeps the source size up to 2048 pixels. Smaller crops stay at their source size |
+| `camera.preferences.choices.QUALITY` | `"medium"` | Scene long edge up to 246, 640, 1024, 1536, or 2048 pixels. Native keeps the source size up to 2048 pixels. Smaller crops stay at their source size |
 | `camera.preferences.choices.SCALE` | `"auto"` | Auto or `"1"` through `"5"` |
 | `camera.preferences.choices.DIMMING` | `"0"` | Compact and Minimal have a clear surround by default. Select a percentage to shade the surround |
 | `camera.preferences.choices.MARKERS` | `"brackets"` | Brackets, `"ticks"`, `"corners_only"`, `"name_only"`, `"dot"`, or `"off"` |
@@ -147,7 +147,7 @@ Run from the PlayerDex project directory.
 | Run unit tests | `./gradlew test` | `.\gradlew.bat test` |
 | Start the development client | `./gradlew runClient` | `.\gradlew.bat runClient` |
 
-The build produces `build/libs/playerdex-0.1.0+26.2.jar`. For a regular installation, put it and Fabric API for 26.2 into the `mods` folder of your Minecraft 26.2 Fabric profile.
+The build produces `build/libs/playerdex-0.2.0+26.2.jar`. For a regular installation, put it and Fabric API for 26.2 into the `mods` folder of your Minecraft 26.2 Fabric profile.
 
 Use **Camera Menu → More → Camera rendering hooks** to disable the camera if a renderer or zoom mod conflicts with it. See the manual compatibility checklist in `docs/TESTING.md`. Mod Menu 20.0.3 is optional. Pass `-PwithoutModMenu` to omit it from a development run.
 
@@ -155,7 +155,7 @@ To check framing, enter camera mode with a player and a distinctive landmark in 
 
 For Compact, switch between Small, Medium, and Large and try Portrait at a high GUI scale. Hold the free-cursor key and hover over the format and quality icons in all three styles. The tooltips give the full settings. With players close together or near the viewfinder edges, toggle **Other marker names** and compare the overlay with **Hide nametags** on and off. Check that the main credit line and gallery credits agree with the marked players.
 
-For camera options, change format and style in the Camera Menu and compare group credits across layouts. Hold Alt, click a control, and release Alt while looking at a landmark to check aim restoration. Choose Native and Portrait, take a selfie, then open it with **View last photo** and **Show in book**. Cycle **Hide nametags** beside player labels and a text display, then exit the camera. Confirm that the labels and prior perspective return.
+For camera options, change format and style in the Camera Menu and compare group credits across layouts. Hold Right Shift, click a control, and release it while looking at a landmark to check aim restoration. Choose Native and Portrait, take a selfie, then open it with **View last photo** and **Show in book**. Cycle **Hide nametags** beside player labels and a text display, then exit the camera. Confirm that the labels and prior perspective return.
 
 
 For group credit, photograph three visible players and open all three galleries. Remove the shot from one gallery and check the other two still show it. Remove the final link to delete the PNG. Check **Group Photo** under Achievements, then capture a valid shot at maximum zoom to unlock **Zoom Lens**.
@@ -200,6 +200,6 @@ PlayerDex stores UUIDs, usernames, encounter timestamps, gallery links, photos, 
 
 ## Hypixel compliance
 
-PlayerDex is a passive, cosmetic journal and camera. The player moves, aims, and triggers each shot manually. The optional zoom scales the rendered view and manual turn sensitivity while the viewfinder is active. Selfie uses only vanilla front-facing third person, including its normal positioning and collision. The cursor key toggles the local mouse grab. Nametag modes suppress label drawing for the camera view only. Credits require loaded, rendered player entities inside the aperture, range, terrain line of sight, and minimum visible size. Photos come from the same world framebuffer used for the player's view. The camera pauses passive encounter recording while framing and commits camera credits after a shot. PlayerDex sends no custom packets, calls no Hypixel API, reads no ranks, and generates no input. The PlayerDex contacts Mojang for the optional skin fetch or explicit maintainer profile lookup described in the compliance audit. Rarity and tags are Book displays with no live alerts. Camera markers use the accent color.
+PlayerDex is a passive, cosmetic journal and camera. The player moves, aims, and triggers each shot manually. The optional zoom scales the rendered view and manual turn sensitivity while the viewfinder is active. Selfie uses only vanilla front-facing third person, including its normal positioning and collision. The cursor key toggles the local mouse grab. Nametag modes suppress label drawing for the camera view only. Credits require loaded, rendered player entities inside the aperture, range, terrain line of sight, and minimum visible size. Photos come from the same world framebuffer used for the player's view. The camera pauses passive encounter recording while framing and commits camera credits after a shot. PlayerDex sends no custom packets, calls no Hypixel API, reads no ranks, and generates no input. PlayerDex contacts Mojang only for the optional skin fetch or explicit maintainer profile lookup described in the compliance audit. Rarity and tags are Book displays with no live alerts. Camera markers use the accent color.
 
 Hypixel has **not approved or endorsed** PlayerDex. Use it at your own risk.

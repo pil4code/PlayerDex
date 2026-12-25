@@ -2,12 +2,15 @@ package com.playerdex.data;
 
 import com.playerdex.collection.IdentityRarity;
 import com.playerdex.collection.Rarity;
+import com.google.gson.JsonObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.nio.charset.CharacterCodingException;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -32,7 +35,13 @@ public final class DexStore {
     private final Map<UUID, Long> skinUnavailable = new HashMap<>();
     private boolean notifications = true;
     private boolean dirty;
+    private final Object writeLock = new Object();
+    private long snapshots;
+    private long written;
     private boolean backupNeeded;
+    private boolean copyNeeded;
+    private volatile java.nio.file.Path backupFile;
+    private volatile LoadStatus loadStatus = LoadStatus.OK;
     private boolean readOnly;
     private long collectionRevision;
     private long lifetimePhotos;
@@ -119,63 +128,143 @@ public final class DexStore {
     public static DexStore load(Path path) {
         DexStore store = new DexStore(path);
         try {
-            SavedDex saved = LocalJson.read(path, SavedDex.class);
-            if (saved == null || saved.entries == null || saved.entries.entrySet().stream()
-                    .anyMatch(entry -> entry.getValue() == null || !entry.getValue().uuid().equals(entry.getKey()))) {
-                throw new IllegalArgumentException("Invalid PlayerDex file");
-            }
-            store.rarityList.setEditable(Boolean.TRUE.equals(saved.editorMode));
-            store.entries.putAll(saved.entries);
-            if (saved.me != null && ME.equals(saved.me.uuid())) {
-                store.entries.put(ME, saved.me);
-            }
-            if (saved.photoMetadata != null) {
-                saved.photoMetadata.forEach((filename, info) -> {
-                    if (filename != null && PhotoStore.isPhotoFilename(filename) && PhotoStore.isShared(filename) && info != null) {
-                        store.photoMetadata.put(filename, info);
-                    }
-                });
-            }
-            if (saved.lifetimePhotos == null) {
-                var shared = new HashSet<String>();
-                for (DexEntry entry : store.entries.values()) {
-                    for (String photo : entry.photos()) {
-                        if (PhotoStore.isShared(photo)) {
-                            shared.add(photo);
-                        } else {
-                            store.lifetimePhotos++;
-                        }
-                    }
-                }
-                store.lifetimePhotos += shared.size();
-            } else {
-                store.lifetimePhotos = Math.max(0, saved.lifetimePhotos);
-            }
-            if (saved.skinFetch != null) store.skinFetch = saved.skinFetch;
-            if (saved.profile != null) store.profile = saved.profile;
-            if (saved.skinUnavailable != null) saved.skinUnavailable.forEach((id, time) -> {
-                if (!ME.equals(id) && time != null && time > 0 && store.entries.containsKey(id)) store.skinUnavailable.put(id, time);
-            });
-            store.notifications = !Boolean.FALSE.equals(saved.notifications);
-            store.cameraSettings = saved.camera == null ? CameraSettings.DEFAULT : saved.camera;
-            store.collectionSettings = saved.collection == null ? CollectionSettings.DEFAULT : saved.collection;
-            store.readOnly = saved.formatVersion > FORMAT_VERSION;
-            if (store.readOnly) {
-                LOGGER.warn("PlayerDex data format {} is newer than this version. The file will not be overwritten.",
-                        saved.formatVersion);
-            }
-            store.dirty = saved.formatVersion < FORMAT_VERSION || saved.camera == null || saved.collection == null
-                    || saved.lifetimePhotos == null;
+            store.read(readTree(path));
         } catch (NoSuchFileException ignored) {
             store.dirty = true;
         } catch (IOException | RuntimeException exception) {
             LOGGER.warn("Could not load PlayerDex from {}", path, exception);
-            store.backupNeeded = true;
-            store.dirty = true;
+            if (store.readOnly) {
+                store.loadStatus = LoadStatus.NEWER;
+            } else {
+                store.loadStatus = LoadStatus.RESET;
+                store.backupNeeded = true;
+                store.dirty = true;
+            }
         }
         store.save();
         return store;
     }
+
+    private static JsonObject readTree(Path path) throws IOException {
+        // Virus scanners and sync tools can briefly lock the file. Do not treat that as damage.
+        for (int attempt = 1; ; attempt++) {
+            try {
+                var tree = LocalJson.read(path, JsonObject.class);
+                if (tree == null) throw new IllegalArgumentException("Empty PlayerDex file");
+                return tree;
+            } catch (NoSuchFileException | CharacterCodingException failure) {
+                throw failure;
+            } catch (IOException failure) {
+                if (attempt == 3) throw failure;
+                try { Thread.sleep(100); }
+                catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw failure;
+                }
+            }
+        }
+    }
+
+    /** Reads each section on its own, so one damaged value cannot discard the rest of the Book. */
+    private void read(JsonObject saved) {
+        var damaged = new ArrayList<String>();
+        Integer version = section(saved, "formatVersion", Integer.class, damaged);
+        int formatVersion = version == null ? 0 : version;
+        // Decide this first. A newer file must stay untouched even when parts of it cannot be read.
+        readOnly = formatVersion > FORMAT_VERSION;
+        if (!(saved.get("entries") instanceof JsonObject people)) {
+            throw new IllegalArgumentException("Invalid PlayerDex file");
+        }
+        rarityList.setEditable(Boolean.TRUE.equals(section(saved, "editorMode", Boolean.class, damaged)));
+        for (String key : people.keySet()) {
+            var entry = section(people, key, DexEntry.class, damaged);
+            if (entry != null && entry.uuid().toString().equalsIgnoreCase(key)) entries.put(entry.uuid(), entry);
+            else if (entry != null || people.get(key).isJsonNull()) damaged.add(key);
+        }
+        var me = section(saved, "me", DexEntry.class, damaged);
+        if (me != null && ME.equals(me.uuid())) entries.put(ME, me);
+
+        if (saved.get("photoMetadata") instanceof JsonObject metadata) {
+            for (String filename : metadata.keySet()) {
+                if (!PhotoStore.isPhotoFilename(filename) || !PhotoStore.isShared(filename)) continue;
+                var info = section(metadata, filename, PhotoMetadata.class, damaged);
+                if (info != null) photoMetadata.put(filename, info);
+            }
+        }
+        Long lifetime = section(saved, "lifetimePhotos", Long.class, damaged);
+        lifetimePhotos = lifetime == null ? countPhotos() : Math.max(0, lifetime);
+
+        var fetch = section(saved, "skinFetch", SkinFetchPreferences.class, damaged);
+        if (fetch != null) skinFetch = fetch;
+        var card = section(saved, "profile", ProfileCard.class, damaged);
+        if (card != null) profile = card;
+        if (saved.get("skinUnavailable") instanceof JsonObject unavailable) {
+            for (String key : unavailable.keySet()) {
+                Long time = section(unavailable, key, Long.class, damaged);
+                try {
+                    UUID id = UUID.fromString(key);
+                    if (!ME.equals(id) && time != null && time > 0 && entries.containsKey(id)) skinUnavailable.put(id, time);
+                } catch (IllegalArgumentException invalid) { damaged.add(key); }
+            }
+        }
+        notifications = !Boolean.FALSE.equals(section(saved, "notifications", Boolean.class, damaged));
+        dropUnknownOptions(saved);
+        var camera = section(saved, "camera", CameraSettings.class, damaged);
+        cameraSettings = camera == null ? CameraSettings.DEFAULT : camera;
+        var collection = section(saved, "collection", CollectionSettings.class, damaged);
+        collectionSettings = collection == null ? CollectionSettings.DEFAULT : collection;
+
+        if (readOnly) {
+            loadStatus = LoadStatus.NEWER;
+            LOGGER.warn("PlayerDex data format {} is newer than this version. The file will not be overwritten.", formatVersion);
+        } else if (!damaged.isEmpty()) {
+            loadStatus = LoadStatus.REPAIRED;
+            copyNeeded = true;
+            LOGGER.warn("Skipped {} damaged value(s) in {}", damaged.size(), path);
+        }
+        dirty = formatVersion < FORMAT_VERSION || camera == null || collection == null || lifetime == null || copyNeeded;
+    }
+
+    private static <T> T section(JsonObject parent, String name, Class<T> type, List<String> damaged) {
+        var value = parent.get(name);
+        if (value == null || value.isJsonNull()) return null;
+        try { return LocalJson.convert(value, type); }
+        catch (RuntimeException invalid) {
+            LOGGER.warn("Skipped damaged PlayerDex data at {}: {}", name, invalid.toString());
+            damaged.add(name);
+            return null;
+        }
+    }
+
+    /** Options from other versions would all become the same null enum key, which Gson rejects. */
+    private static void dropUnknownOptions(JsonObject saved) {
+        if (saved.get("camera") instanceof JsonObject camera && camera.get("preferences") instanceof JsonObject preferences
+                && preferences.get("choices") instanceof JsonObject choices) {
+            var known = new HashSet<String>();
+            for (var option : CameraPreferences.Option.values()) known.add(option.name());
+            for (String key : List.copyOf(choices.keySet())) if (!known.contains(key)) choices.remove(key);
+        }
+    }
+
+    private long countPhotos() {
+        long total = 0;
+        var shared = new HashSet<String>();
+        for (DexEntry entry : entries.values()) for (String photo : entry.photos()) {
+            if (PhotoStore.isShared(photo)) shared.add(photo);
+            else total++;
+        }
+        return total + shared.size();
+    }
+
+    public LoadStatus loadStatus() { return loadStatus; }
+
+    /** Name of the preserved original after a repair or reset, or null. */
+    public String backupName() {
+        var file = backupFile;
+        return file == null ? null : file.getFileName().toString();
+    }
+
+    public enum LoadStatus { OK, REPAIRED, RESET, NEWER }
 
     public synchronized Path folder() { return path.getParent(); }
 
@@ -233,6 +322,12 @@ public final class DexStore {
             rarityCache.remove(entry.uuid());
         }
         observeCollectionChange(previous, entry);
+    }
+
+    /** Applies an edit to the current entry, so it cannot overwrite a photo saved at the same moment. */
+    public synchronized void update(UUID id, java.util.function.UnaryOperator<DexEntry> change) {
+        var current = entries.get(id);
+        if (current != null) put(change.apply(current));
     }
 
     synchronized boolean commitPhotos(Collection<DexEntry> updates, Map<String, PhotoMetadata> additions, Collection<String> removals) {
@@ -324,6 +419,12 @@ public final class DexStore {
         return collectionSettings;
     }
 
+    public synchronized void toggleAchievementToasts() {
+        collectionSettings = new CollectionSettings(!collectionSettings.achievementToasts(),
+                collectionSettings.shinySparkles(), collectionSettings.noteMaxLength(), collectionSettings.uiEffects());
+        dirty = true;
+    }
+
     public synchronized void toggleUiEffects() {
         collectionSettings = new CollectionSettings(collectionSettings.achievementToasts(),
                 collectionSettings.shinySparkles(), collectionSettings.noteMaxLength(), !collectionSettings.uiEffects());
@@ -396,31 +497,46 @@ public final class DexStore {
         dirty = true;
     }
 
-    public synchronized boolean save() {
-        if (readOnly) {
-            return false;
-        }
-        if (!dirty) {
-            return true;
-        }
-        try {
-            if (backupNeeded) {
-                // Until the backup succeeds, keep the original file untouched.
-                Path backup = LocalJson.backup(path);
-                if (backup != null) {
-                    LOGGER.warn("Moved unreadable PlayerDex data to {}", backup);
-                }
-                backupNeeded = false;
-            }
+    /**
+     * Copies the data under the store lock and writes it outside that lock, so the game never waits for the disk.
+     * Never take the store lock while holding {@code writeLock}. Photo commits already hold the store lock here.
+     */
+    public boolean save() {
+        SavedDex snapshot;
+        long ticket;
+        synchronized (this) {
+            if (readOnly) return false;
+            if (!dirty) return true;
             var playerEntries = new HashMap<>(entries);
             var me = playerEntries.remove(ME);
-            LocalJson.write(path, new SavedDex(FORMAT_VERSION, notifications, cameraSettings, collectionSettings, playerEntries,
-                    photoMetadata, lifetimePhotos, me, editorMode(), skinFetch, skinUnavailable, profile));
+            snapshot = new SavedDex(FORMAT_VERSION, notifications, cameraSettings, collectionSettings, playerEntries,
+                    new HashMap<>(photoMetadata), lifetimePhotos, me, editorMode(), skinFetch,
+                    new HashMap<>(skinUnavailable), profile);
+            ticket = ++snapshots;
             dirty = false;
-        } catch (IOException | RuntimeException exception) {
-            LOGGER.warn("Could not save PlayerDex to {}", path, exception);
         }
-        return !dirty;
+        synchronized (writeLock) {
+            // A later snapshot already contains everything in this one.
+            if (ticket < written) return true;
+            try {
+                preserveOriginal();
+                LocalJson.write(path, snapshot);
+                written = ticket;
+                return true;
+            } catch (IOException | RuntimeException exception) {
+                LOGGER.warn("Could not save PlayerDex to {}", path, exception);
+            }
+        }
+        synchronized (this) { dirty = true; }
+        return false;
+    }
+
+    /** Until the backup succeeds, the original file stays untouched. */
+    private void preserveOriginal() throws IOException {
+        if (!backupNeeded && !copyNeeded) return;
+        backupFile = backupNeeded ? LocalJson.backup(path) : LocalJson.copyBackup(path);
+        if (backupFile != null) LOGGER.warn("Kept the damaged PlayerDex data as {}", backupFile);
+        backupNeeded = copyNeeded = false;
     }
 
     private record SavedDex(int formatVersion, Boolean notifications, CameraSettings camera,

@@ -27,13 +27,13 @@ public final class FreshInstallTests {
             check(!dex.skinFetchPreferences().automatic() && dex.skinFetchPreferences().needsConsent(), "Mojang fetching is opt-in");
             check(dex.collectionSettings().uiEffects() && dex.collectionSettings().achievementToasts()
                     && dex.collectionSettings().noteMaxLength() == 200, "Collection and effects defaults");
-            check(camera.maxPhotoDistance() == 24 && camera.maxPhotosPerPlayer() == 20 && camera.maxZoom() == 4
+            check(camera.maxPhotoDistance() == 48 && camera.maxPhotosPerPlayer() == 20 && camera.maxZoom() == 4
                     && camera.maxSubjects() == 3, "Distance, gallery cap, zoom and subject defaults");
             check(camera.flash() && camera.shutterSound() && camera.freezeFrame() && camera.developPreview()
                     && camera.savedMessage() && camera.scaleSensitivity() && camera.playerDexZoom() == null, "Capture defaults");
             var choices = Map.ofEntries(
                     Map.entry(Option.SCOPE, "hypixel"), Map.entry(Option.NAMETAGS, "off"), Map.entry(Option.PAUSED, "off"),
-                    Map.entry(Option.SHORTCUT, "auto"), Map.entry(Option.ASPECT, "wide"), Map.entry(Option.QUALITY, "low"),
+                    Map.entry(Option.SHORTCUT, "auto"), Map.entry(Option.ASPECT, "wide"), Map.entry(Option.QUALITY, "medium"),
                     Map.entry(Option.STYLE, "camera_body"), Map.entry(Option.GRID, "off"), Map.entry(Option.STORAGE_CAP, "1024"),
                     Map.entry(Option.HIGH_CONTRAST, "off"), Map.entry(Option.DISPLAY_QUALITY, "original"),
                     Map.entry(Option.WELCOME_SEEN, "off"), Map.entry(Option.HOOKS, "on"), Map.entry(Option.SCALE, "auto"),

@@ -55,6 +55,16 @@ public final class TextFit {
         if (!visible.equals(full) && bounds.contains(mouseX, mouseY)) g.setTooltipForNextFrame(component, mouseX, mouseY);
     }
 
+    /** Messages on an otherwise empty page can use as many lines as they need. */
+    static void wrapped(GuiGraphicsExtractor g, Font font, Component text, BookLayout.Rect area, int color) {
+        int y = area.y();
+        for (var line : font.split(text, Math.max(1, area.width()))) {
+            if (y + 9 > area.bottom()) break;
+            g.text(font, line, area.x(), y, color, false);
+            y += 11;
+        }
+    }
+
     static void draw(GuiGraphicsExtractor g, Font font, String text, BookLayout.Rect bounds,
                      boolean centered, int color, int mouseX, int mouseY) {
         draw(g, font, Component.literal(text), bounds, centered, color, mouseX, mouseY);

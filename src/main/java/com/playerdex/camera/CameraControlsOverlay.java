@@ -148,9 +148,19 @@ final class CameraControlsOverlay {
             return;
         }
         if (hit.action == CameraAction.QUALITY) {
-            String code = settings.preferences().quality().label().substring(0, 1);
-            float scale = hit.area.height() >= font.lineHeight + 2 && hit.area.width() >= font.width(code) + 2 ? 1 : 0.5f;
-            CameraUi.text(g, font, hit.area, code, color, scale, 1, false);
+            // Rising bars. Four fit inside the smallest button, so some neighboring steps share a bar.
+            int steps = 4;
+            int levels = com.playerdex.data.PhotoQuality.values().length;
+            int lit = Math.ceilDiv((settings.preferences().quality().ordinal() + 1) * steps, levels);
+            int bar = Math.max(1, (hit.area.width() - 6) / (steps * 2 - 1));
+            int left = hit.area.x() + (hit.area.width() - bar * (steps * 2 - 1)) / 2;
+            int tall = Math.max(steps, hit.area.height() - 6);
+            int base = hit.area.y() + (hit.area.height() + tall) / 2;
+            for (int i = 0; i < steps; i++) {
+                int x = left + i * bar * 2;
+                g.fill(x, base - tall * (i + 1) / steps, x + bar, base,
+                        i < lit ? color : 0xFF56666A);
+            }
             return;
         }
         var icon = switch (hit.action) {

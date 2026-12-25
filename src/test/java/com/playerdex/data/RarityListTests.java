@@ -65,11 +65,11 @@ public final class RarityListTests {
         check(list.rules().tags().get(added.id()).label().equals("Renamed label"), "Renaming preserves the ID");
         list.deleteTag(added.id());
         check(list.rules().players().get(migrated.ref().key()).tags().isEmpty(), "Deleting removes assignments");
-        check(list.undo() && list.rules().players().get(migrated.ref().key()).tags().contains(added.id()), "Undo restores last backup");
         try (var backups = Files.list(root)) {
             check(backups.filter(p -> p.getFileName().toString().startsWith("rarity_list.backup.")).count() == 5,
                     "Exactly five backups after rotation");
         }
+        check(list.undo() && list.rules().players().get(migrated.ref().key()).tags().contains(added.id()), "Undo restores last backup");
         export = LocalJson.read(list.export(), com.google.gson.JsonObject.class);
         check(export.has("tagDefinitions") && !export.has("resolvedProfiles") && !export.has("removedTags"), "Export matches the bundled format");
 

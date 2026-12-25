@@ -212,7 +212,7 @@ public final class CameraLoadTest implements FabricClientGameTest {
         } catch (ReflectiveOperationException ex) { throw new AssertionError(ex); }
     }
 
-    private static void spawn(Minecraft client, UUID id, String name, double x, double z, int entityId) {
+    public static void spawn(Minecraft client, UUID id, String name, double x, double z, int entityId) {
         var profile = new GameProfile(id, name);
         var player = new RemotePlayer(client.level, profile);
         player.setId(entityId);

@@ -153,16 +153,6 @@ final class BookTheme {
         ((PaperButton) button).mark = conflict ? UiIcon.WARNING : null;
     }
 
-    static UiIcon rarityMark(Rarity rarity) {
-        return switch (rarity) {
-            case COMMON -> UiIcon.CIRCLE;
-            case UNCOMMON -> UiIcon.SQUARE;
-            case RARE -> UiIcon.DIAMOND;
-            case EPIC -> UiIcon.STAR;
-            case LEGENDARY -> UiIcon.SPARK;
-        };
-    }
-
     enum Tab {
         DEX(Component.translatable("playerdex.ui.dex"), UiIcon.BOOK),
         GALLERY(Component.translatable("playerdex.ui.gallery"), UiIcon.PHOTO),

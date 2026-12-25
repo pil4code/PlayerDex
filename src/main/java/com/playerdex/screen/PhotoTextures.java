@@ -88,6 +88,16 @@ public final class PhotoTextures implements AutoCloseable {
         return true;
     }
 
+    /** Height of a loaded photo after it is fitted into the given area. */
+    int fittedHeight(UUID owner, String name, int width, int height) {
+        for (var item : loaded.entrySet()) {
+            if (!item.getKey().owner().equals(owner) || !item.getKey().name().equals(name)) continue;
+            var texture = item.getValue();
+            return Math.round(texture.height() * Math.min(width / (float) texture.width(), height / (float) texture.height()));
+        }
+        return height;
+    }
+
     private static void placeholder(GuiGraphicsExtractor g, int x, int y, int w, int h, int alpha) {
         g.fill(x, y, x + w, y + h, (alpha << 24) | 0xF6E9CF);
         if (w < 8 || h < 10) return;

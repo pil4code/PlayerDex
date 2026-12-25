@@ -18,6 +18,10 @@ public final class SkinFetchQueue {
     static final int INITIAL_CONCURRENCY = 2;
     private static final long MAX_BACKOFF = Duration.ofMinutes(5).toNanos();
     private static final long UNAVAILABLE_RETRY = Duration.ofDays(7).toMillis();
+    // One broken profile must not hold up the queue. Allow more attempts while the service itself may be down.
+    private static final int ATTEMPTS_WHEN_ONLINE = 4;
+    private static final int ATTEMPTS_WHEN_UNKNOWN = 8;
+    private final java.util.Set<UUID> givenUp = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private final DexStore dex;
     private final SkinDisk disk;
     private final Service service;
@@ -54,6 +58,7 @@ public final class SkinFetchQueue {
     public synchronized void start() {
         if (stopped || active != null && !active.automatic) return;
         if (active != null) stop(State.CANCELLED);
+        givenUp.clear();
         start(false);
     }
 
@@ -104,6 +109,7 @@ public final class SkinFetchQueue {
         long now = clock.getAsLong();
         for (var entry : dex.entries()) {
             if (active != session) return;
+            if (session.automatic && givenUp.contains(entry.uuid())) continue;
             var unavailable = dex.skinUnavailableAt(entry.uuid());
             if (session.automatic && unavailable != null && now - unavailable < UNAVAILABLE_RETRY) continue;
             if (!disk.available(entry.uuid())) missing.add(new Work(entry.uuid(), epoch, 0));
@@ -121,6 +127,7 @@ public final class SkinFetchQueue {
         if (session.pending.isEmpty() && session.inFlight.isEmpty()) {
             active = null;
             nextScan = System.nanoTime() + scanInterval;
+            if (session.done > 0) LocalFiles.submit(dex::save);
             if (!session.automatic || session.total > 0) publish(session, State.DONE);
             return;
         }
@@ -162,8 +169,8 @@ public final class SkinFetchQueue {
                 if (fetched != null) LocalFiles.submit(() -> {
                     if (disk.save(id, work.epoch(), fetched.hash(), clock.getAsLong(), fetched.pixels(),
                             true, () -> active == session)) {
+                        // The regular autosave stores this. Writing the whole Book per skin is wasteful.
                         dex.updateSkinAvailability(id, work.epoch(), null);
-                        dex.save();
                     }
                     return null;
                 }).get();
@@ -183,6 +190,8 @@ public final class SkinFetchQueue {
         session.inFlight.remove(work.id());
         if (failure == null) {
             session.done++;
+            session.answered = true;
+            session.parallelism = Math.min(INITIAL_CONCURRENCY, session.parallelism + 1);
             if (unavailable) {
                 session.unavailable++;
                 dex.updateSkinAvailability(work.id(), work.epoch(), clock.getAsLong());
@@ -190,6 +199,11 @@ public final class SkinFetchQueue {
         } else if (failure instanceof PermanentFailure && !session.automatic) {
             stop(State.FAILED);
             return;
+        } else if (!(failure instanceof RateLimited)
+                && work.attempts() + 1 >= (session.answered ? ATTEMPTS_WHEN_ONLINE : ATTEMPTS_WHEN_UNKNOWN)) {
+            givenUp.add(work.id());
+            session.done++;
+            session.unavailable++;
         } else {
             int retries = Math.min(64, work.attempts() + 1);
             session.parallelism = Math.max(1, session.parallelism / 2);
@@ -219,6 +233,7 @@ public final class SkinFetchQueue {
         long nextSend = started;
         int parallelism = INITIAL_CONCURRENCY;
         int total, done, unavailable;
+        boolean answered;
 
         Session(boolean automatic) { this.automatic = automatic; }
     }

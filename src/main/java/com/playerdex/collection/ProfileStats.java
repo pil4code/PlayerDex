@@ -56,12 +56,13 @@ public record ProfileStats(DexStats totals, List<DexEntry> mostSeen, List<DexEnt
         private Revision stored;
         private ProfileStats current;
         private boolean loading;
+        private long retryAt;
 
         synchronized ProfileStats get(DexStore dex, PhotoStore photos, AchievementLog log) {
             long now = System.currentTimeMillis();
             var revision = new Revision(dex.collectionRevision(), log.revision(),
                     java.time.LocalDate.now().toEpochDay());
-            if (!revision.equals(stored) && !loading) {
+            if (!revision.equals(stored) && !loading && now >= retryAt) {
                 loading = true;
                 CompletableFuture.supplyAsync(() -> compute(dex, photos.all(), log, now))
                         .whenComplete((stats, failure) -> ready(revision, stats));
@@ -71,8 +72,12 @@ public record ProfileStats(DexStats totals, List<DexEntry> mostSeen, List<DexEnt
 
         private synchronized void ready(Revision revision, ProfileStats stats) {
             loading = false;
+            if (stats == null) {
+                retryAt = System.currentTimeMillis() + 5000;
+                return;
+            }
             stored = revision;
-            if (stats != null) current = stats;
+            current = stats;
         }
     }
 }

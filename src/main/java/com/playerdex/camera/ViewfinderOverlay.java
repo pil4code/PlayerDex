@@ -165,7 +165,14 @@ final class ViewfinderOverlay {
                     count.right() - zoomArea.x(), zoomArea.height());
         }
         if (layout.iconReadout() && zoomArea != null) {
-            CameraUi.icon(g, zoomArea, CameraUi.Icon.ZOOM, 1, DISPLAY);
+            // Too narrow for both readouts. Show the zoom while it is in use, otherwise the number of players.
+            var area = new CameraBounds(zoomArea.x(), zoomArea.y(), count.right() - zoomArea.x(), zoomArea.height());
+            if (zoom > 1.04) {
+                String label = String.format(com.playerdex.UiText.locale(), "%.1f×", zoom);
+                float fit = (area.width() - 2f) / font.width(label);
+                CameraUi.text(g, font, area, label, DISPLAY, Math.clamp(fit, 0.35f, readoutScale(font, area, 0.85f)), 1, false);
+            } else iconCount(g, font, area, CameraUi.Icon.PERSON, subjects.size());
+            count = null;
         } else {
             String label = String.format(com.playerdex.UiText.locale(), "%.1f×", zoom);
             if (!settings.zoomEnabled() && body && zoomArea != null && font.width(com.playerdex.UiText.get("playerdex.camera.external_zoom", label)) + 2 <= zoomArea.width()) {
@@ -176,12 +183,12 @@ final class ViewfinderOverlay {
         }
         String inFrame = com.playerdex.UiText.number(subjects.size()) + com.playerdex.UiText.get("playerdex.ui.in_frame");
         if (count != null && (compact || font.width(inFrame) * 0.85f + 2 > count.width())) {
-            iconCount(g, font, count, CameraUi.Icon.PERSON, subjects.size(), layout.iconReadout());
-        } else {
+            iconCount(g, font, count, CameraUi.Icon.PERSON, subjects.size());
+        } else if (count != null) {
             CameraUi.text(g, font, count, inFrame, DISPLAY, readoutScale(font, count, 0.85f), 1, false);
         }
         if (layout.film() != null) {
-            iconCount(g, font, layout.film(), CameraUi.Icon.FILM, photos, false);
+            iconCount(g, font, layout.film(), CameraUi.Icon.FILM, photos);
         }
         if (credit != null && !subjects.isEmpty() && !settings.preferences().get(Option.MARKERS).equals("off")) {
             String name = subjects.getFirst().subject().name();
@@ -196,11 +203,7 @@ final class ViewfinderOverlay {
     }
 
     private static void iconCount(GuiGraphicsExtractor g, Font font, CameraBounds area, CameraUi.Icon icon,
-                                  long count, boolean iconsOnly) {
-        if (iconsOnly) {
-            CameraUi.icon(g, area, icon, 1, DISPLAY);
-            return;
-        }
+                                  long count) {
         int iconWidth = Math.min(10, area.width() / 2);
         CameraUi.icon(g, new CameraBounds(area.x(), area.y(), iconWidth, area.height()), icon, 1, DISPLAY);
         int textWidth = area.width() - iconWidth;

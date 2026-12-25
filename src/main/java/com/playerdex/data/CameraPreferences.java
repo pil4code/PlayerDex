@@ -22,7 +22,7 @@ public record CameraPreferences(Map<Option, String> choices, Integer minimumSubj
     }
 
     public String get(Option option) {
-        return choices.getOrDefault(option, option.values.getFirst());
+        return choices.getOrDefault(option, option.fallback());
     }
 
     public boolean enabled(Option option) {
@@ -35,8 +35,7 @@ public record CameraPreferences(Map<Option, String> choices, Integer minimumSubj
 
     public CameraPreferences cycle(Option option, boolean advanced) {
         var available = option.values.stream().filter(v -> advanced || v.equals(get(option)) ||
-                !(option == Option.ASPECT && v.equals("standard") || option == Option.QUALITY &&
-                        (v.equals("medium") || v.equals("high")) || option == Option.MARKERS && v.equals("dot"))).toList();
+                !(option == Option.ASPECT && v.equals("standard") || option == Option.QUALITY && v.equals("high") || option == Option.MARKERS && v.equals("dot"))).toList();
         int index = available.indexOf(get(option));
         return with(option, available.get((index + 1) % available.size()));
     }
@@ -144,6 +143,8 @@ public record CameraPreferences(Map<Option, String> choices, Integer minimumSubj
             this.title = title;
             this.values = List.of(values);
         }
+
+        private String fallback() { return this == QUALITY ? "medium" : values.getFirst(); }
 
         public String title() {
             return com.playerdex.UiText.get(title);

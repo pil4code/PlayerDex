@@ -7,6 +7,7 @@
   "entrypoints": {
     "fabric-client-gametest": [
       "com.playerdex.screen.BookStatsGameTest",
+      "com.playerdex.screen.LiveUpdateGameTest",
       "com.playerdex.testing.CameraLoadTest",
       "com.playerdex.skin.SkinScreenGameTest",
       "com.playerdex.testing.TourGameTest",

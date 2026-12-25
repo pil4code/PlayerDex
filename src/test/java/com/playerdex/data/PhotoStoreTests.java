@@ -83,6 +83,9 @@ public final class PhotoStoreTests {
                 "Featured photo persists through a rename and reload");
         var after = dex.get(PLAYER).withPhotos(List.of("222.png"));
         expect(after.featuredPhoto() == null && after.portrait().equals("222.png"), "Removed portrait falls back to latest");
+        var card = ProfileCard.DEFAULT.withPhoto("");
+        expect("".equals(card.featuredPhoto()) && ProfileCard.DEFAULT.withPhoto("../dex.json").featuredPhoto() == null,
+                "A cleared profile photo is not the same as never choosing one");
         expect(after.withFeaturedPhoto("../dex.json").featuredPhoto() == null, "Outside paths cannot be featured");
     }
 

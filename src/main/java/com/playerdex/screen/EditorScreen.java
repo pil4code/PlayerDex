@@ -54,6 +54,11 @@ final class EditorScreen extends Screen {
     private RarityList.Profile lookedUp;
     private SkinDisk.Pixels lookedUpSkin;
     private Component status = Component.empty();
+    // Saved after a short pause in typing, so a whole note is one undo step.
+    private static final int NOTE_DELAY = 15;
+    private RarityList.Ref draftRef;
+    private String draft;
+    private int draftTicks;
 
     EditorScreen(DexBookScreen book, DexStore dex, EncounterTracker tracker, UUID initial) {
         super(Component.translatable("playerdex.editor.title"));
@@ -102,7 +107,7 @@ final class EditorScreen extends Screen {
         if (!tags) ribbons = new BookRibbons(filters, this::addRenderableWidget, () -> { page = 0; refreshRoster(); },
                 dex.collectionSettings().uiEffects(), false, layout,
                 List.of(new BookRibbons.Spec("rarity", UiIcon.DIAMOND, () -> java.util.Arrays.stream(Rarity.values())
-                                .map(tier -> new BookRibbons.Choice(tier.name(), Component.literal(tier.nameText()))).toList()),
+                                .map(tier -> new BookRibbons.Choice(tier.name(), Component.literal(tier.nameText()), null, BookTheme.gem(tier))).toList()),
                         new BookRibbons.Spec("tags", UiIcon.TAG_GRID, () -> list.rules().tags().values().stream()
                                 .map(tag -> new BookRibbons.Choice(tag.id(), Component.literal(tag.label()), TagChip.icon(tag.icon()))).toList())));
     }
@@ -149,10 +154,13 @@ final class EditorScreen extends Screen {
                 return new RarityList.Player(current.uuid(), current.name(), wanted == options.length ? null : options[wanted], current.note(), current.tags());
             }));
         });
-        form.add(r -> field(r, "playerdex.ui.write_a_note", p.note(), 200, value -> LocalFiles.submit(() -> {
-            list.update(p.ref(), current -> new RarityList.Player(current.uuid(), current.name(), current.tier(), value, current.tags()));
-            return null;
-        }).exceptionally(failure -> { minecraft.execute(() -> error(failure)); return null; })));
+        boolean editing = draftRef != null && draftRef.key().equals(p.ref().key());
+        form.add(r -> field(r, "playerdex.ui.write_a_note", editing ? draft : p.note(), 200, value -> {
+            if (draftRef != null && !draftRef.key().equals(p.ref().key())) saveDraft();
+            draftRef = p.ref();
+            draft = value;
+            draftTicks = NOTE_DELAY;
+        }));
         form.add(r -> label("playerdex.editor.tag_limit", r, UiText.number(p.tags().size()), UiText.number(RarityList.TAG_LIMIT)));
         var choices = new ArrayList<>(list.rules().tags().values());
         for (String key : p.tags()) if (!list.rules().tags().containsKey(key) && key.matches("[a-z0-9_-]{1,64}"))
@@ -177,6 +185,20 @@ final class EditorScreen extends Screen {
                     () -> { list.remove(p.ref()); return null; })).active = list.rules().players().containsKey(p.ref().key());
             button("playerdex.editor.open_dex", r.column(1, 2, 3), () -> book.focusEntry(p.uuid())).active = seen(p);
         });
+    }
+
+    private void saveDraft() {
+        if (draftRef == null || draftTicks == 0) return;
+        draftTicks = 0;
+        var ref = draftRef;
+        String value = draft;
+        LocalFiles.submit(() -> {
+            list.update(ref, current -> new RarityList.Player(current.uuid(), current.name(), current.tier(), value, current.tags()));
+            return null;
+        }).whenComplete((done, failure) -> minecraft.execute(() -> {
+            if (ref == draftRef && value.equals(draft) && draftTicks == 0) { draftRef = null; draft = null; }
+            if (failure != null) error(failure);
+        }));
     }
 
     private void tagForm(List<Consumer<Rect>> form) {
@@ -290,9 +312,10 @@ final class EditorScreen extends Screen {
     }
 
     private void work(Callable<?> action) {
+        saveDraft();
         LocalFiles.submit(action).whenComplete((value, failure) -> minecraft.execute(() -> {
             if (minecraft.gui.screen() != this) return;
-            if (failure == null) status = Component.translatable("playerdex.rarity.updated");
+            if (failure == null) status = Component.translatable(Boolean.FALSE.equals(value) ? "playerdex.editor.undo_empty" : "playerdex.rarity.updated");
             else error(failure);
             if (tagId != null && !list.rules().tags().containsKey(tagId)) { tagId = null; tagName = ""; }
             rebuildWidgets();
@@ -403,6 +426,8 @@ final class EditorScreen extends Screen {
     private static Rect insetLeft(Rect r, int n) { return new Rect(r.x() + Math.min(n, r.width()), r.y(), r.width() - n, r.height()); }
 
     @Override public void tick() {
+        if (draftTicks > 1) draftTicks--;
+        else saveDraft();
         if (resolve != null) resolve.setMessage(Component.translatable(lookup.busy() ? "gui.cancel" : "playerdex.editor.resolve"));
     }
 
@@ -453,6 +478,7 @@ final class EditorScreen extends Screen {
     }
 
     @Override public void removed() {
+        saveDraft();
         if (lookup != null) { lookup.close(); lookup = null; }
         skins.close();
     }

@@ -29,7 +29,8 @@ public final class EntryQuery {
                 ? Comparator.<DexEntry, Rarity>comparing(entry -> rarity.apply(entry).tier()).reversed()
                     .thenComparingInt(IdentityRarity::length).thenComparingLong(DexEntry::timesSeen)
                 : sort.order;
-        return entries.stream().filter(entry -> needle.isEmpty() || entry.username().toLowerCase(Locale.ROOT).contains(needle))
+        return entries.stream().filter(entry -> needle.isEmpty() || entry.username().toLowerCase(Locale.ROOT).contains(needle)
+                        || entry.note().toLowerCase(Locale.ROOT).contains(needle))
                 .filter(entry -> (!filter.active("favorite") || entry.favorite())
                         && (!filter.active("photo") || !entry.photos().isEmpty())
                         && (!filter.active("note") || !entry.note().isBlank())

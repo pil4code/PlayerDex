@@ -65,6 +65,10 @@ public final class PhotoStore {
     }
 
     public void applyConfiguredLimit() {
+        synchronized (dex) { trimGalleries(); }
+    }
+
+    private void trimGalleries() {
         var updates = new HashMap<UUID, DexEntry>();
         var expired = new ArrayList<Link>();
         for (DexEntry entry : dex.galleries()) {
@@ -152,6 +156,10 @@ public final class PhotoStore {
     }
 
     public boolean delete(UUID player, String filename) throws IOException {
+        synchronized (dex) { return unlink(player, filename); }
+    }
+
+    private boolean unlink(UUID player, String filename) throws IOException {
         DexEntry entry = dex.get(player);
         if (entry == null || !entry.photos().contains(filename)) {
             return true;
@@ -241,6 +249,10 @@ public final class PhotoStore {
     }
 
     public boolean deleteCapture(SavedPhoto photo) throws IOException {
+        synchronized (dex) { return unlinkCapture(photo); }
+    }
+
+    private boolean unlinkCapture(SavedPhoto photo) throws IOException {
         if (!isShared(photo.filename)) {
             return delete(photo.owner, photo.filename);
         }

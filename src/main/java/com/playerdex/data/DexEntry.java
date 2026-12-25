@@ -22,9 +22,15 @@ public record DexEntry(UUID uuid, String username, long firstSeen, long lastSeen
         photos = photos == null || photos.isEmpty() ? List.of() : photos.stream()
                 .filter(Objects::nonNull).filter(PhotoStore::isPhotoFilename).distinct().toList();
         featuredPhoto = featuredPhoto != null && photos.contains(featuredPhoto) ? featuredPhoto : null;
-        note = note == null ? "" : note.substring(0, Math.min(note.length(), CollectionSettings.MAX_NOTE_LENGTH));
+        note = note == null ? "" : shorten(note, CollectionSettings.MAX_NOTE_LENGTH);
         identity = identity == null ? IdentityFacts.EMPTY : identity;
         capeType = capeType == null || capeType.isBlank() ? null : capeType;
+    }
+
+    /** Never leaves half of an emoji at the end. */
+    private static String shorten(String text, int limit) {
+        if (text.length() <= limit) return text;
+        return text.substring(0, Character.isHighSurrogate(text.charAt(limit - 1)) ? limit - 1 : limit);
     }
 
     public DexEntry(UUID uuid, String username, long firstSeen, long lastSeen, long timesSeen,

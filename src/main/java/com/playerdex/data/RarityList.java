@@ -85,7 +85,8 @@ public final class RarityList {
         var current = new Player(id, name, existing.tier(), existing.note(), existing.tags());
         if (!current.equals(effective.players().get(key(id, null))) || pending != null) {
             replace(data, current.ref(), encode(current));
-            save(data);
+            // The mod makes this change by itself. It must not use up an undo step.
+            save(data, false);
         }
     }
 
@@ -125,7 +126,7 @@ public final class RarityList {
         item.addProperty("lastChecked", profile.lastChecked());
         cache.add(fold(profile.name()), item);
         data.add("resolvedProfiles", cache);
-        save(data);
+        save(data, false);
     }
 
     public synchronized Profile cached(UUID id) {
@@ -183,7 +184,18 @@ public final class RarityList {
         if (!editable || Files.notExists(backup(1))) return false;
         var previous = LocalJson.read(backup(1), JsonObject.class);
         if (previous == null) return false;
-        save(previous);
+        // Looked-up names are not an edit, so keep them.
+        var current = raw();
+        if (current.has("resolvedProfiles")) previous.add("resolvedProfiles", current.get("resolvedProfiles"));
+        save(previous, false);
+        for (int index = 1; index <= BACKUPS; index++) {
+            if (index < BACKUPS && Files.exists(backup(index + 1))) {
+                Files.move(backup(index + 1), backup(index), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            } else {
+                Files.deleteIfExists(backup(index));
+                break;
+            }
+        }
         return true;
     }
 
@@ -215,10 +227,12 @@ public final class RarityList {
 
     private Path backup(int number) { return path.resolveSibling("rarity_list.backup." + number + ".json"); }
 
-    private void save(JsonObject data) throws IOException {
+    private void save(JsonObject data) throws IOException { save(data, true); }
+
+    private void save(JsonObject data, boolean undoable) throws IOException {
         Rules next = parse(merged(data));
         var cache = parseProfiles(data);
-        if (Files.isRegularFile(path)) {
+        if (undoable && Files.isRegularFile(path)) {
             for (int index = BACKUPS; index > 1; index--) {
                 if (Files.exists(backup(index - 1))) Files.copy(backup(index - 1), backup(index), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             }
@@ -443,7 +457,7 @@ public final class RarityList {
         public Pin pin(UUID id) { return id == null ? null : pins.get(id); }
         public Pin pin(DexEntry entry) {
             var pin = pin(entry.uuid());
-            return pin == null && pending(entry.username()) ? DEFAULTS.pendingNames.get(fold(entry.username())) : pin;
+            return pin == null && pending(entry.username()) ? pendingNames.get(fold(entry.username())) : pin;
         }
         public boolean pending(String name) { return pendingNames.containsKey(fold(name)); }
     }

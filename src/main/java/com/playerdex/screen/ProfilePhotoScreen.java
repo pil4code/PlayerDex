@@ -45,6 +45,10 @@ final class ProfilePhotoScreen extends Screen {
         return photo.owner().equals(DexStore.ME) || photo.metadata().subjects().contains(DexStore.ME);
     }
 
+    @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        return com.playerdex.PlayerDexClient.closeBook(this, event) || super.keyPressed(event);
+    }
+
     @Override protected void init() {
         layout = BookLayout.fit(width, height);
         cells.clear();
@@ -59,7 +63,7 @@ final class ProfilePhotoScreen extends Screen {
         addRenderableWidget(BookTheme.button(Component.translatable("gui.back"), ignored -> onClose(), back.x(), back.y(), back.width(), back.height()));
         var clear = layout.left().line(layout.left().bottom() - 14, 14).column(1, 2, 3);
         addRenderableWidget(BookTheme.button(Component.translatable("playerdex.profile.clear_photo"), ignored -> select(null),
-                clear.x(), clear.y(), clear.width(), clear.height())).active = dex.profile().featuredPhoto() != null;
+                clear.x(), clear.y(), clear.width(), clear.height())).active = !"".equals(dex.profile().featuredPhoto());
         move(0);
     }
 
@@ -76,7 +80,7 @@ final class ProfilePhotoScreen extends Screen {
     }
 
     private void select(PhotoStore.SavedPhoto photo) {
-        dex.updateProfile(card -> card.withPhoto(photo == null ? null : photo.key()));
+        dex.updateProfile(card -> card.withPhoto(photo == null ? "" : photo.key()));
         onClose();
     }
 
@@ -85,8 +89,14 @@ final class ProfilePhotoScreen extends Screen {
         var left = layout.left();
         var right = layout.right();
         TextFit.draw(g, font, title, left.line(left.y(), 12), false, BookTheme.INK, x, y);
-        if (photos.isEmpty()) TextFit.draw(g, font, Component.translatable("playerdex.profile.no_personal_photos"),
-                left.line(layout.body(false).y(), 13), false, BookTheme.MUTED, x, y);
+        if (photos.isEmpty()) {
+            var area = layout.body(false);
+            for (var line : font.split(Component.translatable("playerdex.profile.no_personal_photos",
+                    com.playerdex.PlayerDexClient.cameraKeyName(), minecraft.options.keyTogglePerspective.getTranslatedKeyMessage()), Math.max(1, area.width()))) {
+                g.text(font, line, area.x(), area.y() + 2, BookTheme.MUTED, false);
+                area = area.after(11);
+            }
+        }
         TextFit.draw(g, font, Component.translatable("playerdex.ui.page_count", UiText.number(page + 1), UiText.number(pages())),
                 new Rect(right.x() + 18, right.bottom() - 14, right.width() - 36, 14), true, BookTheme.MUTED, x, y);
         super.extractRenderState(g, x, y, delta);

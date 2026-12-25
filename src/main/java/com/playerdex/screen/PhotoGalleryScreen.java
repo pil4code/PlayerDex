@@ -93,8 +93,9 @@ final class PhotoGalleryScreen extends Screen {
         var entry = portraitEntry();
         var portrait = button(Component.translatable("playerdex.photo.use_portrait"), portraitArea.x(), portraitArea.y(),
                 portraitArea.width(), this::setPortrait);
-        portrait.setTooltip(Tooltip.create(Component.translatable("playerdex.photo.use_portrait")));
         portrait.active = entry != null && !shots.get(index).filename().equals(entry.featuredPhoto());
+        portrait.setTooltip(Tooltip.create(Component.translatable(entry == null ? "playerdex.photo.portrait_no_entry"
+                : portrait.active ? "playerdex.photo.use_portrait_tip" : "playerdex.photo.portrait_current")));
         copy = button(PhotoActions.Action.COPY.label(), column0.x(), column0.y(), column0.width(), () -> export(PhotoActions.Action.COPY));
         save = button(PhotoActions.Action.SAVE.label(), column1.x(), column1.y(), column1.width(), () -> export(PhotoActions.Action.SAVE));
         delete = button(Component.translatable("playerdex.ui.delete"), column2.x(), column2.y(), column2.width(), this::confirmDelete);
@@ -222,8 +223,24 @@ final class PhotoGalleryScreen extends Screen {
                 Component.translatable("playerdex.ui.delete")));
     }
 
+    private List<String> subjectNames() {
+        if (shots.isEmpty()) return List.of();
+        return shots.get(index).metadata().subjects().stream().map(dex::get)
+                .map(entry -> entry == null ? "" : entry.username()).toList();
+    }
+
+    @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        return com.playerdex.PlayerDexClient.closeBook(this, event) || super.keyPressed(event);
+    }
+
     @Override public void tick() {
-        if (revision != dex.collectionRevision()) rebuildWidgets();
+        if (revision != dex.collectionRevision()) {
+            // Most changes are other players walking by. Rebuilding for those would drop keyboard focus.
+            var before = shots;
+            var names = subjectNames();
+            reload();
+            if (!before.equals(shots) || !names.equals(subjectNames())) rebuildWidgets();
+        }
         if (++fileCheckTicks < 20 || checkingFile || shots.isEmpty()) return;
         fileCheckTicks = 0;
         var shot = shots.get(index);

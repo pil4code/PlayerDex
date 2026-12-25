@@ -4,7 +4,7 @@ Use a separate Minecraft 26.2 Fabric profile. Record versions, resolution, GUI s
 
 | Scenario | Check |
 | --- | --- |
-| Clean Fabric profile | Open the Book with [ and /playerdex. Confirm Hypixel only is the default. In a local world, check that tracking and the shutter are paused. Choose All servers and check that the Book and camera become available. Remap both keys and use Show welcome again to verify the spread shows the new keys. |
+| Clean Fabric profile | Open the Book with J and /playerdex. Confirm Hypixel only is the default. In a local world, check that tracking and the shutter are paused. Choose All servers and check that the Book and camera become available. Remap both keys and use Show welcome again to verify the spread shows the new keys. |
 | Optional Mod Menu | Launch with and without it. With it installed, use Mods → PlayerDex → Configure and open Data. |
 | Sodium | Compare viewfinder framing against the PNG at 1× and 4×. Check terrain, player models, scene labels and the credited list at the frame edge. |
 | Iris with shaders | Repeat with shaders off and on, using a bright and a dark scene. Change shader packs during a session. Verify a failed readback shows a short error and camera state is restored on exit. Try the rendering hooks toggle if there is a conflict. |
@@ -15,7 +15,7 @@ Use a separate Minecraft 26.2 Fabric profile. Record versions, resolution, GUI s
 | Crowded lobby | Check scan and overlay responsiveness, visibility at walls and frame edges, invisible avatars, small subjects, and markers near the edges. Verify the camera credits only eligible subjects and uses the actual viewfinder scene. |
 | Upgrade a previous release | Back up the profile, update, and compare old entries, notes, favorites, gallery links, PNGs, and achievements. Start with fewer than 25 entries and then test at and above the threshold. |
 | Data actions and storage | Cancel and confirm each destructive prompt. Delete one participant in a group photo, then delete its final gallery link. Verify Reset dex keeps unlocked achievements and separate exports. Lower the cap and confirm that a blocked shot reports the limit while existing files remain. |
-| Missing or corrupt files | With Minecraft closed, use a disposable profile to corrupt JSON and one PNG. Confirm the JSON is backed up, a broken photo displays an unavailable state, and other valid photos open. |
+| Missing or corrupt files | With Minecraft closed, use a disposable profile to corrupt JSON and one PNG. Confirm the JSON is backed up, that one damaged entry leaves the other entries in place, that chat names the backup file, a broken photo displays an unavailable state, and other valid photos open. |
 | PNG contents | Shoot with markers, flash, overlays, and body chrome enabled. Compare the PNG with the aperture and verify it contains the world scene without those UI elements. |
 
 Run the unit suite with the Gradle `build` task. Add `-PplayerdexClientTest` to `runClient` to exercise the Book UI, camera stress test, and photo texture cache using Fabric Client GameTest. Add `-PwithoutModMenu` to test optional dependency handling.
@@ -77,6 +77,8 @@ closed Settings while a fake request was running, and verified the saved client 
 | Scenario | Check |
 | --- | --- |
 | Welcome and empty results | Open the Book in a clean profile. Click Got it, close and reopen the Book, then use Show welcome again. Pull the left page ribbons on an empty or filtered Dex and Gallery. Check that the right page hint is still visible and the empty Dex has no entry actions. |
+| First photos | In a clean profile, raise the camera and read the hint. Take a first photo, a selfie with F5, and one of someone beyond 48 blocks. Confirm the messages, and that toasts appear after the camera is lowered. |
+| Double-clicks and held keys | Double-click Delete all photos, Reset Dex, and Delete in camera playback. Nothing should be deleted. Hold the camera key and confirm it toggles once. Press the Book key with the Book open to close it. |
 | Featured prints and relative dates | Open two prints for one player, pin the older one, and reopen the Book. Hover First seen, Last seen and the gallery timestamp for the exact local time. Delete the pinned photo and verify the remaining newest photo is shown. |
 | Profile | Change the frame, backdrop and motto. Pick a selfie, then a group photo. Restart the client to verify persistence. Delete the chosen print and check the placeholder. Scroll stats, open an entry from a face tile, and click a progress bar to open Achievements. |
 | Editor | Follow MAINTAINER.md. Test empty, invalid, failed, cached and successful lookup states with a fake service. Check the name fallback, tag colors, deletion confirmation, shortcuts, undo and release export. |

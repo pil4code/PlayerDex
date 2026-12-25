@@ -62,7 +62,7 @@ public final class DexSettingsScreen extends Screen {
         int keyRows = Math.min(bindings.size(), room);
         int first = Math.min(scroll, bindings.size() - keyRows);
         int resetWidth = Math.min(19, area.width() / 5);
-        int valueWidth = Math.min(64, (area.width() * 2) / 5);
+        int valueWidth = Math.min(84, area.width() * 45 / 100);
         for (int i = 0; i < keyRows; i++) {
             var key = bindings.get(first + i);
             int y = area.y() + i * ROW_HEIGHT;
@@ -96,19 +96,24 @@ public final class DexSettingsScreen extends Screen {
         items.add(option(Option.SHORTCUT));
         items.add(option(Option.HIGH_CONTRAST));
         items.add(section("privacy"));
-        items.add(setting(Component.translatable("playerdex.data.title"), () -> minecraft.setScreenAndShow(new DataScreen(this, dex)), null));
+        items.add(setting(Component.translatable("playerdex.settings.manage_data"), () -> minecraft.setScreenAndShow(new DataScreen(this, dex)), null));
         items.add(setting(Component.translatable("playerdex.skin.now"), () -> com.playerdex.PlayerDexClient.skinFetch().start(),
                 Component.translatable("playerdex.settings.skin_tip")));
         items.add(setting(Component.translatable("playerdex.settings.value", Component.translatable("playerdex.skin.auto"),
-                Component.translatable(dex.skinFetchPreferences().automatic() ? "options.on" : "options.off")),
+                Component.translatable(dex.skinFetchPreferences().automatic() ? "playerdex.ui.on_suffix" : "playerdex.ui.off_suffix")),
                 this::toggleAutomaticSkins, Component.translatable("playerdex.skin.auto_tip")));
         items.add(section("tracking"));
         items.add(option(Option.SCOPE));
+        items.add(option(Option.PAUSED));
+        items.add(section("general"));
         items.add(setting(Component.translatable("playerdex.welcome.again"),
                 () -> minecraft.setScreenAndShow(new WelcomeScreen(this,
                         parent instanceof DexBookScreen ? parent : openBook.apply(this), dex, controls)), null));
         items.add(setting(Component.translatable(dex.notificationsEnabled() ? "playerdex.settings.notifications_on" : "playerdex.settings.notifications_off"),
                 dex::toggleNotifications, Component.translatable("playerdex.settings.notifications_tip")));
+        items.add(setting(Component.translatable("playerdex.settings.value", Component.translatable("playerdex.settings.achievement_toasts"),
+                Component.translatable(dex.collectionSettings().achievementToasts() ? "playerdex.ui.on_suffix" : "playerdex.ui.off_suffix")),
+                dex::toggleAchievementToasts, Component.translatable("playerdex.settings.achievement_toasts_tip")));
         items.add(setting(Component.translatable("playerdex.settings.open_camera"),
                 () -> minecraft.setScreenAndShow(new com.playerdex.camera.CameraMenuScreen(null, dex, controls, this)), null));
 
@@ -204,7 +209,7 @@ public final class DexSettingsScreen extends Screen {
                 scroll(event.key() == GLFW.GLFW_KEY_PAGE_DOWN ? 4 : -4);
                 return true;
             }
-            return super.keyPressed(event);
+            return com.playerdex.PlayerDexClient.closeBook(this, event) || super.keyPressed(event);
         }
         if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
             listening = null;
@@ -253,7 +258,8 @@ public final class DexSettingsScreen extends Screen {
         TextFit.draw(g, font, title, right.line(right.y(), 12), false, BookTheme.INK, x, y);
         var status = skinStatusArea(layout.body(true));
         int available = cancelSkin.visible ? Math.max(0, cancelSkin.getX() - status.x() - 3) : status.width();
-        TextFit.draw(g, font, SkinStatus.label(com.playerdex.PlayerDexClient.skinFetch().progress()),
+        var progress = com.playerdex.PlayerDexClient.skinFetch().progress();
+        if (progress.state() != com.playerdex.skin.SkinFetchQueue.State.IDLE) TextFit.draw(g, font, SkinStatus.label(progress),
                 new BookLayout.Rect(status.x(), status.y(), available, status.height()), false, BookTheme.MUTED, x, y);
         for (var label : labels) TextFit.draw(g, font, label.text(), label.bounds(), false,
                 label.heading() ? BookTheme.INK : BookTheme.MUTED, x, y);

@@ -117,13 +117,20 @@ final class ProfileScreen extends Screen {
         }
         if (area.height() >= 49) {
             var choices = area.line(area.bottom() - 32, 15);
-            button(Component.translatable("playerdex.profile.frame", UiText.get("playerdex.profile.preset." + card().frame())),
+            preset("playerdex.profile.frame", card().frame(),
                     choices.column(0, 2, 3), () -> { dex.updateProfile(ProfileCard::nextFrame); rebuildWidgets(); });
-            button(Component.translatable("playerdex.profile.background", UiText.get("playerdex.profile.preset." + card().background())),
+            preset("playerdex.profile.background", card().background(),
                     choices.column(1, 2, 3), () -> { dex.updateProfile(ProfileCard::nextBackground); rebuildWidgets(); });
         }
         if (area.height() >= 22) button(Component.translatable("playerdex.profile.change_photo"), area.line(area.bottom() - 15, 15),
                 () -> minecraft.setScreenAndShow(photoPicker()));
+    }
+
+    /** Drops the prefix on small pages. The tooltip still names the setting. */
+    private void preset(String key, String value, Rect area, Runnable change) {
+        var name = Component.translatable("playerdex.profile.preset." + value);
+        var full = Component.translatable(key, name);
+        button(font.width(full) + 5 <= area.width() ? full : name, area, change).setTooltip(Tooltip.create(full));
     }
 
     Screen photoPicker() { return new ProfilePhotoScreen(this, dex, photos, ownPhotos()); }
@@ -135,7 +142,8 @@ final class ProfileScreen extends Screen {
 
     private PhotoStore.SavedPhoto featured() {
         String key = card().featuredPhoto();
-        if (key == null || stats == null) return null;
+        if (key == null) return ownPhotos().stream().findFirst().orElse(null);
+        if (stats == null) return null;
         for (var photo : stats.photos()) if (key.equals(photo.key())) return photo;
         return null;
     }
@@ -226,7 +234,7 @@ final class ProfileScreen extends Screen {
 
     private void tile(Rect r, String label, String value, Component exact) {
         tiles.add(r);
-        paint(Component.translatable(label, value), r, BookTheme.INK, exact);
+        paint(Component.translatable(label, value), new Rect(r.x() + 2, r.y(), r.width() - 4, r.height()), BookTheme.INK, exact);
     }
 
     private void rowPlayer(List<DexEntry> rows, int index, Rect area) {
@@ -250,7 +258,16 @@ final class ProfileScreen extends Screen {
 
     @Override public void tick() {
         var next = ProfileStats.available(dex, photos, log);
-        if (next != stats && !(getFocused() instanceof EditBox)) { stats = next; rebuildWidgets(); }
+        if (next != stats && !(getFocused() instanceof EditBox)) {
+            stats = next;
+            // New players can move the rows, so find the same label again instead of the same position.
+            var focused = getFocused() instanceof Button button ? button.getMessage() : null;
+            rebuildWidgets();
+            if (focused != null) for (var child : children()) if (child instanceof Button button && focused.equals(button.getMessage())) {
+                setFocused(button);
+                break;
+            }
+        }
     }
 
     @Override public void extractRenderState(GuiGraphicsExtractor g, int x, int y, float delta) {
@@ -315,10 +332,10 @@ final class ProfileScreen extends Screen {
         BookTheme.sprite(g, PlayerDexArt.texture("polaroid"), paperX, paperY, paperW, paperH);
         if (shot != null) textures.draw(g, shot.owner(), shot.filename(), paperX + 3, paperY + 3, paperW - 6, paperH - 8, true);
         BookTheme.sprite(g, BookTheme.TAPE, area.midX() - 8, paperY - 2, 16, 6);
+        if (shot == null && paperH > 40) TextFit.draw(g, font, Component.translatable("playerdex.ui.no_photo_yet"),
+                new Rect(paperX + 2, paperY + paperH - 11, paperW - 4, 10), true, BookTheme.MUTED, x, y);
         g.pose().popMatrix();
         g.disableScissor();
-        if (shot == null && polaroid.height() >= 38) TextFit.draw(g, font, Component.translatable("playerdex.ui.no_photo_yet"),
-                polaroid.line(polaroid.bottom() - 10, 10), true, BookTheme.MUTED, x, y);
     }
 
     static Rect insetStart(Rect area, int n) { return new Rect(area.x() + Math.min(area.width(), n), area.y(), area.width() - n, area.height()); }
@@ -336,6 +353,7 @@ final class ProfileScreen extends Screen {
         return super.mouseScrolled(x, y, horizontal, vertical);
     }
     @Override public boolean keyPressed(KeyEvent event) {
+        if (com.playerdex.PlayerDexClient.closeBook(this, event)) return true;
         if (event.key() == GLFW.GLFW_KEY_PAGE_UP || event.key() == GLFW.GLFW_KEY_PAGE_DOWN) {
             move(event.key() == GLFW.GLFW_KEY_PAGE_UP ? -3 : 3);
             return true;

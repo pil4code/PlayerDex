@@ -498,10 +498,11 @@ public final class ScreenshotTour {
                     "page button unavailable", client -> buttonPreview(client, pressed)));
         }
         result.add(shot(scale, "toast_new_entry", "Entry toast text fits without rarity or tag information", client ->
-                toast(client, BookToast.Kind.ENTRY, Component.literal("SampleLens"))));
+                toast(client, Component.translatable("playerdex.settings.new_entry"), Component.literal("SampleLens"), null)));
         result.add(shot(scale, "toast_achievement", "Achievement toast title and second line", client ->
-                toast(client, BookToast.Kind.ACHIEVEMENT, Component.translatable(
-                        com.playerdex.collection.Achievement.DEFINITIONS.getFirst().nameKey()))));
+                toast(client, Component.translatable("playerdex.achievement.toast"), Component.translatable(
+                        com.playerdex.collection.Achievement.DEFINITIONS.getFirst().nameKey()),
+                        com.playerdex.collection.Achievement.DEFINITIONS.getFirst())));
         result.add(new Shot(scale, "mod_menu_config", "Standalone configure screen and Book button", "Mod Menu unavailable", client -> {
             if (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("modmenu")) return false;
             show(client, new DexSettingsScreen(new net.minecraft.client.gui.screens.TitleScreen(), data.dex, controls, parent -> book()));
@@ -526,10 +527,11 @@ public final class ScreenshotTour {
         return view;
     }
 
-    private void toast(Minecraft client, BookToast.Kind kind, Component caption) {
+    private void toast(Minecraft client, Component title, Component caption, com.playerdex.collection.Achievement award) {
         dex(client, null, "");
-        // Render the production toast without adding anything to the live queue.
-        run.toast = new BookToast(kind, caption);
+        // Extract a standalone toast so the player's live queue and sounds remain untouched.
+        run.toast = new BookToast(title, caption, award);
+        if (award == null) run.toast.player = new UUID(0, 1);
     }
 
     private boolean buttonPreview(Minecraft client, boolean pressed) {

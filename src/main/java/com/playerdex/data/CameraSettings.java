@@ -22,7 +22,7 @@ public record CameraSettings(Integer maxPhotoDistance, Integer maxPhotosPerPlaye
     }
 
     public CameraSettings {
-        maxPhotoDistance = maxPhotoDistance == null ? 24 : Math.clamp(maxPhotoDistance, 1, 64);
+        maxPhotoDistance = maxPhotoDistance == null ? 48 : Math.clamp(maxPhotoDistance, 1, 64);
         maxPhotosPerPlayer = maxPhotosPerPlayer == null ? 20 : Math.clamp(maxPhotosPerPlayer, 1, 100);
         shutterSound = !Boolean.FALSE.equals(shutterSound);
         flash = !Boolean.FALSE.equals(flash);
@@ -62,6 +62,12 @@ public record CameraSettings(Integer maxPhotoDistance, Integer maxPhotosPerPlaye
     public CameraSettings withCapture(boolean sound, boolean freeze, boolean develop, int subjects, double zoom) {
         return new CameraSettings(maxPhotoDistance, maxPhotosPerPlayer, sound, flash, zoom, subjects,
                 freeze, develop, savedMessage, playerDexZoom, scaleSensitivity, viewfinderStyle, thirdsGrid,
+                viewfinderAspect, preferences);
+    }
+
+    public CameraSettings withLimits(int distance, int photosPerPlayer, boolean message) {
+        return new CameraSettings(distance, photosPerPlayer, shutterSound, flash, maxZoom, maxSubjects,
+                freezeFrame, developPreview, message, playerDexZoom, scaleSensitivity, viewfinderStyle, thirdsGrid,
                 viewfinderAspect, preferences);
     }
 

@@ -111,7 +111,7 @@ public final class EncounterTracker {
         if (previous == null) {
             entry = new DexEntry(id, name, now, now, 1, "unknown", List.of());
             if (store.notificationsEnabled()) {
-                com.playerdex.PlayerDexClient.newEntryToast(client, name);
+                com.playerdex.PlayerDexClient.newEntryToast(client, id, name);
             }
         } else {
             long count = previous.timesSeen();
@@ -148,6 +148,14 @@ public final class EncounterTracker {
         String scope = pref.get(com.playerdex.data.CameraPreferences.Option.SCOPE);
         return !pref.enabled(com.playerdex.data.CameraPreferences.Option.PAUSED)
                 && ("all".equals(scope) || ("hypixel".equals(scope) && currentHypixel(client)));
+    }
+
+    /** Translation key that explains why nothing is recorded here, or null while tracking is active. */
+    public static String pauseReason(Minecraft client, DexStore dex) {
+        if (allowed(client, dex)) return null;
+        var pref = dex.cameraSettings().preferences();
+        if (pref.enabled(com.playerdex.data.CameraPreferences.Option.PAUSED)) return "playerdex.paused.manual";
+        return "off".equals(pref.get(com.playerdex.data.CameraPreferences.Option.SCOPE)) ? "playerdex.paused.off" : "playerdex.paused.hypixel";
     }
 
     private static boolean currentHypixel(Minecraft client) {
