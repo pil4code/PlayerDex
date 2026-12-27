@@ -1,3 +1,62 @@
+pil4 License
+Version 1.0
+
+Copyright (c) 2026 pil4_4 (pil4code). All rights reserved except as granted below.
+
+Scope
+
+This license covers the original code, artwork and documentation that the
+rights holder distributes under the pil4 License ("the mod"). It applies
+only to material the rights holder has the authority to license. The copy
+of the license supplied with a version governs that version. Later changes
+to these terms do not change permissions already granted.
+
+Earlier MIT grants remain in effect for all material previously released
+under MIT, including that material when it appears in a later version.
+Third-party material keeps its own terms. Nothing here limits rights you
+have under applicable law, an earlier license or the hosting platform's
+terms, including GitHub's built-in viewing and forking rights.
+
+What you may do
+
+You have a worldwide, royalty-free, non-exclusive license to:
+
+- Download, install, run and back up the mod for personal use.
+- Read, build and modify the source privately for personal use and testing.
+- Share links to official releases. You may publish a modpack manifest that
+  downloads the unmodified mod from its official Modrinth project. Credit
+  the mod and link to that project. Do not bundle or mirror the JAR.
+- Show the mod in screenshots, guides, videos and streams, including
+  monetized content. You may identify the mod by name.
+- Use GitHub forks, issues and pull requests to propose changes upstream,
+  including sharing the code needed for review. Keep license and copyright
+  notices intact. Submit only material you have permission to contribute.
+
+Limits
+
+Outside the permissions above, obtain written permission before you
+redistribute, reupload, sell or sublicense the mod or modified builds,
+publish a standalone fork, incorporate protected code or assets into
+another project, or reuse the mod's logos or artwork. This license grants
+no right to claim official status, endorsement or authorship of others' work.
+
+Permission requests
+
+Open an issue at https://github.com/pil4code/pil4-license/issues describing
+the project, the material and how you want to use it. A request alone
+does not grant permission.
+
+Disclaimer
+
+The mod is provided "as is", without warranties of any kind, including
+merchantability, fitness for a particular purpose and non-infringement.
+To the extent permitted by law, the authors and rights holders are not
+liable for claims or damages arising from use of the mod.
+
+---
+
+Earlier MIT notice for PlayerDex through 0.2.0 and material carried forward
+
 MIT License
 
 Copyright (c) 2026 pil4_4

@@ -203,3 +203,9 @@ PlayerDex stores UUIDs, usernames, encounter timestamps, gallery links, photos, 
 PlayerDex is a passive, cosmetic journal and camera. The player moves, aims, and triggers each shot manually. The optional zoom scales the rendered view and manual turn sensitivity while the viewfinder is active. Selfie uses only vanilla front-facing third person, including its normal positioning and collision. The cursor key toggles the local mouse grab. Nametag modes suppress label drawing for the camera view only. Credits require loaded, rendered player entities inside the aperture, range, terrain line of sight, and minimum visible size. Photos come from the same world framebuffer used for the player's view. The camera pauses passive encounter recording while framing and commits camera credits after a shot. PlayerDex sends no custom packets, calls no Hypixel API, reads no ranks, and generates no input. PlayerDex contacts Mojang only for the optional skin fetch or explicit maintainer profile lookup described in the compliance audit. Rarity and tags are Book displays with no live alerts. Camera markers use the accent color.
 
 Hypixel has **not approved or endorsed** PlayerDex. Use it at your own risk.
+
+## License
+
+The [pil4 License](https://github.com/pil4code/pil4-license/blob/main/LICENSE) covers new original work. You can play for free, inspect the source, make private changes and contribute via pull requests. Modpacks may reference the official Modrinth download with credit. Please ask before reuploading or distributing modified builds.
+
+PlayerDex through 0.2.0 remains under MIT. Earlier MIT grants still cover that material in later versions. See [LICENSE](LICENSE) for both notices. Third-party licenses remain unchanged.

@@ -11,7 +11,7 @@
     "sources": "https://github.com/pil4code/PlayerDex",
     "issues": "https://github.com/pil4code/PlayerDex/issues"
   },
-  "license": "MIT",
+  "license": "LicenseRef-pil4-License",
   "icon": "assets/playerdex/textures/gui/playerdex/icon.png",
   "environment": "client",
   "entrypoints": {
