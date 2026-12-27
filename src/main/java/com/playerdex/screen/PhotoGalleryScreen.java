@@ -295,7 +295,8 @@ final class PhotoGalleryScreen extends Screen {
                 TimeText.relative(photo.timestamp()),
                 Component.translatable("playerdex.gallery.detail_zoom", zoom),
                 Component.translatable("playerdex.gallery.detail_aspect", photo.aspect().label()),
-                Component.translatable("playerdex.gallery.detail_quality", quality)
+                photo.look() == com.playerdex.data.PhotoLook.NATURAL ? Component.translatable("playerdex.gallery.detail_quality", quality)
+                        : Component.translatable("playerdex.gallery.detail_quality_look", quality, photo.look().label())
         );
         TimeText.tooltip(g, font, area.line(y, 11), mouseX, mouseY, photo.timestamp());
         for (var line : lines) {

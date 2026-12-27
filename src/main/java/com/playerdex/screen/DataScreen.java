@@ -41,6 +41,9 @@ public final class DataScreen extends Screen {
         return com.playerdex.PlayerDexClient.closeBook(this, event) || super.keyPressed(event);
     }
 
+    /** A restore may have replaced everything since the last look. */
+    @Override public void added() { usageRequested = false; }
+
     @Override protected void init() {
         layout = BookLayout.fit(width, height);
         var controls = layout.body(false);
@@ -52,8 +55,10 @@ public final class DataScreen extends Screen {
         }));
         int limit = dex.cameraSettings().maxPhotosPerPlayer();
         options.add(new Action(tr("photo_limit", com.playerdex.UiText.number(limit)), () -> changePhotoLimit(limit)));
+        options.add(new Action(Component.translatable("playerdex.backup.title"), () -> minecraft.setScreenAndShow(new BackupScreen(this,
+                new DexBackup(dex, photos, com.playerdex.PlayerDexClient.achievements(dex), minecraft.gameDirectory.toPath())))));
         options.add(new Action(tr("folder"), () -> {
-            try { Util.getPlatform().openPath(dex.folder()); }
+            try { com.playerdex.compat.GameCompat.openFolder(dex.folder()); }
             catch (RuntimeException failure) { status = tr("error"); }
         }));
         options.add(new Action(tr("photos"), () -> confirm(minecraft, this, dex, photos, null, false)));

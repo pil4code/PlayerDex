@@ -279,8 +279,8 @@ public final class PlayerDexClient implements ClientModInitializer {
     /** Key repeats look like new presses. Holding the Book key should only open or close the Book once. */
     private boolean bookKeyDown(Minecraft client) {
         var key = com.mojang.blaze3d.platform.InputConstants.getKey(controls.book().saveString());
-        return key.getType() == com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM && !controls.book().isUnbound()
-                && com.mojang.blaze3d.platform.InputConstants.isKeyDown(client.getWindow(), key.getValue());
+        return com.playerdex.compat.GameCompat.isKeyboard(key) && !controls.book().isUnbound()
+                && com.playerdex.compat.GameCompat.isKeyDown(client.getWindow(), key);
     }
 
     public static Component bookKeyName() {
@@ -289,6 +289,11 @@ public final class PlayerDexClient implements ClientModInitializer {
 
     public static Component cameraKeyName() {
         return com.playerdex.screen.Keycaps.name(instance.controls.viewfinder());
+    }
+
+    /** The achievements that belong to a Dex. The live Dex keeps one shared copy in memory. */
+    public static AchievementLog achievements(DexStore dex) {
+        return instance != null && instance.store == dex ? instance.achievementLog : AchievementLog.load(dex.folder().resolve("achievements.json"));
     }
 
     public static PlayerCamera camera() {

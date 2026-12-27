@@ -98,6 +98,11 @@ public final class PhotoStore {
 
     public void add(List<Subject> subjects, long time, double zoom, boolean maxZoom, int visibleSubjects,
                     PhotoAspect aspect, BufferedImage image, PhotoPaper.Region region, PhotoQuality quality) throws IOException {
+        add(subjects, time, zoom, maxZoom, visibleSubjects, aspect, image, region, quality, PhotoLook.NATURAL);
+    }
+
+    public void add(List<Subject> subjects, long time, double zoom, boolean maxZoom, int visibleSubjects, PhotoAspect aspect,
+                    BufferedImage image, PhotoPaper.Region region, PhotoQuality quality, PhotoLook look) throws IOException {
         if (subjects.isEmpty()) {
             throw new IllegalArgumentException("A PlayerDex photo needs a subject");
         }
@@ -107,7 +112,7 @@ public final class PhotoStore {
         Path directory = destination.getParent();
         Files.createDirectories(directory);
         var metadata = new PhotoMetadata(subjects.stream().map(Subject::uuid).distinct().toList(), mainSubject,
-                zoom, time, maxZoom, visibleSubjects, aspect, region, quality);
+                zoom, time, maxZoom, visibleSubjects, aspect, region, quality, look);
         Path temporary = Files.createTempFile(directory, "photo-", ".tmp");
         try {
             if (!ImageIO.write(image, "PNG", temporary.toFile())) {

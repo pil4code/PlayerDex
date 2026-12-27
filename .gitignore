@@ -1,6 +1,7 @@
 # Gradle and Fabric development output
 /.gradle/
 /build/
+/build-*/
 /out/
 /logs/
 /run/

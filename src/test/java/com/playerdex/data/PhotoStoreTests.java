@@ -26,6 +26,10 @@ public final class PhotoStoreTests {
             collectionMigration(root.resolve("collection"));
             photoOutput(root.resolve("output"));
             displayQuality();
+            formerNames(root.resolve("names"));
+            BackupTests.run(root.resolve("backup"));
+            shareCard(root.resolve("card"));
+            looks();
             releaseSafety(root.resolve("release-check"));
             RarityListTests.run(root.resolve("identity"));
             com.playerdex.editor.EditorLookupTests.run(root.resolve("editor"));
@@ -40,6 +44,56 @@ public final class PhotoStoreTests {
                 }
             }
         }
+    }
+
+    private static void looks() {
+        int skin = 0xFFC89678, white = 0xFFFFFFFF, black = 0xFF000000;
+        expect(PhotoLook.NATURAL.develop(skin) == skin, "Natural photos keep their pixels");
+        for (var look : PhotoLook.values()) for (int pixel : new int[]{skin, white, black, 0xFF00FF00}) {
+            expect(look.develop(pixel) >>> 24 == 255, "Developed photos stay opaque");
+        }
+        int mono = PhotoLook.MONO.develop(skin);
+        expect((mono & 255) == ((mono >>> 8) & 255) && (mono & 255) == ((mono >>> 16) & 255), "Black and white has no color");
+        expect(PhotoLook.MONO.develop(black) == black && PhotoLook.MONO.develop(white) == white, "Black and white keeps its extremes");
+        int warm = PhotoLook.WARM.develop(0xFF808080);
+        expect(((warm >>> 16) & 255) > (warm & 255), "Warm photos lean to red");
+        expect((PhotoLook.FADED.develop(black) & 255) > 20, "Faded photos have no deep black");
+    }
+
+    private static void shareCard(Path root) throws IOException {
+        Files.createDirectories(root);
+        var content = new ShareCard.Content("Long_Name_012345", "A motto that is far too long for the space beside a photo", "Legendary",
+                0xFF985412, List.of(new ShareCard.Chip("Friend", 0xFFD9C19A), new ShareCard.Chip("\u30d7\u30ec\u30a4\u30e4\u30fc", 0xFFD9C19A)),
+                List.of(new ShareCard.Stat("Encounters", "1,234")), 0xFF895F49, 0xFFE8CDA5);
+        var plain = new ShareCard(null).draw(content, null, false, null);
+        var full = new ShareCard(null).draw(content, new int[64 * 64], true, new BufferedImage(400, 300, BufferedImage.TYPE_INT_RGB));
+        expect(plain.getWidth() == ShareCard.WIDTH && full.getHeight() == ShareCard.HEIGHT && plain.getRGB(960, 310) != full.getRGB(960, 310),
+                "A card draws with and without skin, letters and photo");
+        var source = root.resolve("card.png");
+        ImageIO.write(full, "PNG", source.toFile());
+        var saved = PhotoExport.save(source, root, "PlayerDex-card-../a b", 0);
+        expect(saved.getParent().equals(root.resolve(PhotoExport.DIRECTORY)) && saved.getFileName().toString().startsWith("PlayerDex-card-a_b-"),
+                "A name cannot move the exported card: " + saved);
+    }
+
+    private static void formerNames(Path root) throws IOException {
+        var dex = DexStore.load(root.resolve("dex.json"));
+        dex.put(new DexEntry(PLAYER, "First", 1, 2, 1, "unknown", List.of()));
+        dex.update(PLAYER, entry -> entry.seenAs("first", 3, 1).seenAs("Second", 4, 2).seenAs("Second", 5, 2).withFavorite(true)
+                .withNote("hub").withPhotos(List.of("5.png")).withFeaturedPhoto("5.png").withIdentity(null).withCape("x"));
+        expect(dex.get(PLAYER).formerNames().equals(List.of("first")), "A rename keeps the old name through every edit");
+        dex.update(PLAYER, entry -> entry.seenAs("First", 6, 2));
+        expect(dex.get(PLAYER).formerNames().equals(List.of("Second")), "Changing back never lists the current name");
+        dex.save();
+        expect(DexStore.load(root.resolve("dex.json")).get(PLAYER).formerNames().equals(List.of("Second")), "Old names are saved");
+        var found = com.playerdex.collection.EntryQuery.find(dex, "seco", new com.playerdex.collection.FilterSet(),
+                com.playerdex.collection.EntryQuery.Sort.RECENT);
+        expect(found.size() == 1 && found.getFirst().username().equals("First"), "Search finds a player by an old name");
+        var many = dex.get(PLAYER);
+        for (int i = 0; i < 40; i++) many = many.seenAs("Name" + i, 7, 2);
+        expect(many.formerNames().size() == 20 && many.formerNames().getLast().equals("Name38"), "The newest twenty old names are kept");
+        expect(new DexEntry(PLAYER, null, 1, 2, 1, "unknown", List.of()).seenAs("Known", 3, 1).formerNames().isEmpty(),
+                "A placeholder is not an old name");
     }
 
     private static void tourIsolation(Path root) throws IOException {

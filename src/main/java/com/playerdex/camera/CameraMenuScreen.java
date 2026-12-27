@@ -132,6 +132,8 @@ public final class CameraMenuScreen extends Screen {
         switch (page) {
             case Photo -> {
                 rows.add(option(Option.ASPECT, true));
+                rows.add(option(Option.LOOK, false));
+                rows.add(option(Option.TIMER, false));
                 rows.add(option(Option.QUALITY, true));
                 rows.add(option(Option.FLASH, false));
                 rows.add(toggle("playerdex.ui.shutter_sound", settings.shutterSound(), () -> capture(0)));
@@ -233,6 +235,8 @@ public final class CameraMenuScreen extends Screen {
         var pref = settings().preferences();
         Component tip = switch (option) {
             case QUALITY -> Component.literal(pref.quality().estimate());
+            case LOOK -> Component.translatable("playerdex.ui.look_tip");
+            case TIMER -> Component.translatable("playerdex.ui.timer_tip");
             case HOOKS -> Component.translatable("playerdex.ui.camera_enabled_tip");
             case MARKER_NAMES -> Component.translatable("playerdex.ui.other_marker_names_tip");
             case MAIN_ONLY -> Component.translatable("playerdex.ui.main_marker_only_tip");

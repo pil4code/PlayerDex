@@ -2,6 +2,14 @@ plugins {
     id 'net.fabricmc.fabric-loom' version '1.17-SNAPSHOT'
 }
 
+// Builds for Minecraft 26.2 by default. Add -Pmc=26.3 for 26.3. Each version has its own folder in versions.
+def mc = providers.gradleProperty('mc').getOrElse('26.2')
+def target = new Properties()
+file("versions/${mc}/version.properties").withInputStream { target.load(it) }
+def buildFolder = mc == '26.2' ? 'build' : "build-${mc}"
+layout.buildDirectory = layout.projectDirectory.dir(buildFolder)
+sourceSets.main.java.srcDir "versions/${mc}/java"
+
 group = 'com.playerdex'
 version = project.mod_version
 
@@ -17,14 +25,14 @@ repositories {
 }
 
 dependencies {
-    // Minecraft 26.2 ships with Mojang's names. Loom needs no mappings dependency.
-    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    // Minecraft ships with Mojang's names. Loom needs no mappings dependency.
+    minecraft "com.mojang:minecraft:${target.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${target.fabric_api_version}"
     // Mod Menu is available in runClient. It remains optional for the shipped mod.
-    compileOnly("com.terraformersmc:modmenu:${project.modmenu_version}") { transitive = false }
+    compileOnly("com.terraformersmc:modmenu:${target.modmenu_version}") { transitive = false }
     if (!providers.gradleProperty('withoutModMenu').isPresent()) {
-        runtimeOnly("com.terraformersmc:modmenu:${project.modmenu_version}") { transitive = false }
+        runtimeOnly("com.terraformersmc:modmenu:${target.modmenu_version}") { transitive = false }
     }
 }
 
@@ -37,12 +45,12 @@ fabricApi.configureTests {
 }
 
 dependencies {
-    gametestCompileOnly("com.terraformersmc:modmenu:${project.modmenu_version}") { transitive = false }
+    gametestCompileOnly("com.terraformersmc:modmenu:${target.modmenu_version}") { transitive = false }
 }
 if (providers.gradleProperty('playerdexClientTest').isPresent()) {
     loom.runs.named('client') {
         source 'gametest'
-        runDir 'build/run/clientGameTest'
+        runDir "${buildFolder}/run/clientGameTest"
         property 'fabric.client.gametest'
         property 'fabric.client.gametest.modid', 'playerdex-client-test'
         if (providers.gradleProperty('playerdexTourTest').isPresent()) {
@@ -55,13 +63,14 @@ if (providers.gradleProperty('playerdexClientTest').isPresent()) {
 processResources {
     def modVersion = project.version
     inputs.property 'version', modVersion
+    inputs.properties target
     filesMatching('fabric.mod.json') {
-        expand version: modVersion
+        expand version: modVersion, minecraft: target.minecraft_version, fabricApi: target.fabric_api_version, modmenu: target.modmenu_version
     }
 }
 
 jar {
-    archiveVersion = "${project.mod_version}+${project.minecraft_version}"
+    archiveVersion = "${project.mod_version}+${target.minecraft_version}"
     from('LICENSE')
 }
 

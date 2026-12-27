@@ -1,5 +1,6 @@
 package com.playerdex.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.playerdex.collection.FilterSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -8,7 +9,6 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -85,13 +85,13 @@ final class BookRibbons {
 
     boolean keyPressed(KeyEvent event) {
         if (!modal()) return false;
-        if (event.key() == GLFW.GLFW_KEY_ESCAPE) { closePanel(); return true; }
-        if (event.key() == GLFW.GLFW_KEY_TAB || event.key() == GLFW.GLFW_KEY_UP || event.key() == GLFW.GLFW_KEY_DOWN) {
-            int direction = event.key() == GLFW.GLFW_KEY_UP || event.hasShiftDown() ? -1 : 1;
+        if (event.key() == InputConstants.KEY_ESCAPE) { closePanel(); return true; }
+        if (event.key() == InputConstants.KEY_TAB || event.key() == InputConstants.KEY_UP || event.key() == InputConstants.KEY_DOWN) {
+            int direction = event.key() == InputConstants.KEY_UP || event.hasShiftDown() ? -1 : 1;
             setFocus(Math.floorMod(focus + direction, buttons.size()));
             return true;
         }
-        if (event.key() == GLFW.GLFW_KEY_ENTER || event.key() == GLFW.GLFW_KEY_KP_ENTER || event.key() == GLFW.GLFW_KEY_SPACE) {
+        if (event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER || event.key() == InputConstants.KEY_SPACE) {
             buttons.get(Math.clamp(focus, 0, buttons.size() - 1)).onPress(event);
         }
         return true;

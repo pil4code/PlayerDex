@@ -21,7 +21,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 import java.nio.file.Files;
 import java.time.Instant;
@@ -58,7 +57,7 @@ public final class BookStatsGameTest implements FabricClientGameTest {
                 if (!(screen.getFocused() instanceof Button button)
                         || !button.getMessage().equals(Component.translatable("gui.cancel")))
                     throw new AssertionError("The destructive dialog did not focus Cancel");
-                screen.keyPressed(new KeyEvent(GLFW.GLFW_KEY_ESCAPE, 0, 0));
+                screen.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE, 0, 0));
                 if (disposable.get(uuid) == null) throw new AssertionError("Cancel changed the collection");
             });
             context.waitForScreen(DataScreen.class);
@@ -160,7 +159,7 @@ public final class BookStatsGameTest implements FabricClientGameTest {
                 var layout = BookLayout.fit(screen.width, screen.height);
                 var right = layout.right();
                 var left = layout.left();
-                var mouse = new net.minecraft.client.input.MouseButtonInfo(GLFW.GLFW_MOUSE_BUTTON_LEFT, 0);
+                var mouse = new net.minecraft.client.input.MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0);
                 var panelField = BookRibbons.class.getDeclaredField("panel");
                 panelField.setAccessible(true);
                 var panel = (BookLayout.Rect) panelField.get(rail);
@@ -291,7 +290,7 @@ public final class BookStatsGameTest implements FabricClientGameTest {
             var settings = (DexSettingsScreen) client.gui.screen();
             var key = KeyMapping.get("key.playerdex.viewfinder");
             var original = KeyMappingHelper.getBoundKeyOf(key);
-            var temporary = InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_F7);
+            var temporary = InputConstants.getKey("key.keyboard.f7");
             try {
                 // Select the widget in the viewfinder row, then send an in-game
                 // key event to the settings screen without touching the desktop.
@@ -299,8 +298,8 @@ public final class BookStatsGameTest implements FabricClientGameTest {
                 var changeViewfinder = settings.children().stream().filter(Button.class::isInstance)
                         .map(Button.class::cast).filter(button -> button.getMessage().getString().equals(label))
                         .findFirst().orElseThrow(() -> new AssertionError("The viewfinder key button is missing"));
-                changeViewfinder.onPress(new KeyEvent(GLFW.GLFW_KEY_ENTER, 0, 0));
-                settings.keyPressed(new KeyEvent(GLFW.GLFW_KEY_F7, 0, 0));
+                changeViewfinder.onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+                settings.keyPressed(new KeyEvent(InputConstants.KEY_F7, 0, 0));
                 if (!temporary.equals(KeyMappingHelper.getBoundKeyOf(key))) {
                     throw new AssertionError("The PlayerDex settings screen did not save the new key");
                 }

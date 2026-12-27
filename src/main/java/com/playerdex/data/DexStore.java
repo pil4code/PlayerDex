@@ -145,6 +145,48 @@ public final class DexStore {
         return store;
     }
 
+    /** Reads a file from a backup without ever writing to it. */
+    static DexStore readBackup(Path path) throws IOException {
+        var store = new DexStore(path);
+        try { store.read(readTree(path)); }
+        catch (RuntimeException damaged) {
+            if (store.readOnly) throw new DexBackup.NewerVersionException();
+            throw new IOException("Damaged PlayerDex backup", damaged);
+        }
+        if (store.readOnly) throw new DexBackup.NewerVersionException();
+        return store;
+    }
+
+    /** Swaps in a restored Dex. The maintainer flag and the consent to contact Mojang stay as they are on this computer. */
+    synchronized boolean replaceWith(DexStore saved) {
+        if (readOnly) return false;
+        var before = new DexStore(path);
+        before.copyContent(this);
+        boolean wasDirty = dirty;
+        copyContent(saved);
+        dirty = true;
+        if (!save()) {
+            copyContent(before);
+            dirty = wasDirty;
+            return false;
+        }
+        rarityCache.clear();
+        skinDeletionRevision++;
+        collectionRevision++;
+        return true;
+    }
+
+    private void copyContent(DexStore other) {
+        entries.clear(); entries.putAll(other.entries);
+        photoMetadata.clear(); photoMetadata.putAll(other.photoMetadata);
+        skinUnavailable.clear(); skinUnavailable.putAll(other.skinUnavailable);
+        cameraSettings = other.cameraSettings;
+        collectionSettings = other.collectionSettings;
+        profile = other.profile;
+        notifications = other.notifications;
+        lifetimePhotos = other.lifetimePhotos;
+    }
+
     private static JsonObject readTree(Path path) throws IOException {
         // Virus scanners and sync tools can briefly lock the file. Do not treat that as damage.
         for (int attempt = 1; ; attempt++) {
@@ -291,7 +333,7 @@ public final class DexStore {
                 var subjects = info.subjects().stream().filter(id -> !id.equals(owner)).toList();
                 if (subjects.isEmpty()) subjects = entries.values().stream().filter(e -> e.photos().contains(file)).map(DexEntry::uuid).toList();
                 return new PhotoMetadata(subjects, subjects.contains(info.mainSubject()) ? info.mainSubject() : subjects.getFirst(),
-                        info.zoom(), info.timestamp(), info.maxZoom(), info.visibleSubjects(), info.aspect(), info.region(), info.quality());
+                        info.zoom(), info.timestamp(), info.maxZoom(), info.visibleSubjects(), info.aspect(), info.region(), info.quality(), info.look());
             });
         }
         if (forget) skinUnavailable.keySet().retainAll(entries.keySet());

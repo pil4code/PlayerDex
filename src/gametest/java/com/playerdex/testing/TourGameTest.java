@@ -1,5 +1,6 @@
 package com.playerdex.testing;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.playerdex.PlayerDexClient;
 import com.playerdex.data.DexEntry;
 import com.playerdex.data.DexStore;
@@ -57,7 +58,7 @@ public final class TourGameTest implements FabricClientGameTest {
                     spec.full() ? "full" : "quick", (System.nanoTime() - started) / 1_000_000_000.0);
             System.out.println("PlayerDex inspected tour manifest: " + report.lines().filter(line -> line.contains(".png") || line.contains(".jpg")).count() + " screenshots");
             if (!report.contains("\nComplete\n")) throw new AssertionError("Tour did not complete: " + report);
-            if (!report.contains("Minecraft 26.2 · PlayerDex ") || !report.contains("Framebuffer") || !report.contains("GUI scales"))
+            if (!report.contains("Minecraft " + net.minecraft.SharedConstants.getCurrentVersion().name() + " · PlayerDex ") || !report.contains("Framebuffer") || !report.contains("GUI scales"))
                 throw new AssertionError("The tour manifest is missing the build and viewport context");
             if (!report.contains("Missing glyph check"))
                 throw new AssertionError("The tour manifest is missing the glyph check");
@@ -66,7 +67,7 @@ public final class TourGameTest implements FabricClientGameTest {
                         "camera_mini", "camera_mini_hover", "minimal_portrait", "camera_menu_more", "welcome", "dex_empty",
                         "gallery_empty", "dex_no_matches", "profile_default", "profile_photo_picker", "profile_customized",
                         "editor_players", "editor_looked_up", "editor_tags", "data_privacy", "confirm_reset_dex",
-                        "achievement_tooltip_locked", "camera_shutter_mid", "toast_achievement"));
+                        "share_card_profile", "backup", "achievement_tooltip_locked", "camera_shutter_mid", "toast_achievement"));
                 if (spec.dataset() == com.playerdex.data.TourData.Dataset.STRESS)
                     required.addAll(List.of("gallery_viewer", "viewer_portrait", "achievement_tooltip_earned",
                             "confirm_delete_photo", "dex_high_contrast", "camera_develop_mid"));
@@ -107,7 +108,7 @@ public final class TourGameTest implements FabricClientGameTest {
                         .map(net.minecraft.client.gui.components.AbstractButton.class::cast)
                         .filter(widget -> widget.getMessage().getString().equals(com.playerdex.UiText.get("screen.playerdex.take_photos")))
                         .findFirst().orElseThrow();
-                button.onPress(new net.minecraft.client.input.KeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0));
+                button.onPress(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_RETURN, 0, 0));
             });
             test.waitFor(client -> client.gui.screen() == null && PlayerDexClient.camera().active(client));
         } finally {

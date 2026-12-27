@@ -1,8 +1,6 @@
 package com.playerdex.screen;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
 import com.playerdex.data.PhotoDisplayQuality;
 import com.playerdex.data.PhotoPng;
 import com.playerdex.data.PhotoStore;
@@ -76,8 +74,8 @@ public final class PhotoTextures implements AutoCloseable {
         int h = Math.max(1, Math.round(texture.height() * factor));
         int fittedX = x + (width - w) / 2;
         int fittedY = y + (height - h) / 2;
-        graphics.blit(texture.view(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR),
-                fittedX, fittedY, fittedX + w, fittedY + h, 0, 1, 0, 1);
+        com.playerdex.compat.GameCompat.blitSmooth(graphics, texture.image(),
+                fittedX, fittedY, fittedX + w, fittedY + h);
         if (photos.uiEffects()) {
             long age = System.nanoTime() - texture.loadedAt();
             if (age < 180_000_000) {
@@ -167,7 +165,7 @@ public final class PhotoTextures implements AutoCloseable {
             var id = Identifier.fromNamespaceAndPath("playerdex", "photo/" + namespace + "/" + key.owner() + "/" + key.name() + "/" + key.edge() + "/" + Integer.toUnsignedString(key.hashCode()));
             texture = new DynamicTexture(id::toString, image);
             client.getTextureManager().register(id, texture);
-            loaded.put(key, new Texture(id, texture.getTextureView(), width, height, cost, System.nanoTime()));
+            loaded.put(key, new Texture(id, texture, width, height, cost, System.nanoTime()));
             bytes += cost;
             return true;
         } catch (RuntimeException failure) {
@@ -193,5 +191,5 @@ public final class PhotoTextures implements AutoCloseable {
     }
 
     private record Key(UUID owner, String name, int edge, boolean viewer, double thumbnailAspect) {}
-    private record Texture(Identifier id, com.mojang.blaze3d.textures.GpuTextureView view, int width, int height, long bytes, long loadedAt) {}
+    private record Texture(Identifier id, net.minecraft.client.renderer.texture.AbstractTexture image, int width, int height, long bytes, long loadedAt) {}
 }

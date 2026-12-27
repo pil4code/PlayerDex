@@ -1,5 +1,6 @@
 package com.playerdex.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.playerdex.UiText;
 import com.playerdex.collection.IdentityRarity;
 import com.playerdex.collection.ProfileStats;
@@ -21,7 +22,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -122,8 +122,12 @@ final class ProfileScreen extends Screen {
             preset("playerdex.profile.background", card().background(),
                     choices.column(1, 2, 3), () -> { dex.updateProfile(ProfileCard::nextBackground); rebuildWidgets(); });
         }
-        if (area.height() >= 22) button(Component.translatable("playerdex.profile.change_photo"), area.line(area.bottom() - 15, 15),
-                () -> minecraft.setScreenAndShow(photoPicker()));
+        if (area.height() >= 22) {
+            var last = area.line(area.bottom() - 15, 15);
+            button(Component.translatable("playerdex.profile.change_photo"), last.column(0, 2, 3), () -> minecraft.setScreenAndShow(photoPicker()));
+            button(Component.translatable("playerdex.card.profile_button"), last.column(1, 2, 3), () -> minecraft.setScreenAndShow(shareCard()))
+                    .setTooltip(Tooltip.create(Component.translatable("playerdex.card.button_tip")));
+        }
     }
 
     /** Drops the prefix on small pages. The tooltip still names the setting. */
@@ -131,6 +135,19 @@ final class ProfileScreen extends Screen {
         var name = Component.translatable("playerdex.profile.preset." + value);
         var full = Component.translatable(key, name);
         button(font.width(full) + 5 <= area.width() ? full : name, area, change).setTooltip(Tooltip.create(full));
+    }
+
+    Screen shareCard() {
+        var totals = com.playerdex.collection.DexStats.from(dex);
+        int earned = (int) com.playerdex.collection.Achievement.DEFINITIONS.stream().filter(item -> log.unlockedAt(item.id()) != null).count();
+        var tags = identity.tags().stream().map(tag -> new com.playerdex.data.ShareCard.Chip(tag.label(), TagChip.color(tag.color()))).toList();
+        var content = new com.playerdex.data.ShareCard.Content(username, card().motto(), identity.tier().nameText(), identity.tier().color(), tags, List.of(
+                DexBookScreen.stat("recorded", UiText.number(totals.entries())), DexBookScreen.stat("encounters", UiText.number(totals.sightings())),
+                DexBookScreen.stat("photos", UiText.number(totals.photos())), DexBookScreen.stat("achievements",
+                        UiText.number(earned) + " / " + UiText.number(com.playerdex.collection.Achievement.DEFINITIONS.size()))),
+                frameColor(card().frame()), backgroundColor(card().background()));
+        var shot = featured();
+        return new ShareCardScreen(this, content, ProfileBookmark.localSkin(minecraft), shot == null ? null : photos.path(shot.owner(), shot.filename()));
     }
 
     Screen photoPicker() { return new ProfilePhotoScreen(this, dex, photos, ownPhotos()); }
@@ -339,11 +356,11 @@ final class ProfileScreen extends Screen {
     }
 
     static Rect insetStart(Rect area, int n) { return new Rect(area.x() + Math.min(area.width(), n), area.y(), area.width() - n, area.height()); }
-    private static int frameColor(String value) {
+    static int frameColor(String value) {
         return switch (value) { case "brass" -> 0xFFB58D53; case "canvas" -> 0xFFBEA88F; case "walnut" -> 0xFF654238;
             case "slate" -> 0xFF677079; default -> 0xFF895F49; };
     }
-    private static int backgroundColor(String value) {
+    static int backgroundColor(String value) {
         return switch (value) { case "sage" -> 0xFFD2D8B4; case "rose" -> 0xFFE6C1AC; case "sky" -> 0xFFC0D6DC;
             case "ink" -> 0xFF8D9AAE; default -> 0xFFE8CDA5; };
     }
@@ -354,8 +371,8 @@ final class ProfileScreen extends Screen {
     }
     @Override public boolean keyPressed(KeyEvent event) {
         if (com.playerdex.PlayerDexClient.closeBook(this, event)) return true;
-        if (event.key() == GLFW.GLFW_KEY_PAGE_UP || event.key() == GLFW.GLFW_KEY_PAGE_DOWN) {
-            move(event.key() == GLFW.GLFW_KEY_PAGE_UP ? -3 : 3);
+        if (event.key() == InputConstants.KEY_PAGEUP || event.key() == InputConstants.KEY_PAGEDOWN) {
+            move(event.key() == InputConstants.KEY_PAGEUP ? -3 : 3);
             return true;
         }
         return super.keyPressed(event);

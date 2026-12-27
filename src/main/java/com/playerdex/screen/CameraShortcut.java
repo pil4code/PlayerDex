@@ -81,8 +81,8 @@ final class CameraShortcut extends AbstractButton {
             var key = PlayerDexClient.cameraKeyName();
             int tipX = area.midX();
             int tipY = layout.placement() == CameraShortcutLayout.Placement.BOTTOM ? area.y() - 4 : area.bottom();
-            g.tooltip(Minecraft.getInstance().font, List.of(new ShortcutTip(getMessage(), key)),
-                    tipX, tipY, DefaultTooltipPositioner.INSTANCE, null);
+            com.playerdex.compat.GameCompat.tooltip(g, Minecraft.getInstance().font, List.of(new ShortcutTip(getMessage(), key)),
+                    tipX, tipY, DefaultTooltipPositioner.INSTANCE);
         }
     }
 

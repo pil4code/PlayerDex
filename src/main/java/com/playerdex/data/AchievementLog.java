@@ -25,14 +25,7 @@ public final class AchievementLog {
     public static AchievementLog load(Path path) {
         var log = new AchievementLog(path);
         try {
-            SavedAchievements saved = LocalJson.read(path, SavedAchievements.class);
-            if (saved == null || saved.unlocks == null
-                    || saved.unlocks.entrySet().stream().anyMatch(entry -> entry.getKey().isBlank()
-                            || entry.getValue() == null || entry.getValue() <= 0)) {
-                throw new IOException("Invalid PlayerDex achievement data");
-            }
-            log.unlocks.putAll(saved.unlocks);
-            if (saved.fresh != null) saved.fresh.stream().filter(log.unlocks::containsKey).forEach(log.fresh::add);
+            log.read(path);
         } catch (NoSuchFileException ignored) {
             // Create this file when the first achievement unlocks.
         } catch (IOException | RuntimeException exception) {
@@ -42,6 +35,32 @@ public final class AchievementLog {
             log.save();
         }
         return log;
+    }
+
+    private void read(Path file) throws IOException {
+        SavedAchievements saved = LocalJson.read(file, SavedAchievements.class);
+        if (saved == null || saved.unlocks == null
+                || saved.unlocks.entrySet().stream().anyMatch(entry -> entry.getKey().isBlank()
+                        || entry.getValue() == null || entry.getValue() <= 0)) {
+            throw new IOException("Invalid PlayerDex achievement data");
+        }
+        unlocks.putAll(saved.unlocks);
+        if (saved.fresh != null) saved.fresh.stream().filter(unlocks::containsKey).forEach(fresh::add);
+    }
+
+    /** Reads a file from a backup without ever writing to it. */
+    static AchievementLog readBackup(Path file) throws IOException {
+        var log = new AchievementLog(file);
+        try { log.read(file); }
+        catch (RuntimeException damaged) { throw new IOException("Damaged PlayerDex achievements", damaged); }
+        return log;
+    }
+
+    synchronized void replaceWith(AchievementLog saved) {
+        unlocks.clear(); unlocks.putAll(saved.unlocks);
+        fresh.clear(); fresh.addAll(saved.fresh);
+        revision++;
+        dirty = true;
     }
 
     synchronized AchievementLog copyForTour(Path destination, boolean collection) {

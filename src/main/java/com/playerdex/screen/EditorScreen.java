@@ -1,5 +1,6 @@
 package com.playerdex.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.playerdex.UiText;
 import com.playerdex.collection.FilterSet;
 import com.playerdex.collection.IdentityRarity;
@@ -23,7 +24,6 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.PlayerSkin;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -466,8 +466,8 @@ final class EditorScreen extends Screen {
 
     @Override public boolean keyPressed(KeyEvent event) {
         if (ribbons != null && ribbons.keyPressed(event)) return true;
-        if (event.key() == GLFW.GLFW_KEY_PAGE_UP || event.key() == GLFW.GLFW_KEY_PAGE_DOWN) {
-            scrollForm(event.key() == GLFW.GLFW_KEY_PAGE_UP ? -3 : 3);
+        if (event.key() == InputConstants.KEY_PAGEUP || event.key() == InputConstants.KEY_PAGEDOWN) {
+            scrollForm(event.key() == InputConstants.KEY_PAGEUP ? -3 : 3);
             return true;
         }
         return super.keyPressed(event);

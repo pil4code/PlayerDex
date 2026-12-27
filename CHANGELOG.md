@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.0
+
+### New
+
+- Available for Minecraft 26.3 as well as 26.2.
+- Back up your whole Dex to one file and restore it, also on another computer. Your current Dex is backed up before a restore.
+- Make a share card from any entry or your own Profile. Copy it for Discord or save it, with or without the photo.
+- Choose a film look for new photos: Warm, Faded, or Black and white.
+- A 3 or 10 second self-timer for group selfies, with a countdown in the viewfinder.
+- Fifteen new achievements with their own patches. Four are secret.
+- The Book remembers old names. Search finds players by them.
+
+### Changed
+
+- PlayerDex now uses the pil4 License. Versions through 0.2.0 stay under MIT.
+- Corrected outdated setting names in the README and added screenshots.
+
 ## 0.2.0
 
 ### New

@@ -38,7 +38,8 @@ public final class FreshInstallTests {
                     Map.entry(Option.HIGH_CONTRAST, "off"), Map.entry(Option.DISPLAY_QUALITY, "original"),
                     Map.entry(Option.WELCOME_SEEN, "off"), Map.entry(Option.HOOKS, "on"), Map.entry(Option.SCALE, "auto"),
                     Map.entry(Option.COMPACT_SIZE, "medium"), Map.entry(Option.DIMMING, "0"), Map.entry(Option.MARKERS, "brackets"),
-                    Map.entry(Option.MARKER_NAMES, "off"), Map.entry(Option.MAIN_ONLY, "off"));
+                    Map.entry(Option.MARKER_NAMES, "off"), Map.entry(Option.MAIN_ONLY, "off"),
+                    Map.entry(Option.LOOK, "natural"), Map.entry(Option.TIMER, "off"));
             choices.forEach((key, value) -> check(prefs.get(key).equals(value), "Fresh default for " + key));
             check(prefs.minimumSubjectPercent() == 6, "Default subject height is six percent");
             check(dex.profile().frame().equals("leather") && dex.profile().background().equals("paper")

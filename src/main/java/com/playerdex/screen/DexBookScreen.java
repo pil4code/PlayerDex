@@ -1,5 +1,6 @@
 package com.playerdex.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.playerdex.PlayerDexClient;
 import com.playerdex.collection.EntryQuery;
 import com.playerdex.collection.Rarity;
@@ -65,6 +66,7 @@ public final class DexBookScreen extends Screen {
     private int bookHeight;
     private BookLayout layout;
     private Button deleteEntry;
+    private Button share;
     private int skinRefresh;
     private PlayerSkin selectedSkin;
     private String[] statLines;
@@ -171,14 +173,26 @@ public final class DexBookScreen extends Screen {
                 Component.translatable("playerdex.ui.write_a_note"), true));
         note.setMaxLength(store.collectionSettings().noteMaxLength());
         note.setResponder(this::updateNote);
+        var footerLine = detail.line(footerY, 14);
+        // The gallery button carries an icon, so it gets the room the shorter labels leave.
+        int wide = Math.max(footerLine.column(0, 3, 2).width(), Math.min(footerLine.width() * 2 / 5,
+                font.width(Component.translatable("playerdex.gallery.player_button")) + 20));
+        var others = new BookLayout.Rect(footerLine.x() + wide + 2, footerY, footerLine.width() - wide - 2, 14);
+        var footer = new BookLayout.Rect[]{new BookLayout.Rect(footerLine.x(), footerY, wide, 14), others.column(0, 2, 2), others.column(1, 2, 2)};
         gallery = addRenderableWidget(BookTheme.button(Component.translatable("playerdex.gallery.player_button"), button -> {
             if (selected != null) {
                 minecraft.setScreenAndShow(new PhotoGalleryScreen(this, store, photos, selected));
             }
-        }, detailsX, footerY, detailsWidth / 2 - 1, 14, BookTheme.GALLERY));
-        deleteEntry = addRenderableWidget(BookTheme.button(Component.translatable("playerdex.data.entry"), button -> {
+        }, footer[0].x(), footerY, footer[0].width(), 14, BookTheme.GALLERY));
+        share = addRenderableWidget(BookTheme.button(Component.translatable("playerdex.card.button"), button -> shareCard(),
+                footer[1].x(), footerY, footer[1].width(), 14));
+        share.setTooltip(Tooltip.create(Component.translatable("playerdex.card.button_tip")));
+        var delete = Component.translatable("playerdex.data.entry");
+        deleteEntry = addRenderableWidget(BookTheme.button(font.width(delete) + 5 <= footer[2].width() ? delete
+                : Component.translatable("playerdex.ui.delete"), button -> {
             if (selected != null) DataScreen.confirm(minecraft, this, store, photos, selected, true);
-        }, detailsX + detailsWidth / 2, footerY, detailsWidth / 2, 14));
+        }, footer[2].x(), footerY, footer[2].width(), 14));
+        deleteEntry.setTooltip(Tooltip.create(delete));
         setRarity = store.editorMode() ? addRenderableWidget(BookTheme.button(Component.translatable("playerdex.rarity.set"),
                 button -> openEditor(selected), detailsX + detailsWidth / 2, footerY - 36, detailsWidth / 2, 14)) : null;
         var prefs = store.cameraSettings().preferences();
@@ -294,6 +308,7 @@ public final class DexBookScreen extends Screen {
         DexEntry entry = selected == null ? null : store.get(selected);
         gallery.visible = gallery.active = entry != null;
         deleteEntry.visible = deleteEntry.active = entry != null;
+        share.visible = share.active = entry != null;
         if (setRarity != null) {
             setRarity.visible = setRarity.active = entry != null;
             var pin = entry == null ? null : store.rarityList().rules().pin(entry.uuid());
@@ -323,6 +338,11 @@ public final class DexBookScreen extends Screen {
         }
     }
 
+    /** Newest first, because that is the name someone is most likely to remember. */
+    private static String formerNames(DexEntry entry) {
+        return com.playerdex.UiText.get("playerdex.ui.former_names", String.join(", ", entry.formerNames().reversed()));
+    }
+
     private void refreshStatLines(DexEntry entry) {
         long now = System.currentTimeMillis();
         statLines = new String[]{
@@ -330,6 +350,26 @@ public final class DexBookScreen extends Screen {
                 com.playerdex.UiText.get("playerdex.ui.last") + TimeText.relative(entry.lastSeen(), now).getString(),
                 com.playerdex.UiText.get("playerdex.ui.seen") + com.playerdex.UiText.number(entry.timesSeen())
         };
+    }
+
+    private void shareCard() {
+        var entry = selected == null ? null : store.get(selected);
+        if (entry != null) minecraft.setScreenAndShow(shareCard(entry));
+    }
+
+    Screen shareCard(DexEntry entry) {
+        var result = store.rarityDetails(entry);
+        var tags = result.tags().stream().map(tag -> new com.playerdex.data.ShareCard.Chip(tag.label(), TagChip.color(tag.color()))).toList();
+        var content = new com.playerdex.data.ShareCard.Content(entry.username(), null, result.tier().nameText(), result.tier().color(), tags, List.of(
+                stat("met", TimeText.date(entry.firstSeen())), stat("seen", TimeText.date(entry.lastSeen())),
+                stat("encounters", com.playerdex.UiText.number(entry.timesSeen())),
+                stat("photos", com.playerdex.UiText.number(entry.photos().size()))),
+                ProfileScreen.frameColor("leather"), ProfileScreen.backgroundColor("paper"));
+        return new ShareCardScreen(this, content, skin(entry), entry.portrait() == null ? null : photos.path(entry.uuid(), entry.portrait()));
+    }
+
+    static com.playerdex.data.ShareCard.Stat stat(String key, String value) {
+        return new com.playerdex.data.ShareCard.Stat(com.playerdex.UiText.get("playerdex.card.stat." + key), value);
     }
 
     private void updateNote(String value) {
@@ -502,7 +542,8 @@ public final class DexBookScreen extends Screen {
             }
             return;
         }
-        TextFit.draw(graphics, font, entryName, new BookLayout.Rect(x, area.y(), pageWidth - 19, 13), false, INK, mouseX, mouseY);
+        var nameLine = new BookLayout.Rect(x, area.y(), pageWidth - 19, 13);
+        TextFit.draw(graphics, font, entryName, nameLine, false, INK, mouseX, mouseY);
         int visualY = layout.body(true).y() + 3;
         int visualH = Math.min(78, (setRarity == null ? note.getY() : setRarity.getY()) - visualY - 42);
         if (visualH < 18 || pageWidth < 34) return;
@@ -571,6 +612,17 @@ public final class DexBookScreen extends Screen {
             TextFit.draw(graphics, font, statLines[stat], line, false, MUTED_INK, mouseX, mouseY);
             if (stat < 2) TimeText.tooltip(graphics, font, line, mouseX, mouseY, stat == 0 ? entry.firstSeen() : entry.lastSeen());
         }
+        if (!entry.formerNames().isEmpty()) {
+            int y = stampY + 13 + chipRows * 12 + statLines.length * 10;
+            if (y + 8 < (setRarity == null ? note.getY() : setRarity.getY()) - 3) {
+                UiIcon.PENCIL.draw(graphics, x, y, 8, MUTED_INK);
+                TextFit.draw(graphics, font, formerNames(entry), new BookLayout.Rect(x + 13, y, pageWidth - 13, 10),
+                        false, MUTED_INK, mouseX, mouseY);
+            }
+            // Small pages have no room for the line, so the name itself also answers.
+            if (nameLine.contains(mouseX, mouseY)) graphics.setTooltipForNextFrame(font, font.split(
+                    Component.literal(entryName + "\n" + formerNames(entry)), Math.min(180, width / 2)), mouseX, mouseY);
+        }
     }
 
     private boolean highContrast() {
@@ -591,7 +643,7 @@ public final class DexBookScreen extends Screen {
     }
 
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-        if (shortcut != null && shortcut.pickingUp() && event.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+        if (shortcut != null && shortcut.pickingUp() && event.key() == InputConstants.KEY_ESCAPE) {
             shortcut.skip();
             return true;
         }
@@ -663,8 +715,9 @@ public final class DexBookScreen extends Screen {
                 tagged = !result.tags().isEmpty();
                 String tags = result.tags().stream().map(com.playerdex.collection.IdentityRarity.Tag::label)
                         .collect(java.util.stream.Collectors.joining(", "));
-                setTooltip(Tooltip.create(tagged ? Component.translatable("playerdex.ribbon.tag_tooltip", result.reason(), tags)
-                        : Component.literal(result.reason())));
+                var tip = tagged ? Component.translatable("playerdex.ribbon.tag_tooltip", result.reason(), tags)
+                        : Component.literal(result.reason());
+                setTooltip(Tooltip.create(entry.formerNames().isEmpty() ? tip : tip.append("\n").append(formerNames(entry))));
             }
         }
 

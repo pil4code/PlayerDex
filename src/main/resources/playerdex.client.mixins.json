@@ -2,7 +2,7 @@
   "required": true,
   "package": "com.playerdex.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["PlayerInfoSkinMixin", "GameRendererCameraMixin", "MouseHandlerViewfinderMixin", "KeyboardCameraMixin",
+  "client": ["PlayerInfoSkinMixin", "GameRendererCameraMixin", "GameRendererPhotoMixin", "MouseHandlerViewfinderMixin", "KeyboardCameraMixin",
     "CameraFovMixin", "CameraPerspectiveMixin", "CameraLabelsMixin", "CameraTextDisplayMixin", "CameraMouseAccess"],
   "injectors": { "defaultRequire": 1 }
 }

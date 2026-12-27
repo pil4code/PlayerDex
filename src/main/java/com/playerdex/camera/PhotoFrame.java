@@ -21,7 +21,7 @@ final class PhotoFrame {
     }
 
     static Composed compose(NativeImage screenshot, ViewfinderFrame frame, String username, long takenAt,
-                            PhotoQuality quality) throws IOException {
+                            PhotoQuality quality, com.playerdex.data.PhotoLook look) throws IOException {
         var crop = frame.framebufferRect();
         var size = quality.sceneSize(crop.width, crop.height);
         var layout = layout(size.width, size.height);
@@ -65,6 +65,7 @@ final class PhotoFrame {
                 int count = (toX - fromX) * (toY - fromY);
                 row[x] = 0xFF000000 | ((int) (red / count) << 16) | ((int) (green / count) << 8) | (int) (blue / count);
             }
+            look.develop(row);
             photo.setRGB(scene.x, scene.y + y, row.length, 1, row, 0, row.length);
         }
         if (!hasColor) {

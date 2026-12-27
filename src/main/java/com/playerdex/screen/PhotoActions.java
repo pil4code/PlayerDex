@@ -5,7 +5,6 @@ import com.playerdex.data.PhotoStore;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
-import org.lwjgl.glfw.GLFWNativeWin32;
 import org.lwjgl.system.Platform;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,7 +28,7 @@ public final class PhotoActions {
         long timestamp = metadata == null ? System.currentTimeMillis() : metadata.timestamp();
         var gameDirectory = client.gameDirectory.toPath();
         long window = action == Action.COPY && Platform.get() == Platform.WINDOWS
-                ? GLFWNativeWin32.glfwGetWin32Window(client.getWindow().handle()) : 0;
+                ? com.playerdex.compat.GameCompat.win32Handle(client.getWindow()) : 0;
         Util.ioPool().execute(() -> {
             Component result;
             try {

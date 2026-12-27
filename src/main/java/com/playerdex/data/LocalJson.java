@@ -23,6 +23,13 @@ final class LocalJson {
         }
     }
 
+    static <T> T read(byte[] json, Class<T> type) throws IOException {
+        try { return GSON.fromJson(new String(json, java.nio.charset.StandardCharsets.UTF_8), type); }
+        catch (RuntimeException invalid) { throw new IOException("Invalid PlayerDex data", invalid); }
+    }
+
+    static byte[] bytes(Object value) { return GSON.toJson(value).getBytes(java.nio.charset.StandardCharsets.UTF_8); }
+
     static <T> T convert(com.google.gson.JsonElement json, Class<T> type) {
         return GSON.fromJson(json, type);
     }

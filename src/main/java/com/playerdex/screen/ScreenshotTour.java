@@ -135,7 +135,7 @@ public final class ScreenshotTour {
                 + "\n\nWindow " + originalWindow.label() + " · Framebuffer " + window.getWidth() + " × " + window.getHeight()
                 + " · Requested GUI scales " + scales;
         if (options.full() && options.dataset() == TourData.Dataset.REAL) {
-            if (window.isFullscreen()) {
+            if (com.playerdex.compat.GameCompat.isFullscreen(window)) {
                 skipped.add("- Skipped window-size comparison in fullscreen.");
             } else {
                 for (var size : List.of(new WindowSize(1280, 720), new WindowSize(1920, 1080))) {
@@ -224,7 +224,8 @@ public final class ScreenshotTour {
     public void rendered(Minecraft client, RenderTarget target) {
         var current = run;
         if (current == null || current.age < SETTLE_TICKS || current.waiting || client.gui.screen() != current.screen
-                || camera != null && !camera.tourFrameReady()) return;
+                || camera != null && !camera.tourFrameReady()
+                || current.screen instanceof ShareCardScreen card && !card.ready()) return;
         var shot = current.shots.get(current.index);
         String filename = String.format(Locale.ROOT, "%03d_%s_gui%d.%s", current.index + 1, shot.name, shot.scale,
                 current.options.lossless() ? "png" : "jpg");
@@ -484,6 +485,14 @@ public final class ScreenshotTour {
             view.confirmDelete();
             return true;
         }));
+        result.add(new Shot(scale, "share_card_entry", "Card preview, photo, text fit and action row", "no photo", client -> {
+            if (subject == null) return false;
+            show(client, book().shareCard(dex.get(subject)));
+            return true;
+        }));
+        result.add(shot(scale, "share_card_profile", "Own card with frame, backdrop and totals", client -> show(client, profile(client).shareCard())));
+        result.add(shot(scale, "backup", "Backup list, explanation and folder button", client -> show(client, new BackupScreen(book(),
+                new com.playerdex.data.DexBackup(dex, photos, data.awards, dex.folder())))));
         for (var aspect : PhotoAspect.values()) {
             result.add(new Shot(scale, "viewer_" + aspect.name().toLowerCase(Locale.ROOT),
                     "Frame geometry, action labels, exact date and readable subject links", "no photo of this aspect", client -> {

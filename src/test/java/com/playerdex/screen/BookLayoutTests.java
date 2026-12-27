@@ -1,5 +1,7 @@
 package com.playerdex.screen;
 
+import static com.mojang.blaze3d.platform.InputConstants.*;
+
 import com.playerdex.DexControls;
 import com.playerdex.UiText;
 import com.playerdex.camera.CameraAction;
@@ -137,7 +139,8 @@ public final class BookLayoutTests {
 
         var record = com.playerdex.collection.Achievement.DEFINITIONS.stream().filter(a -> a.id().equals("dex_master"))
                 .findFirst().orElseThrow();
-        var stats = new com.playerdex.collection.DexStats(62, 0, 0, 0, 0, java.util.Map.of(), null, null, 0, 0, 0, 0, 0);
+        var stats = new com.playerdex.collection.DexStats(62, 0, 0, 0, 0, java.util.Map.of(), null, null, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0);
         var tip = AchievementScreen.tooltip(new com.playerdex.collection.AchievementQuery.Patch(record, null), stats);
         check(((net.minecraft.network.chat.contents.TranslatableContents) tip.getContents()).getKey().equals(record.nameKey())
                         && tip.getSiblings().stream().anyMatch(part -> part.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text
@@ -167,15 +170,16 @@ public final class BookLayoutTests {
         check(UiText.number(2121, Locale.US).equals("2,121") && UiText.number(2121, Locale.GERMANY).equals("2.121"),
                 "All count formatting uses locale grouping");
 
-        // Minecraft 26.2's keyboard default codes, including debug chords.
-        var vanilla = Set.of(87,65,83,68,32,340,341,69,70,81,84,258,47,79,80,291,294,300,76,71,290,293,
-                49,50,51,52,53,54,55,56,57,67,88,292,66,72,73,78,295,86);
-        var availableModDefaults = Set.of(73, 75, 82, 85, 72, 86, 342, 290, 90, 77, 45, 61, 67, 295);
-        var bound = DexControls.ESSENTIAL_DEFAULTS.stream().filter(key -> key != -1).toList();
+        // Minecraft's keyboard defaults, including debug chords.
+        var vanilla = Set.of(KEY_W, KEY_A, KEY_S, KEY_D, KEY_SPACE, KEY_LSHIFT, KEY_LCONTROL, KEY_E, KEY_F, KEY_Q, KEY_T, KEY_SLASH, KEY_O, KEY_P, KEY_F2, KEY_F5, KEY_F11, KEY_L, KEY_G, KEY_F1, KEY_F4,
+                KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_C, KEY_X, KEY_F3, KEY_B, KEY_H, KEY_I, KEY_N, KEY_F6, KEY_V);
+        var availableModDefaults = Set.of(KEY_I, KEY_K, KEY_R, KEY_U, KEY_H, KEY_V, KEY_LALT, KEY_F1, KEY_Z, KEY_M, KEY_MINUS, KEY_EQUALS, KEY_C, KEY_F6);
+        int unbound = UNKNOWN.getValue();
+        var bound = DexControls.ESSENTIAL_DEFAULTS.stream().filter(key -> key != unbound).toList();
         check(bound.size() == 4 && Set.copyOf(bound).size() == 4, "Only four bindings have distinct assigned keys");
         check(bound.stream().noneMatch(key -> vanilla.contains(key) || availableModDefaults.contains(key)),
                 "Assigned defaults avoid vanilla and inspected mod bindings");
-        check(DexControls.ESSENTIAL_DEFAULTS.subList(3, 5).equals(List.of(-1, -1)), "Wheel zoom needs no default keys");
+        check(DexControls.ESSENTIAL_DEFAULTS.subList(3, 5).equals(List.of(unbound, unbound)), "Wheel zoom needs no default keys");
         check(List.of(CameraAction.DELETE, CameraAction.SHOW_IN_BOOK, CameraAction.COPY_IMAGE, CameraAction.SAVE_PNG)
                 .stream().allMatch(CameraAction::buttonOnly), "Playback file actions are button-only");
 

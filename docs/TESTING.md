@@ -20,6 +20,18 @@ Use a separate Minecraft 26.2 Fabric profile. Record versions, resolution, GUI s
 
 Run the unit suite with the Gradle `build` task. Add `-PplayerdexClientTest` to `runClient` to exercise the Book UI, camera stress test, and photo texture cache using Fabric Client GameTest. Add `-PwithoutModMenu` to test optional dependency handling.
 
+## 0.3.0 checks
+
+Run these on Minecraft 26.2 and 26.3. Minecraft 26.3 handles windows, keys and the mouse differently, so check keybinds, the camera cursor, fullscreen, Copy image and the folder buttons there too.
+
+| Scenario | Check |
+| --- | --- |
+| Backup | Save a backup, change a note, and restore it. Confirm the note returns, an automatic backup appears in the list, and restoring that one brings the change back. Put a text file renamed to .zip in the folder and confirm it is listed as unreadable. |
+| Share card | Open a card with and without a photo, from an entry and from the Profile. Copy it into another program and save it. Try a long name, a motto and many tags. |
+| Film look and timer | Take a photo with each look and compare the PNG. Start the timer, stop it with the shutter and with Escape, then let it finish. Open the Book during a countdown and confirm no photo is taken. |
+| Old names | Meet a player again after a name change, search for the old name, and hover over the name in the entry. |
+| Achievements | Confirm that secret patches show a question mark until they are earned. |
+
 ## Local test results
 
 The offline build, unit suite and client tests passed with and without Mod Menu 20.0.3. The isolated world used 200 local test avatars. Both runs fired the camera and waited for a saved exposure.

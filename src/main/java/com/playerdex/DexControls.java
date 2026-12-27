@@ -1,10 +1,10 @@
 package com.playerdex;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.playerdex.camera.CameraAction;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 import java.util.ArrayList;
@@ -14,8 +14,8 @@ import java.util.Locale;
 
 public record DexControls(KeyMapping book, KeyMapping shutter, KeyMapping viewfinder,
                           KeyMapping zoomIn, KeyMapping zoomOut, KeyMapping cursor, KeyMapping pause, Map<CameraAction, KeyMapping> actions) {
-    public static final List<Integer> ESSENTIAL_DEFAULTS = List.of(GLFW.GLFW_KEY_J, GLFW.GLFW_KEY_Y,
-            GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_UNKNOWN, GLFW.GLFW_KEY_UNKNOWN, GLFW.GLFW_KEY_RIGHT_SHIFT);
+    public static final List<Integer> ESSENTIAL_DEFAULTS = List.of(InputConstants.KEY_J, InputConstants.KEY_Y,
+            InputConstants.KEY_RETURN, InputConstants.UNKNOWN.getValue(), InputConstants.UNKNOWN.getValue(), InputConstants.KEY_RSHIFT);
 
     static DexControls register() {
         var category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("playerdex", "controls"));
@@ -32,11 +32,11 @@ public record DexControls(KeyMapping book, KeyMapping shutter, KeyMapping viewfi
                 case SHUTTER -> shutter;
                 case ZOOM_IN -> zoomIn;
                 case ZOOM_OUT -> zoomOut;
-                default -> register("camera_" + action.name().toLowerCase(Locale.ROOT), GLFW.GLFW_KEY_UNKNOWN, category);
+                default -> register("camera_" + action.name().toLowerCase(Locale.ROOT), InputConstants.UNKNOWN.getValue(), category);
             };
             actions.put(action, key);
         }
-        return new DexControls(book, shutter, viewfinder, zoomIn, zoomOut, cursor, register("pause", GLFW.GLFW_KEY_UNKNOWN, category), Map.copyOf(actions));
+        return new DexControls(book, shutter, viewfinder, zoomIn, zoomOut, cursor, register("pause", InputConstants.UNKNOWN.getValue(), category), Map.copyOf(actions));
     }
 
     private static KeyMapping register(String name, int key, KeyMapping.Category category) {

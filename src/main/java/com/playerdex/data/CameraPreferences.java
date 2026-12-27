@@ -55,6 +55,15 @@ public record CameraPreferences(Map<Option, String> choices, Integer minimumSubj
         return PhotoAspect.valueOf(get(Option.ASPECT).toUpperCase(java.util.Locale.ROOT));
     }
 
+    public PhotoLook look() {
+        return PhotoLook.valueOf(get(Option.LOOK).toUpperCase(java.util.Locale.ROOT));
+    }
+
+    /** Seconds before the shutter fires, or 0 without a self-timer. */
+    public int timer() {
+        return get(Option.TIMER).equals("off") ? 0 : Integer.parseInt(get(Option.TIMER));
+    }
+
     public PhotoQuality quality() {
         return PhotoQuality.valueOf(get(Option.QUALITY).toUpperCase(java.util.Locale.ROOT));
     }
@@ -90,6 +99,9 @@ public record CameraPreferences(Map<Option, String> choices, Integer minimumSubj
             case SCOPE -> com.playerdex.UiText.get("playerdex.scope." + get(option));
             case ASPECT -> aspect().label();
             case QUALITY -> quality().label();
+            case LOOK -> look().label();
+            case TIMER -> timer() == 0 ? com.playerdex.UiText.get("playerdex.ui.off_suffix")
+                    : com.playerdex.UiText.get("playerdex.value.seconds", com.playerdex.UiText.number(timer()));
             case DISPLAY_QUALITY -> com.playerdex.UiText.get("playerdex.photo.display." + get(option));
             case SCALE -> uiScale() == 0 ? com.playerdex.UiText.get("playerdex.ui.auto") : uiScale() + "×";
             case DIMMING -> switch (get(option)) {
@@ -117,6 +129,8 @@ public record CameraPreferences(Map<Option, String> choices, Integer minimumSubj
         GRID("playerdex.ui.thirds_grid", "off", "on"),
         ASPECT("playerdex.ui.format", "wide", "classic", "standard", "square", "portrait"),
         FLASH("playerdex.ui.flash", "on", "off"),
+        LOOK("playerdex.ui.look", "natural", "warm", "faded", "mono"),
+        TIMER("playerdex.ui.timer", "off", "3", "10"),
         DISPLAY_QUALITY("playerdex.photo.display", "original", "balanced", "performance"),
         SHORTCUT("playerdex.settings.camera_shortcut", "auto", "pocket", "mini", "off"),
         QUALITY("playerdex.ui.quality_suffix", "low", "medium", "high", "ultra", "native"),

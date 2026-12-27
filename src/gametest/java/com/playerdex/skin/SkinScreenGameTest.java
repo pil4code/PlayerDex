@@ -1,5 +1,6 @@
 package com.playerdex.skin;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.playerdex.PlayerDexClient;
 import com.playerdex.UiText;
 import com.playerdex.data.DexEntry;
@@ -12,7 +13,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.input.KeyEvent;
-import org.lwjgl.glfw.GLFW;
 
 import java.nio.file.Files;
 import java.time.Duration;
@@ -82,7 +82,7 @@ public final class SkinScreenGameTest implements FabricClientGameTest {
         test.runOnClient(client -> client.gui.screen().children().stream()
                 .filter(Button.class::isInstance).map(Button.class::cast)
                 .filter(button -> button.getMessage().getString().startsWith(UiText.get("playerdex.skin.auto")))
-                .findFirst().orElseThrow().onPress(new KeyEvent(GLFW.GLFW_KEY_ENTER, 0, 0)));
+                .findFirst().orElseThrow().onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0)));
     }
 
     private static SkinFetchQueue swap(SkinFetchQueue replacement) {

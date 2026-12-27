@@ -13,7 +13,7 @@ public final class Keycaps {
         String translation = key.saveString();
         var display = key.getTranslatedKeyMessage();
         String text = display.getString();
-        // GLFW can return a single punctuation glyph even when Minecraft has a name for the key.
+        // The window library can return a single punctuation glyph even when Minecraft has a name for the key.
         if (text.length() == 1 && !Character.isLetterOrDigit(text.charAt(0)) && translation.startsWith("key.keyboard."))
             return Component.translatableWithFallback(translation, translation.substring("key.keyboard.".length()).replace('.', ' '));
         return display;

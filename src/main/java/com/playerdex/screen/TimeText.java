@@ -37,6 +37,11 @@ final class TimeText {
         return Component.translatable("playerdex.time." + unit + (amount == 1 ? "" : "s"), UiText.number(amount));
     }
 
+    static String date(long timestamp) {
+        return java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(com.playerdex.UiText.locale())
+                .withZone(java.time.ZoneId.systemDefault()).format(java.time.Instant.ofEpochMilli(timestamp));
+    }
+
     static Component exact(long timestamp) {
         return Component.literal(EXACT.withLocale(UiText.locale()).withZone(ZoneId.systemDefault())
                 .format(Instant.ofEpochMilli(timestamp)));

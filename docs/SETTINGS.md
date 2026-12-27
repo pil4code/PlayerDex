@@ -23,6 +23,8 @@ The defaults below apply to a fresh profile. Minecraft keeps existing key mappin
 | Global photo storage | Data | 1 GiB | Reject new captures above the selected cap | Advanced |
 | Format | Camera Menu → Photo | Wide 16:9 | Aperture aspect ratio | Basic |
 | Capture quality | Camera Menu → Photo | Medium | Maximum scene resolution when saving | Basic |
+| Film look | Camera Menu → Photo | Natural | Develop new photos as Warm, Faded, or Black and white | Basic |
+| Self-timer | Camera Menu → Photo | Off | Wait 3 or 10 seconds before the photo | Basic |
 | Flash | Camera Menu → Photo | On | Brief white flash after capture | Basic |
 | Shutter sound | Camera Menu → Photo | On | Local camera feedback sounds when effects are on | Basic |
 | Camera style | Camera Menu → Camera | Full body | Choose Full body, Compact or Minimal | Basic |
@@ -46,6 +48,7 @@ The defaults below apply to a fresh profile. Minecraft keeps existing key mappin
 | Card frame and backdrop | Profile | Leather and Paper | Change the local card appearance | Basic |
 | Motto and featured print | Profile | Empty | Fill in a short title and choose a local photo | Basic |
 | Photo distance | Camera Menu → Subjects | 48 blocks | Maximum range for photo credit | Advanced |
+| Back up or restore | Data | Manual action | Save everything to one file, or replace the Dex with a saved file | Basic |
 | Photos per player | Data | 20 | Remove the oldest link if a gallery exceeds this limit. Lowering it asks first | Advanced |
 | Saved message | Camera Menu → More | On | Show capture confirmation | Advanced |
 | Achievement toasts | Book Settings → General | On | Allow achievement toasts when Notifications is on | Advanced |

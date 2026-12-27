@@ -1,5 +1,6 @@
 package com.playerdex.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.playerdex.collection.FilterSet;
 import com.playerdex.collection.GalleryQuery;
 import com.playerdex.collection.ProfileStats;
@@ -12,7 +13,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.input.KeyEvent;
-import org.lwjgl.glfw.GLFW;
 
 import java.nio.file.Path;
 import java.time.ZoneId;
@@ -44,7 +44,7 @@ public final class Phase9PerformanceTest implements FabricClientGameTest {
                     @Override public void run() { book.mouseScrolled(list.x() + 1, list.y() + 1, 0, direction *= -1); }
                 });
                 var filter = button(book, "playerdex.ribbon.photo");
-                sample("Dex apply or clear has-photo filter", () -> filter.onPress(new KeyEvent(GLFW.GLFW_KEY_ENTER, 0, 0)));
+                sample("Dex apply or clear has-photo filter", () -> filter.onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0)));
                 sample("Profile tab open", () -> client.setScreenAndShow(new ProfileScreen(book, dex, tracker, photos, awards)));
                 sample("Gallery tab open", () -> client.setScreenAndShow(new GlobalGalleryScreen(book, dex, photos)));
 

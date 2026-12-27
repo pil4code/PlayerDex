@@ -14,7 +14,6 @@ import net.minecraft.client.gui.screens.options.controls.ControlsScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -205,17 +204,17 @@ public final class DexSettingsScreen extends Screen {
 
     @Override public boolean keyPressed(KeyEvent event) {
         if (listening == null) {
-            if (event.key() == GLFW.GLFW_KEY_PAGE_DOWN || event.key() == GLFW.GLFW_KEY_PAGE_UP) {
-                scroll(event.key() == GLFW.GLFW_KEY_PAGE_DOWN ? 4 : -4);
+            if (event.key() == InputConstants.KEY_PAGEDOWN || event.key() == InputConstants.KEY_PAGEUP) {
+                scroll(event.key() == InputConstants.KEY_PAGEDOWN ? 4 : -4);
                 return true;
             }
             return com.playerdex.PlayerDexClient.closeBook(this, event) || super.keyPressed(event);
         }
-        if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
+        if (event.key() == InputConstants.KEY_ESCAPE) {
             listening = null;
             refreshKeys();
         } else {
-            setBinding(listening, event.key() == GLFW.GLFW_KEY_BACKSPACE ? InputConstants.UNKNOWN : InputConstants.getKey(event));
+            setBinding(listening, event.key() == InputConstants.KEY_BACKSPACE ? InputConstants.UNKNOWN : InputConstants.getKey(event));
         }
         return true;
     }

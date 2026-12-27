@@ -6,6 +6,8 @@ public enum CameraAction {
     ASPECT("playerdex.ui.format", Option.ASPECT),
     GRID("playerdex.ui.thirds_grid", Option.GRID),
     FLASH("playerdex.ui.flash", Option.FLASH),
+    LOOK("playerdex.ui.look", Option.LOOK),
+    TIMER("playerdex.ui.timer", Option.TIMER),
     STYLE("playerdex.ui.camera_style", Option.STYLE),
     SELFIE("playerdex.ui.selfie"),
     NAMETAGS("playerdex.ui.hide_nametags", Option.NAMETAGS),

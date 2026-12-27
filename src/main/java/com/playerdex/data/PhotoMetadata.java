@@ -4,7 +4,12 @@ import java.util.List;
 import java.util.UUID;
 
 public record PhotoMetadata(List<UUID> subjects, UUID mainSubject, double zoom, long timestamp, boolean maxZoom,
-                            int visibleSubjects, PhotoAspect aspect, PhotoPaper.Region region, PhotoQuality quality) {
+                            int visibleSubjects, PhotoAspect aspect, PhotoPaper.Region region, PhotoQuality quality, PhotoLook look) {
+    public PhotoMetadata(List<UUID> subjects, UUID mainSubject, double zoom, long timestamp, boolean maxZoom,
+                         int visibleSubjects, PhotoAspect aspect, PhotoPaper.Region region, PhotoQuality quality) {
+        this(subjects, mainSubject, zoom, timestamp, maxZoom, visibleSubjects, aspect, region, quality, null);
+    }
+
     public PhotoMetadata(List<UUID> subjects, UUID mainSubject, double zoom, long timestamp, boolean maxZoom,
                          int visibleSubjects) {
         this(subjects, mainSubject, zoom, timestamp, maxZoom, visibleSubjects, null, null, null);
@@ -23,5 +28,6 @@ public record PhotoMetadata(List<UUID> subjects, UUID mainSubject, double zoom, 
         }
         visibleSubjects = Math.max(visibleSubjects, subjects.size());
         aspect = aspect == null ? PhotoAspect.ORIGINAL : aspect;
+        look = look == null ? PhotoLook.NATURAL : look;
     }
 }

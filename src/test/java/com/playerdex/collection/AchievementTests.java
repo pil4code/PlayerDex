@@ -25,10 +25,17 @@ public final class AchievementTests {
         check(AchievementQuery.find(filters, unlocked::get, true, now).size() == 2, "Category choices are alternatives");
         filters.toggle("locked", FilterSet.TOGGLE);
         check(AchievementQuery.find(filters, unlocked::get, true, now).isEmpty(), "Separate ribbons combine with AND");
-        check(Achievement.DEFINITIONS.stream().filter(a -> a.category() == Achievement.Category.PHOTOGRAPHY).count() == 6,
+        check(Achievement.DEFINITIONS.stream().filter(a -> a.category() == Achievement.Category.PHOTOGRAPHY).count() == 12,
                 "Active photo achievements use Photography");
-        check(Achievement.DEFINITIONS.stream().filter(a -> a.category() == Achievement.Category.COLLECTION).count() == 7,
+        check(Achievement.DEFINITIONS.stream().filter(a -> a.category() == Achievement.Category.COLLECTION).count() == 16,
                 "Active encounter achievements use Collection");
+
+        for (var achievement : Achievement.DEFINITIONS) {
+            check(AchievementTests.class.getResource("/assets/playerdex/textures/gui/playerdex/patch_icon_" + achievement.icon() + ".png") != null,
+                    "Patch art for " + achievement.id());
+            check(Achievement.DEFINITIONS.get(achievement.order()) == achievement, "Order of " + achievement.id());
+        }
+        secrets();
 
         var folder = Files.createTempDirectory("playerdex-achievements-");
         var path = folder.resolve("achievements.json");
@@ -51,6 +58,31 @@ public final class AchievementTests {
                     .matches("(?is).*\\bawards\\b.*")), "No user-facing award labels remain");
             check(strings.entrySet().stream().noneMatch(entry -> entry.getValue().getAsString()
                     .toLowerCase(java.util.Locale.ROOT).contains("editor mode")), "Maintainer flag has no user-facing label");
+        }
+    }
+
+    private static void secrets() throws java.io.IOException {
+        check(DexStats.mirrored("Hannah") && DexStats.mirrored("x_x") && !DexStats.mirrored("oo") && !DexStats.mirrored("Alex"), "Mirrored names");
+        var folder = Files.createTempDirectory("playerdex-secrets-");
+        try {
+            var dex = com.playerdex.data.DexStore.load(folder.resolve("dex.json"));
+            var photos = new com.playerdex.data.PhotoStore(folder.resolve("photos"), dex);
+            var id = java.util.UUID.randomUUID();
+            var image = new java.awt.image.BufferedImage(32, 24, java.awt.image.BufferedImage.TYPE_INT_RGB);
+            long night = java.time.LocalDateTime.of(2026, 5, 4, 1, 30).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
+            for (var look : com.playerdex.data.PhotoLook.values()) photos.add(java.util.List.of(new com.playerdex.data.PhotoStore.Subject(id, "Hannah")),
+                    night, 1, false, 5, com.playerdex.data.PhotoAspect.WIDE, image, null, null, look);
+            dex.update(id, entry -> entry.seenAs("Bob", night, 2));
+            var stats = DexStats.from(dex);
+            check(stats.looks() == 3 && stats.nightPhotos() == 4 && stats.widestGroup() == 5 && stats.mostPhotosOfOne() == 4
+                    && stats.renamed() == 1 && stats.mirroredNames() == 1 && stats.shortNames() == 1, "New achievement counts: " + stats);
+            var profile = ProfileStats.compute(dex, photos.all(), AchievementLog.load(folder.resolve("achievements.json")), night);
+            check(profile.closest().stream().noneMatch(item -> item.achievement().secret()), "The Profile never names a secret achievement");
+            check(DexStats.from(com.playerdex.data.DexStore.load(folder.resolve("dex.json"))).looks() == 3, "The film look survives a restart");
+        } finally {
+            try (var paths = Files.walk(folder)) {
+                for (var path : paths.sorted(java.util.Comparator.reverseOrder()).toList()) Files.delete(path);
+            }
         }
     }
 

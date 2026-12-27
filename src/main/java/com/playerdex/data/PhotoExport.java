@@ -27,6 +27,10 @@ public final class PhotoExport {
     }
 
     public static Path save(Path source, Path gameDirectory, long timestamp) throws IOException {
+        return save(source, gameDirectory, "PlayerDex", timestamp);
+    }
+
+    public static Path save(Path source, Path gameDirectory, String prefix, long timestamp) throws IOException {
         // Validate against the gallery's supported PNG format without decoding
         // or recompressing the image being exported.
         try (var ignored = PhotoPng.open(source)) {
@@ -34,7 +38,7 @@ public final class PhotoExport {
             Path staged = Files.createTempFile(directory, "photo-", ".tmp");
             try {
                 Files.copy(source, staged, StandardCopyOption.REPLACE_EXISTING);
-                String stem = "PlayerDex-" + NAME.withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(timestamp));
+                String stem = prefix.replaceAll("[^A-Za-z0-9_-]+", "_").replace("-_", "-") + "-" + NAME.withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(timestamp));
                 for (int copy = 1; ; copy++) {
                     String suffix = copy == 1 ? "" : "-" + copy;
                     Path destination = directory.resolve(stem + suffix + ".png");

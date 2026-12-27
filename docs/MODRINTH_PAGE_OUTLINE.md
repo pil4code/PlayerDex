@@ -6,7 +6,7 @@ TODO — Write a short description in your own words. Facts to cover include a c
 
 ## Features
 
-TODO — Describe the Book, search, name-length rarity, tags, filter bookmarks, a global Gallery, notes, favorites, achievements, customizable Profile card, featured entry portraits, group photo galleries, three camera styles, and vanilla selfie mode. Mention the local data controls and optional Mod Menu integration.
+TODO — Describe the Book, search, name-length rarity, tags, filter bookmarks, a global Gallery, notes, favorites, achievements, customizable Profile card, featured entry portraits, group photo galleries, three camera styles, film looks, a self-timer, share cards, backups, and vanilla selfie mode. Mention the local data controls and optional Mod Menu integration.
 
 ## Controls
 
@@ -17,11 +17,11 @@ The zoom keys start unbound. You can edit every binding in Settings.
 
 ## Installation
 
-TODO — Write setup instructions for Minecraft 26.2, Java 25, Fabric Loader 0.20.1, and Fabric API 0.161.0+26.2. Mod Menu 20.0.3 was the optional integration version used in development. Use version 0.2.0 and the file name playerdex-0.2.0+26.2.jar.
+TODO — Write setup instructions for Minecraft 26.2 or 26.3, Java 25, Fabric Loader 0.20.1, and the matching Fabric API (0.161.0+26.2 or 0.170.0+26.3). Mod Menu is optional. Use version 0.3.0 and the file names playerdex-0.3.0+26.2.jar and playerdex-0.3.0+26.3.jar.
 
 ## Privacy and server scope
 
-TODO — Say what goes in config/playerdex, where exported PNGs go, what Reset dex does, and how to pause tracking. Hypixel only is the default scope. The global photo limit skips new saves that would exceed it. Cover the absence of live rarity or tag alerts. Disclose that skin fetching sends missing-skin UUIDs to Mojang and requests the returned texture by hash. It runs after a manual fetch or when automatic fetching is enabled after consent. Automatic fetching defaults to off and can be turned off in Settings. Check Modrinth’s content disclosure settings for network use before submitting.
+TODO — Say what goes in config/playerdex, where exported PNGs and backups go, what Reset dex does, and how to pause tracking. Hypixel only is the default scope. The global photo limit skips new saves that would exceed it. Cover the absence of live rarity or tag alerts. Disclose that skin fetching sends missing-skin UUIDs to Mojang and requests the returned texture by hash. It runs after a manual fetch or when automatic fetching is enabled after consent. Automatic fetching defaults to off and can be turned off in Settings. Check Modrinth’s content disclosure settings for network use before submitting.
 
 ## Hypixel
 

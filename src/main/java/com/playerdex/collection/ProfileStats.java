@@ -30,7 +30,7 @@ public record ProfileStats(DexStats totals, List<DexEntry> mostSeen, List<DexEnt
         var names = Comparator.comparing(DexEntry::username, String.CASE_INSENSITIVE_ORDER).thenComparing(DexEntry::uuid);
         var hot = all.stream().sorted(Comparator.comparingLong(DexEntry::timesSeen).reversed().thenComparing(names)).limit(5).toList();
         var newest = all.stream().sorted(Comparator.comparingLong(DexEntry::firstSeen).reversed().thenComparing(names)).limit(5).toList();
-        var closest = Achievement.DEFINITIONS.stream().filter(a -> log.unlockedAt(a.id()) == null)
+        var closest = Achievement.DEFINITIONS.stream().filter(a -> !a.secret() && log.unlockedAt(a.id()) == null)
                 .map(a -> new Progress(a, a.progress(totals)))
                 .sorted(Comparator.comparingDouble(Progress::fraction).reversed().thenComparingInt(p -> p.achievement().order()))
                 .limit(3).toList();

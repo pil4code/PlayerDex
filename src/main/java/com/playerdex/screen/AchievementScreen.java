@@ -162,11 +162,12 @@ final class AchievementScreen extends Screen {
             var art = PlayerDexArt.texture("patch_" + achievement.shape().name().toLowerCase(Locale.ROOT) + (locked ? "_slot" : ""));
             BookTheme.sprite(g, art, area.x(), area.y(), area.width(), area.height());
             var icon = area.inset(area.width() / 4);
+            boolean hidden = locked && achievement.secret();
             if (locked) {
                 // A faded print of the patch, so an empty slot still shows what goes there.
-                g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, PlayerDexArt.texture("patch_icon_" + achievement.icon()),
+                g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, PlayerDexArt.texture("patch_icon_" + (hidden ? "secret" : achievement.icon())),
                         icon.x(), icon.y(), 0f, 0f, icon.width(), icon.height(), icon.width(), icon.height(), 0x70503420);
-                if (achievement.goal() > 1 && area.width() >= 20) {
+                if (!hidden && achievement.goal() > 1 && area.width() >= 20) {
                     var bar = new Rect(area.x() + area.width() / 5, area.bottom() - 2, area.width() * 3 / 5, 3);
                     g.fill(bar.x(), bar.y(), bar.right(), bar.bottom(), 0xFFB99A73);
                     int filled = (int) (bar.width() * achievement.progress(stats) / achievement.goal());
@@ -206,6 +207,8 @@ final class AchievementScreen extends Screen {
 
     static Component tooltip(AchievementQuery.Patch item, DexStats stats) {
         var achievement = item.achievement();
+        if (item.earnedAt() == null && achievement.secret()) return Component.translatable("playerdex.achievements.secret").append("\n")
+                .append(Component.translatable("playerdex.achievements.secret.description"));
         if (item.earnedAt() == null) return Component.translatable(achievement.nameKey()).append("\n")
                 .append(Component.translatable(achievement.descriptionKey())).append("\n")
                 .append(Component.translatable("playerdex.awards.progress",

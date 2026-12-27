@@ -1,5 +1,6 @@
 package com.playerdex.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.playerdex.PlayerDexClient;
 import com.playerdex.camera.PlayerCamera;
 import com.playerdex.data.AchievementLog;
@@ -13,7 +14,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.TitleScreen;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 import java.util.UUID;
@@ -29,6 +29,9 @@ public final class LiveUpdateGameTest implements FabricClientGameTest {
         notes(context);
         messages(context);
         welcome(context);
+        backups(context);
+        cards(context);
+        secrets(context);
         context.setScreen(TitleScreen::new);
         photoSurvivesClosing(context);
     }
@@ -57,7 +60,7 @@ public final class LiveUpdateGameTest implements FabricClientGameTest {
         context.clickScreenButton("playerdex.ribbon.note");
         context.waitTicks(2);
         focusNote(context, 1);
-        context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
+        context.getInput().pressKey(InputConstants.KEY_BACKSPACE);
         context.waitTicks(3);
         context.getInput().typeChars("new");
         context.waitTicks(2);
@@ -73,7 +76,7 @@ public final class LiveUpdateGameTest implements FabricClientGameTest {
         context.waitForScreen(WelcomeScreen.class);
         context.waitTicks(2);
         screenshot(context, "live-welcome");
-        context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         context.waitForScreen(DexBookScreen.class);
         check(dex.cameraSettings().preferences().enabled(Option.WELCOME_SEEN), "Escape did not finish the welcome");
     }
@@ -96,7 +99,7 @@ public final class LiveUpdateGameTest implements FabricClientGameTest {
                     .filter(child -> child instanceof net.minecraft.client.gui.components.Button button
                             && button.getMessage().getString().startsWith("Photos per player"))
                     .map(net.minecraft.client.gui.components.Button.class::cast).findFirst().orElseThrow()
-                    .onPress(new net.minecraft.client.input.KeyEvent(GLFW.GLFW_KEY_ENTER, 0, 0)));
+                    .onPress(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_RETURN, 0, 0)));
             context.waitForScreen(SafeConfirmation.class);
             check(!confirmReady(context), "A double-click could confirm a delete");
             context.waitTicks(SafeConfirmation.DELAY_TICKS + 2);
@@ -171,6 +174,7 @@ public final class LiveUpdateGameTest implements FabricClientGameTest {
                 }
                 check(interrupted == 3, "Only " + interrupted + " shots were interrupted");
                 firstPlayerFindings(context, camera, dex);
+                timerAndLooks(context, camera, dex);
             } finally {
                 context.runOnClient(client -> { camera.close(client); dex.updateCameraSettings(old); });
             }
@@ -191,7 +195,7 @@ public final class LiveUpdateGameTest implements FabricClientGameTest {
         check(context.computeOnClient(client -> client.gui.toastManager().getToast(BookToast.class, new BookToast(
                 net.minecraft.network.chat.Component.empty(), net.minecraft.network.chat.Component.empty(), null).getToken()) == null),
                 "A toast ran behind the raised camera");
-        context.getInput().pressKey(GLFW.GLFW_KEY_F5);
+        context.getInput().pressKey(InputConstants.KEY_F5);
         context.waitTicks(3);
         check(context.computeOnClient(camera::isSelfie), "The perspective key did not start a selfie");
         long before = dex.lifetimePhotos();
@@ -199,7 +203,7 @@ public final class LiveUpdateGameTest implements FabricClientGameTest {
         context.waitFor(client -> dex.lifetimePhotos() == before + 1, 100);
         context.waitTicks(3);
         screenshot(context, "live-selfie");
-        context.getInput().pressKey(GLFW.GLFW_KEY_F5);
+        context.getInput().pressKey(InputConstants.KEY_F5);
         context.waitTicks(3);
         check(!context.computeOnClient(camera::isSelfie), "The perspective key did not end the selfie");
         // Look at the player from beyond the limit.
@@ -234,6 +238,139 @@ public final class LiveUpdateGameTest implements FabricClientGameTest {
         context.getInput().pressKey(bookKey);
         context.waitTicks(3);
         check(context.computeOnClient(client -> client.gui.screen() == null), "The Book key did not close the Book");
+    }
+
+    private static void backups(ClientGameTestContext context) {
+        int scale = context.computeOnClient(client -> client.options.guiScale().get());
+        try {
+            context.runOnClient(client -> BookStatsGameTest.setScale(client, 2));
+            var dex = open(context, entry(ALICE, "Alice", 1000, "hub"));
+            var root = context.computeOnClient(client -> dex.folder().resolve("game"));
+            var backup = new com.playerdex.data.DexBackup(dex, new PhotoStore(dex.folder().resolve("photos"), dex),
+                    PlayerDexClient.achievements(dex), root);
+            context.setScreen(() -> new BackupScreen(new TitleScreen(), backup));
+            context.waitForScreen(BackupScreen.class);
+            context.waitTicks(5);
+            screenshot(context, "live-backup-empty");
+            context.clickScreenButton("playerdex.backup.save");
+            context.waitFor(client -> fileButton(client) != null, 200);
+            context.waitTicks(3);
+            screenshot(context, "live-backup-saved");
+            dex.put(entry(BOB, "Bob", 2000, ""));
+            dex.update(ALICE, entry -> entry.withNote("changed"));
+            context.runOnClient(client -> fileButton(client).onPress(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_RETURN, 0, 0)));
+            context.waitForScreen(SafeConfirmation.class);
+            context.waitTicks(SafeConfirmation.DELAY_TICKS + 2);
+            screenshot(context, "live-backup-confirm");
+            context.clickScreenButton("playerdex.backup.restore");
+            context.waitFor(client -> dex.get(BOB) == null && dex.get(ALICE).note().equals("hub"), 200);
+            context.waitTicks(10);
+            screenshot(context, "live-backup-restored");
+            try { check(backup.list().size() == 2, "The replaced Dex was not backed up first"); }
+            catch (java.io.IOException failure) { throw new AssertionError(failure); }
+        } finally { context.runOnClient(client -> BookStatsGameTest.setScale(client, scale)); }
+    }
+
+    private static net.minecraft.client.gui.components.Button fileButton(net.minecraft.client.Minecraft client) {
+        if (!(client.gui.screen() instanceof BackupScreen)) return null;
+        return client.gui.screen().children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                .map(net.minecraft.client.gui.components.Button.class::cast)
+                .filter(button -> button.active && button.getMessage().getString().matches(".*\\d.*")).findFirst().orElse(null);
+    }
+
+    private static void cards(ClientGameTestContext context) {
+        int scale = context.computeOnClient(client -> client.options.guiScale().get());
+        try {
+            for (int size : new int[]{2, 4}) {
+                context.runOnClient(client -> BookStatsGameTest.setScale(client, size));
+                var renamed = entry(ALICE, "Alice", 1_760_000_000_000L, "private note").seenAs("Mia", 1_770_000_000_000L, 42);
+                var dex = open(context, renamed);
+                context.waitTicks(3);
+                screenshot(context, "live-former-name-" + size);
+                context.clickScreenButton("playerdex.card.button");
+                context.waitForScreen(ShareCardScreen.class);
+                context.waitFor(client -> ((ShareCardScreen) client.gui.screen()).ready(), 200);
+                context.waitTicks(2);
+                screenshot(context, "live-card-" + size);
+                var folder = context.computeOnClient(client -> client.gameDirectory.toPath().resolve("screenshots/playerdex"));
+                long before = cardFiles(folder);
+                context.clickScreenButton("playerdex.photo.save");
+                context.waitFor(client -> ((ShareCardScreen) client.gui.screen()).ready(), 200);
+                check(cardFiles(folder) == before + 1, "The card was not saved");
+                context.clickScreenButton("gui.back");
+                context.waitForScreen(DexBookScreen.class);
+                context.runOnClient(client -> ((DexBookScreen) client.gui.screen()).openTab(BookTheme.Tab.PROFILE));
+                context.waitForScreen(ProfileScreen.class);
+                context.waitTicks(20);
+                screenshot(context, "live-profile-" + size);
+                context.clickScreenButton("playerdex.card.profile_button");
+                context.waitForScreen(ShareCardScreen.class);
+                context.waitFor(client -> ((ShareCardScreen) client.gui.screen()).ready(), 200);
+                screenshot(context, "live-profile-card-" + size);
+            }
+        } finally { context.runOnClient(client -> BookStatsGameTest.setScale(client, scale)); }
+    }
+
+    private static long cardFiles(java.nio.file.Path folder) {
+        if (!java.nio.file.Files.isDirectory(folder)) return 0;
+        try (var files = java.nio.file.Files.list(folder)) {
+            return files.filter(file -> file.getFileName().toString().startsWith("PlayerDex-card-Mia-")).count();
+        } catch (java.io.IOException failure) { throw new AssertionError(failure); }
+    }
+
+    private static void secrets(ClientGameTestContext context) {
+        var dex = open(context, entry(ALICE, "Alice", 1000, ""));
+        context.runOnClient(client -> ((DexBookScreen) client.gui.screen()).openTab(BookTheme.Tab.AWARDS));
+        context.waitForScreen(AchievementScreen.class);
+        var stats = com.playerdex.collection.DexStats.from(dex);
+        context.runOnClient(client -> { for (var award : com.playerdex.collection.Achievement.DEFINITIONS) {
+            String hidden = AchievementScreen.tooltip(new com.playerdex.collection.AchievementQuery.Patch(award, null), stats).getString();
+            String earned = AchievementScreen.tooltip(new com.playerdex.collection.AchievementQuery.Patch(award, 1000L), stats).getString();
+            check(hidden.contains(award.name()) != award.secret() && hidden.contains(award.description()) != award.secret(), "Locked text of " + award.id());
+            check(earned.contains(award.name()) && earned.contains(award.description()), "Earned text of " + award.id());
+        } });
+    }
+
+    private static void timerAndLooks(ClientGameTestContext context, PlayerCamera camera, DexStore dex) {
+        var before = dex.cameraSettings();
+        dex.updateCameraSettings(before.withLimits(48, before.maxPhotosPerPlayer(), before.savedMessage()));
+        dex.updateCameraPreferences(dex.cameraSettings().preferences().with(Option.TIMER, "3").with(Option.LOOK, "mono"));
+        context.runOnClient(client -> camera.toggleViewfinder(client));
+        context.waitTicks(25);
+        screenshot(context, "live-look-note");
+        long photos = dex.lifetimePhotos();
+        context.runOnClient(client -> camera.request(client));
+        context.waitTicks(12);
+        check((long) field(PlayerCamera.class, camera, "timerEnds") != 0, "The timer did not start");
+        screenshot(context, "live-timer");
+        context.runOnClient(client -> camera.request(client));
+        check((long) field(PlayerCamera.class, camera, "timerEnds") == 0, "The shutter did not stop the timer");
+        context.waitTicks(80);
+        check(dex.lifetimePhotos() == photos, "A stopped timer still took a photo");
+        context.runOnClient(client -> { camera.request(client); check(camera.escape() && camera.active(client), "Escape closed the camera instead of the timer"); });
+        check((long) field(PlayerCamera.class, camera, "timerEnds") == 0, "Escape did not stop the timer");
+        context.waitTicks(20);
+        context.runOnClient(client -> camera.request(client));
+        context.waitTicks(30);
+        check(dex.lifetimePhotos() == photos, "The timer fired early");
+        context.waitFor(client -> dex.lifetimePhotos() == photos + 1, 120);
+        context.waitTicks(4);
+        screenshot(context, "live-look-mono");
+        context.runOnClient(client -> {
+            var store = new PhotoStore(dex.folder().resolve("photos"), dex);
+            var shot = store.latest();
+            check(shot.metadata().look() == com.playerdex.data.PhotoLook.MONO, "The look was not saved with the photo");
+            try {
+                var image = com.playerdex.data.PhotoPng.readFull(store.path(shot.owner(), shot.filename()));
+                var area = shot.metadata().region();
+                for (int y = area.y(); y < area.y() + area.height(); y += 7) for (int x = area.x(); x < area.x() + area.width(); x += 7) {
+                    int pixel = image.getRGB(x, y);
+                    check((pixel & 255) == ((pixel >>> 8) & 255) && (pixel & 255) == ((pixel >>> 16) & 255), "Color in a black and white photo");
+                }
+            } catch (java.io.IOException failure) { throw new AssertionError(failure); }
+            camera.exit();
+        });
+        dex.updateCameraSettings(before);
     }
 
     private static DexStore open(ClientGameTestContext context, DexEntry... entries) {

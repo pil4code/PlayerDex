@@ -35,7 +35,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector4f;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.lwjgl.glfw.GLFW;
 
 import java.io.IOException;
 import java.time.Duration;
@@ -45,6 +44,7 @@ import java.util.List;
 public final class PlayerCamera {
     private static final Logger LOGGER = LoggerFactory.getLogger("PlayerDex");
     private static final long COOLDOWN = Duration.ofMillis(750).toNanos();
+    private static final long SECOND = Duration.ofSeconds(1).toNanos();
     private static final long FOCUS = Duration.ofMillis(75).toNanos();
     private static final long REQUEST_TIMEOUT = Duration.ofMillis(350).toNanos();
     private static final long READBACK_TIMEOUT = Duration.ofSeconds(5).toNanos();
@@ -106,6 +106,9 @@ public final class PlayerCamera {
     private long shutterAt;
     private long nextRequest = System.nanoTime();
     private Request request;
+    private long timerStarted;
+    private long timerEnds;
+    private long lastBeep;
     private Preview preview;
     private Preview lastFrame;
     private ClientLevel lastFrameLevel;
@@ -179,6 +182,7 @@ public final class PlayerCamera {
         modeLevel = null;
         selfie = false;
         request = null;
+        timerEnds = 0;
         preview = null;
         pickupAt = 0;
         return wasOpen;
@@ -195,6 +199,10 @@ public final class PlayerCamera {
         }
         if (playback != null) {
             closePlayback();
+            return true;
+        }
+        if (timerEnds != 0) {
+            timerEnds = 0;
             return true;
         }
         return exit();
@@ -235,12 +243,12 @@ public final class PlayerCamera {
             return false;
         }
         if (controls.cursor().matches(key)) {
-            controls.cursor().setDown(action == GLFW.GLFW_PRESS);
+            controls.cursor().setDown(action == InputConstants.PRESS);
             updateCursor(client);
             return true;
         }
         updateCursor(client);
-        if (action == GLFW.GLFW_PRESS && freeCursor && button.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (action == InputConstants.PRESS && freeCursor && button.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             var window = client.getWindow();
             var hit = controlOverlay.hit(client.mouseHandler.getScaledXPos(window), client.mouseHandler.getScaledYPos(window));
             if (hit != null) {
@@ -251,13 +259,13 @@ public final class PlayerCamera {
         for (CameraAction bound : CameraAction.values()) {
             var binding = controls.actions().get(bound);
             if (binding != null && binding.matches(key)) {
-                if (action == GLFW.GLFW_PRESS) {
+                if (action == InputConstants.PRESS) {
                     perform(client, bound);
                 }
                 return true;
             }
         }
-        if (action == GLFW.GLFW_PRESS && button.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (action == InputConstants.PRESS && button.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             if (!freeCursor) {
                 perform(client, CameraAction.SHUTTER);
             }
@@ -340,6 +348,7 @@ public final class PlayerCamera {
             case MENU -> {
                 closePlayback();
                 request = null;
+                timerEnds = 0;
                 freeCursor = false;
                 grabWhenFocused = false;
                 client.setScreenAndShow(new CameraMenuScreen(this, dex, controls));
@@ -348,6 +357,7 @@ public final class PlayerCamera {
                 if (playback != null) {
                     closePlayback();
                 } else {
+                    timerEnds = 0;
                     playback = photos.latest();
                     if (playback == null) {
                         feedback.status(client, "playerdex.camera.no_photos", System.nanoTime());
@@ -480,7 +490,50 @@ public final class PlayerCamera {
             return;
         }
         long now = System.nanoTime();
-        if (active(client) && client.gui.screen() == null && playback == null && now - nextRequest >= 0 && pending == null && request == null) {
+        if (timerEnds != 0) {
+            // The second half of a double-click should not stop the timer it just started.
+            if (now - timerStarted >= 400_000_000L) timerEnds = 0;
+            return;
+        }
+        int seconds = settings().preferences().timer();
+        if (seconds > 0) {
+            if (readyToShoot(client, now)) {
+                timerStarted = now;
+                timerEnds = now + seconds * SECOND;
+                lastBeep = seconds + 1;
+            }
+            return;
+        }
+        shoot(client, now);
+    }
+
+    private boolean readyToShoot(Minecraft client, long now) {
+        return active(client) && client.gui.screen() == null && playback == null && now - nextRequest >= 0 && pending == null && request == null;
+    }
+
+    private void tickTimer(Minecraft client, long now) {
+        if (timerEnds == 0) return;
+        if (!active(client) || client.gui.screen() != null || !trackingAllowed(client)) {
+            timerEnds = 0;
+            return;
+        }
+        if (now >= timerEnds) {
+            timerEnds = 0;
+            shoot(client, now);
+            return;
+        }
+        long left = secondsLeft(now);
+        if (left < lastBeep) {
+            lastBeep = left;
+            if (dex.collectionSettings().uiEffects() && settings().shutterSound()) client.getSoundManager().play(
+                    SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), left <= 3 ? 1.9f : 1.3f, 0.16f));
+        }
+    }
+
+    private long secondsLeft(long now) { return Math.max(1, Math.ceilDiv(timerEnds - now, SECOND)); }
+
+    private void shoot(Minecraft client, long now) {
+        if (readyToShoot(client, now)) {
             entered = now - ViewfinderOverlay.TRANSITION;
             request = new Request(modeLevel, now);
             if (dex.collectionSettings().uiEffects() && settings().shutterSound() && preview != null && !preview.subjects.isEmpty()) {
@@ -495,6 +548,7 @@ public final class PlayerCamera {
         if (!active(client)) {
             exit();
         }
+        tickTimer(client, now);
         if (lastFrameLevel != client.level || (modeLevel == null && now - lowered >= ViewfinderOverlay.TRANSITION)) {
             lastFrame = null;
             lastFrameLevel = null;
@@ -719,6 +773,7 @@ public final class PlayerCamera {
         if (playback == null && active(client) && client.gui.screen() == null) {
             feedback.draw(client, graphics, frame == null ? null : frame.frame, frame == null ? null : frame.compact,
                     settings().hasCameraBody(), frame == null ? null : hint(client), now);
+            if (frame != null) drawCaptureNotes(client, graphics, frame, now);
         }
         if (frame != null && client.gui.screen() == null) {
             controlOverlay.drawTooltip(graphics, client.font);
@@ -802,7 +857,8 @@ public final class PlayerCamera {
             if (image == null || frame.width != image.getWidth() || frame.height != image.getHeight()) {
                 throw new IOException("Photo framebuffer changed size");
             }
-            var imageData = PhotoFrame.compose(image, frame.frame, exposure.subjects.getFirst().name(), exposure.time, frame.quality);
+            var imageData = PhotoFrame.compose(image, frame.frame, exposure.subjects.getFirst().name(), exposure.time, frame.quality,
+                    frame.settings.preferences().look());
             client.execute(() -> save(client, exposure, imageData));
         } catch (IOException | RuntimeException failure) {
             client.execute(() -> fail(client, exposure, failure));
@@ -822,7 +878,8 @@ public final class PlayerCamera {
         boolean atLimit = limit > 1 && magnification >= limit - 0.006;
         com.playerdex.data.LocalFiles.submit(() -> {
             photos.add(exposure.subjects, exposure.time, magnification, atLimit, exposure.preview.visibleSubjects,
-                    exposure.preview.aspect, image.image(), image.region(), exposure.preview.quality);
+                    exposure.preview.aspect, image.image(), image.region(), exposure.preview.quality,
+                    exposure.preview.settings.preferences().look());
             return true;
         }).whenComplete((ok, failure) -> client.execute(() -> {
             boolean full = failure != null && failure.getCause() instanceof PhotoStore.StorageLimitException;
@@ -838,8 +895,32 @@ public final class PlayerCamera {
         }));
     }
 
+    /** The countdown, and a reminder of settings that change how the next photo turns out. None of this is in the photo. */
+    private void drawCaptureNotes(Minecraft client, GuiGraphicsExtractor g, Preview preview, long now) {
+        var frame = preview.frame;
+        var font = client.font;
+        if (timerEnds != 0) {
+            String count = com.playerdex.UiText.number(secondsLeft(now));
+            float scale = Math.clamp(frame.height() / 40f, 2f, 5f);
+            g.pose().pushMatrix().translate(frame.left() + frame.width() / 2f, frame.top() + frame.height() / 6f).scale(scale);
+            g.text(font, count, -font.width(count) / 2, 0, 0xFFFFF4DC, true);
+            g.pose().popMatrix();
+            return;
+        }
+        var preferences = preview.settings.preferences();
+        var notes = new ArrayList<String>();
+        if (preferences.look() != com.playerdex.data.PhotoLook.NATURAL) notes.add(preferences.look().label());
+        if (preferences.timer() > 0) notes.add(com.playerdex.UiText.get("playerdex.camera.timer_note", com.playerdex.UiText.number(preferences.timer())));
+        if (notes.isEmpty() || frame.height() < 60) return;
+        String text = com.playerdex.screen.TextFit.ellipsis(font, String.join(" · ", notes), frame.width() - 16);
+        int x = frame.left() + 8, y = frame.bottom() - 17;
+        g.fill(x - 3, y - 2, x + font.width(text) + 3, y + 10, 0x90151B1F);
+        g.text(font, text, x, y, 0xFFF4EEE5, false);
+    }
+
     /** Teaches the mouse controls until the first few photos exist, then stays out of the way. */
     private Component hint(Minecraft client) {
+        if (timerEnds != 0) return Component.translatable("playerdex.camera.timer_cancel");
         long taken = dex.lifetimePhotos();
         if (tourSettings != null || taken > 2 || !trackingAllowed(client)) return null;
         if (taken == 0) return Component.translatable(settings().zoomEnabled() ? "playerdex.camera.hint_shoot_zoom" : "playerdex.camera.hint_shoot");
